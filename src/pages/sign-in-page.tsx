@@ -93,7 +93,7 @@ export default function SignInPage() {
             </strong>
             {DEMO_ACCOUNTS.map((account) => (
               <p key={account.email}>
-                {account.profile.role === "teacher" ? "선생님" : "학생"}:{" "}
+                {account.role === "teacher" ? "선생님" : "학생"}:{" "}
                 {account.email} / {account.password}
               </p>
             ))}

@@ -19,18 +19,21 @@ export type Database = {
           id: string;
           name: string;
           image_retention_months: number;
+          join_code: string | null;
           created_at: string;
         };
         Insert: {
           id?: string;
           name: string;
           image_retention_months?: number;
+          join_code?: string | null;
           created_at?: string;
         };
         Update: {
           id?: string;
           name?: string;
           image_retention_months?: number;
+          join_code?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -42,14 +45,24 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"];
           name: string;
           is_admin: boolean;
+          phone: string | null;
+          email: string | null;
+          must_change_password: boolean;
+          failed_login_count: number;
+          locked_at: string | null;
           created_at: string;
         };
         Insert: {
           id: string;
+          email?: string | null;
           academy_id?: string | null;
           role?: Database["public"]["Enums"]["app_role"];
           name?: string;
           is_admin?: boolean;
+          phone?: string | null;
+          must_change_password?: boolean;
+          failed_login_count?: number;
+          locked_at?: string | null;
           created_at?: string;
         };
         Update: {
@@ -58,6 +71,11 @@ export type Database = {
           role?: Database["public"]["Enums"]["app_role"];
           name?: string;
           is_admin?: boolean;
+          phone?: string | null;
+          email?: string | null;
+          must_change_password?: boolean;
+          failed_login_count?: number;
+          locked_at?: string | null;
           created_at?: string;
         };
         Relationships: [
@@ -140,6 +158,102 @@ export type Database = {
           },
           {
             foreignKeyName: "students_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      signup_requests: {
+        Row: {
+          id: string;
+          profile_id: string;
+          academy_id: string;
+          type: Database["public"]["Enums"]["app_role"];
+          name: string;
+          grade: string;
+          email: string;
+          phone: string | null;
+          status: Database["public"]["Enums"]["signup_status"];
+          reject_reason: string | null;
+          class_id: string | null;
+          decided_by: string | null;
+          decided_at: string | null;
+          created_at: string;
+        };
+        /** 신청 생성은 가입 트리거, 상태 변경은 승인·거절 함수만 한다. (직접 쓰기 권한 없음, 타입만 둔다) */
+        Insert: {
+          id?: string;
+          profile_id: string;
+          academy_id: string;
+          type?: Database["public"]["Enums"]["app_role"];
+          name: string;
+          grade?: string;
+          email?: string;
+          phone?: string | null;
+          status?: Database["public"]["Enums"]["signup_status"];
+          reject_reason?: string | null;
+          class_id?: string | null;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          status?: Database["public"]["Enums"]["signup_status"];
+          reject_reason?: string | null;
+          class_id?: string | null;
+          decided_by?: string | null;
+          decided_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "signup_requests_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "signup_requests_academy_id_fkey";
+            columns: ["academy_id"];
+            isOneToOne: false;
+            referencedRelation: "academies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          profile_id: string;
+          methods: string[];
+          email: string | null;
+          push_enabled: boolean;
+          sms_phone: string | null;
+          kakao_phone: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          profile_id: string;
+          methods?: string[];
+          email?: string | null;
+          push_enabled?: boolean;
+          sms_phone?: string | null;
+          kakao_phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          profile_id?: string;
+          methods?: string[];
+          email?: string | null;
+          push_enabled?: boolean;
+          sms_phone?: string | null;
+          kakao_phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_profile_id_fkey";
             columns: ["profile_id"];
             isOneToOne: true;
             referencedRelation: "profiles";
@@ -522,6 +636,22 @@ export type Database = {
       current_student_id: { Args: Record<PropertyKey, never>; Returns: string };
       is_teacher: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      find_academy_by_code: {
+        Args: { p_code: string };
+        Returns: string | null;
+      };
+      approve_signup: {
+        Args: { p_request_id: string; p_class_id?: string | null };
+        Returns: undefined;
+      };
+      reject_signup: {
+        Args: { p_request_id: string; p_reason: string };
+        Returns: undefined;
+      };
+      complete_password_change: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
     };
     Enums: {
       app_role: "teacher" | "student";
@@ -529,6 +659,7 @@ export type Database = {
       grading_status:
         "uploaded" | "processing" | "needs_review" | "completed" | "failed";
       report_status: "sent" | "skipped" | "failed";
+      signup_status: "pending" | "approved" | "rejected";
     };
     CompositeTypes: { [_ in never]: never };
   };

@@ -24,15 +24,135 @@ export type AuthSession = {
   user: AuthUser;
 };
 
-/** 사용자 프로필 (권한, 이름, 소속 학원) */
+/**
+ * 계정 상태.
+ * active 사용 중 / pending 가입 승인 대기 / rejected 가입 거절 / locked 로그인 잠금(비밀번호 5회 실패)
+ */
+export type AccountStatus = "active" | "pending" | "rejected" | "locked";
+
+/** 사용자 프로필 (권한, 이름, 소속 학원, 계정 상태) */
 export type Profile = {
   id: string;
   role: AppRole;
   name: string;
   academyId: string | null;
   academyName: string | null;
-  /** 시스템 관리자 여부 (시스템 설정 화면 접근). 학원 권한(role)과 별개다. */
+  /** 관리자 여부 (소속 학원 관리 + 시스템 설정 화면 접근). 학원 권한(role)과 별개다. */
   isAdmin: boolean;
+  /** 휴대폰 번호 (본인인증 없음, 입력값 그대로) */
+  phone: string | null;
+  /** 가입(계정 생성) 시각 (ISO) */
+  joinedAt: string;
+  /** 학생의 클래스 이름 (학생 명부 기준, 없으면 null) */
+  className: string | null;
+  status: AccountStatus;
+  /** 가입이 거절됐을 때 사유 */
+  rejectReason: string | null;
+  /** 가입 신청한 학원 (승인 전 안내용) */
+  requestedAcademyName: string | null;
+  /** 임시 비밀번호로 만든 계정: 첫 로그인 때 비밀번호를 바꿔야 한다. */
+  mustChangePassword: boolean;
+};
+
+/** 가입 유형 (승인하면 이 권한이 부여된다) */
+export type SignupType = AppRole;
+
+/** 회원가입 입력 */
+export type SignUpInput = {
+  type: SignupType;
+  /** 학원 코드 (대소문자 무시) */
+  joinCode: string;
+  name: string;
+  /** 학생만 (선생님은 빈 문자열) */
+  grade: string;
+  email: string;
+  password: string;
+  /** 휴대폰 번호 (선택, 010-0000-0000) */
+  phone: string | null;
+};
+
+/** 승인을 기다리는 가입 신청 */
+export type SignupRequest = {
+  id: string;
+  type: SignupType;
+  name: string;
+  grade: string;
+  email: string;
+  phone: string | null;
+  /** 신청 시각 (ISO) */
+  requestedAt: string;
+};
+
+/** 클래스 */
+export type ClassInfo = {
+  id: string;
+  name: string;
+  grade: string;
+};
+
+/** 학생 명부의 학생 */
+export type StudentSummary = {
+  id: string;
+  name: string;
+  grade: string;
+  className: string | null;
+  /** 명부 등록 시각 (ISO). 가입 승인한 학생은 승인 시각 */
+  joinedAt: string;
+  /** 로그인 계정 id (선생님이 대신 업로드하는 학생처럼 계정이 없으면 null) */
+  profileId: string | null;
+  /** 로그인 이메일 (계정이 없으면 null) */
+  email: string | null;
+  /** 계정 상태 (계정이 없으면 null) */
+  status: AccountStatus | null;
+};
+
+/** 사용자 관리 목록의 계정 (선생님 탭) */
+export type UserSummary = {
+  id: string;
+  name: string;
+  email: string | null;
+  role: AppRole;
+  isAdmin: boolean;
+  phone: string | null;
+  status: AccountStatus;
+  /** 계정 생성 시각 (ISO) */
+  joinedAt: string;
+  /** 임시 비밀번호를 아직 바꾸지 않았는지 */
+  mustChangePassword: boolean;
+};
+
+/** 계정 직접 추가 (관리자: 선생님·학생, 선생님: 학생) */
+export type CreateUserInput = {
+  role: AppRole;
+  name: string;
+  email: string;
+  /** 학생만 (선생님은 빈 문자열) */
+  grade: string;
+  /** 학생만 (필수) */
+  classId: string | null;
+  phone: string | null;
+};
+
+/** 알림 받는 방법 */
+export type NotifyMethod = "email" | "push" | "sms" | "kakao";
+
+/** 문자·카카오톡 받을 번호 */
+export type NotifyPhone = {
+  /** true면 프로필 휴대폰 번호로 받는다. */
+  useVerified: boolean;
+  /** 다른 번호로 받을 때 입력한 번호 */
+  phone: string;
+};
+
+/** 학생의 알림 받는 방법 설정 (여러 개 선택) */
+export type NotifyPrefs = {
+  methods: NotifyMethod[];
+  /** 알림 받을 이메일 */
+  email: string;
+  /** 이 기기에서 브라우저 알림을 허용했는지 */
+  pushAllowed: boolean;
+  sms: NotifyPhone;
+  kakao: NotifyPhone;
 };
 
 /**
@@ -136,6 +256,8 @@ export type BackendErrorCode =
   | "conflict"
   | "in_use"
   | "not_implemented"
+  | "invalid_join_code"
+  | "account_locked"
   | "unknown";
 
 /** 백엔드 공통 오류 */
@@ -143,23 +265,35 @@ export class BackendError extends Error {
   readonly code: BackendErrorCode;
   /** 원래 오류 (구현체의 오류 객체, 디버깅용) */
   readonly cause: unknown;
+  /** 로그인 실패(invalid_credentials) 뒤 잠기기까지 남은 시도 횟수. 모르거나 관리자면 null */
+  readonly remainingAttempts: number | null;
 
   /**
    * @param {BackendErrorCode} code - 공통 오류 코드
    * @param {string} message - 개발자용 메시지
    * @param {unknown} [cause] - 원래 오류 (구현체의 오류 객체)
+   * @param {{ remainingAttempts?: number | null }} [details] - 추가 정보
    */
-  constructor(code: BackendErrorCode, message: string, cause?: unknown) {
+  constructor(
+    code: BackendErrorCode,
+    message: string,
+    cause?: unknown,
+    details: { remainingAttempts?: number | null } = {},
+  ) {
     super(message);
     this.name = "BackendError";
     this.code = code;
     this.cause = cause;
+    this.remainingAttempts = details.remainingAttempts ?? null;
   }
 }
 
 /** 인증 기능 */
 export interface AuthApi {
-  /** 이메일·비밀번호로 로그인하고 세션을 반환한다. */
+  /**
+   * 이메일·비밀번호로 로그인하고 세션을 반환한다.
+   * 비밀번호를 5회 연속 틀리면 잠긴다(관리자 제외): 틀리면 invalid_credentials(남은 시도 횟수 포함), 잠긴 계정은 account_locked.
+   */
   signInWithPassword(input: {
     email: string;
     password: string;
@@ -171,6 +305,62 @@ export interface AuthApi {
    * @returns 구독 해제 함수
    */
   onSessionChange(listener: (session: AuthSession | null) => void): () => void;
+  /**
+   * 회원가입(가입 신청). 계정을 만들고 승인 대기 상태로 둔다. 로그인 상태로 바꾸지 않는다.
+   * 학원 코드가 틀리면 invalid_join_code, 이미 가입한 이메일이면 conflict 오류.
+   */
+  signUp(input: SignUpInput): Promise<void>;
+  /**
+   * 현재 비밀번호를 확인한 뒤 새 비밀번호로 바꾼다. 현재 비밀번호가 틀리면 invalid_credentials.
+   * 임시 비밀번호 계정은 바꾸면 '첫 로그인 변경 필요'가 풀린다.
+   */
+  changePassword(input: {
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<void>;
+}
+
+/** 학원 기능 (클래스·학생 명부) */
+export interface AcademyApi {
+  /** 학원 코드로 학원명을 찾는다. (로그인 전에도 호출) 없으면 null */
+  findByCode(code: string): Promise<string | null>;
+  /** 소속 학원의 클래스 (이름 순) */
+  listClasses(): Promise<ClassInfo[]>;
+  /** 소속 학원의 학생 명부 (최근 등록 순) */
+  listStudents(): Promise<StudentSummary[]>;
+}
+
+/**
+ * 가입 신청 기능. 학생 신청은 같은 학원 선생님·관리자, 선생님 신청은 같은 학원 관리자만 처리한다.
+ * 권한이 없으면 forbidden, 이미 처리된 신청은 conflict, 클래스 미배정·사유 없음은 invalid_value 오류.
+ */
+export interface SignupApi {
+  /** 승인을 기다리는 신청 (오래된 순) */
+  listPending(type: SignupType): Promise<SignupRequest[]>;
+  /** 승인한다. 학생은 클래스를 배정해 학생 명부에 추가한다. (선생님은 classId null) */
+  approve(id: string, classId: string | null): Promise<void>;
+  /** 사유와 함께 거절한다. */
+  reject(id: string, reason: string): Promise<void>;
+}
+
+/**
+ * 사용자 관리 기능 (계정 직접 추가·잠금 해제). 관리자는 같은 학원 선생님·학생, 선생님은 학생만.
+ * 권한이 없으면 forbidden, 이미 가입한 이메일은 conflict, 입력 오류는 invalid_value.
+ */
+export interface UsersApi {
+  /** 소속 학원 선생님 계정 (이름 순, 관리자용) */
+  listTeachers(): Promise<UserSummary[]>;
+  /** 계정을 만든다. 임시 비밀번호는 이 응답에서만 한 번 돌려준다. (첫 로그인 때 변경) */
+  create(input: CreateUserInput): Promise<{ tempPassword: string }>;
+  /** 로그인 잠금을 푼다. (실패 횟수 초기화) */
+  unlock(profileId: string): Promise<void>;
+}
+
+/** 알림 설정 기능 (본인 것만) */
+export interface NotificationApi {
+  /** 저장된 알림 설정. 저장한 적이 없으면 null */
+  getPrefs(): Promise<NotifyPrefs | null>;
+  savePrefs(prefs: NotifyPrefs): Promise<void>;
 }
 
 /** 프로필 기능 */
@@ -223,5 +413,9 @@ export interface Backend {
   readonly name: BackendName;
   readonly auth: AuthApi;
   readonly profile: ProfileApi;
+  readonly academy: AcademyApi;
+  readonly signups: SignupApi;
+  readonly users: UsersApi;
+  readonly notifications: NotificationApi;
   readonly systemSettings: SystemSettingsApi;
 }

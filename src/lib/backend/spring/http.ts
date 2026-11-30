@@ -6,6 +6,7 @@ const STATUS_CODE_MAP: Record<number, BackendErrorCode> = {
   403: "user_banned",
   404: "not_found",
   409: "conflict",
+  423: "account_locked",
   429: "rate_limited",
 };
 
@@ -22,6 +23,8 @@ const KNOWN_CODES = new Set<string>([
   "invalid_value",
   "conflict",
   "in_use",
+  "invalid_join_code",
+  "account_locked",
 ]);
 
 type RequestOptions = {
@@ -41,15 +44,18 @@ async function toBackendError(response: Response) {
   const body = (await response.json().catch(() => null)) as {
     code?: string;
     message?: string;
+    remainingAttempts?: number | null;
   } | null;
   const code: BackendErrorCode =
     body?.code && KNOWN_CODES.has(body.code)
       ? (body.code as BackendErrorCode)
       : (STATUS_CODE_MAP[response.status] ?? "unknown");
-  return new BackendError(code, body?.message ?? `HTTP ${response.status}`, {
-    status: response.status,
-    body,
-  });
+  return new BackendError(
+    code,
+    body?.message ?? `HTTP ${response.status}`,
+    { status: response.status, body },
+    { remainingAttempts: body?.remainingAttempts ?? null },
+  );
 }
 
 /**

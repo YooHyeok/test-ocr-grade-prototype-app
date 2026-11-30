@@ -1,42 +1,9 @@
-import {
-  BackendError,
-  type AuthSession,
-  type Backend,
-  type Profile,
-} from "../types";
+import { BackendError, type AuthSession, type Backend } from "../types";
+import { createMockAccounts } from "./accounts";
 import { createMockSystemSettings } from "./system-settings";
 
-/** 개발·시연용 데모 계정 (백엔드 없이 화면을 확인할 때 사용) */
-export const DEMO_ACCOUNTS: {
-  email: string;
-  password: string;
-  profile: Profile;
-}[] = [
-  {
-    email: "teacher@demo.com",
-    password: "demo1234",
-    profile: {
-      id: "mock-teacher",
-      role: "teacher",
-      name: "전선생",
-      academyId: "mock-academy",
-      academyName: "라온 과학학원",
-      isAdmin: true,
-    },
-  },
-  {
-    email: "student@demo.com",
-    password: "demo1234",
-    profile: {
-      id: "mock-student",
-      role: "student",
-      name: "김학생",
-      academyId: "mock-academy",
-      academyName: "라온 과학학원",
-      isAdmin: false,
-    },
-  },
-];
+/** 개발·시연용 데모 계정 안내 (로그인 화면) */
+export { DEMO_ACCOUNTS } from "./accounts";
 
 const STORAGE_KEY = "mock-auth-session";
 
@@ -81,27 +48,25 @@ export function createMockBackend(): Backend {
     listeners.forEach((listener) => listener(session));
   };
 
-  /** 로그인한 데모 계정의 프로필 */
-  const currentProfile = () =>
-    DEMO_ACCOUNTS.find((item) => item.profile.id === current?.user.id)
-      ?.profile ?? null;
+  const accounts = createMockAccounts();
+  /** 로그인한 계정의 프로필 */
+  const currentProfile = () => accounts.profile(current?.user.id);
+  /** 로그인한 사용자 (없으면 session_expired) */
+  const requireUser = () => {
+    const user = currentProfile();
+    if (!user)
+      throw new BackendError("session_expired", "로그인이 필요합니다.");
+    return user;
+  };
 
   return {
     name: "mock",
 
     auth: {
       async signInWithPassword({ email, password }) {
-        const account = DEMO_ACCOUNTS.find(
-          (item) => item.email === email.toLowerCase(),
-        );
-        if (!account || account.password !== password) {
-          throw new BackendError(
-            "invalid_credentials",
-            "데모 계정 정보가 일치하지 않습니다.",
-          );
-        }
+        const account = accounts.verify(email, password);
         const session: AuthSession = {
-          user: { id: account.profile.id, email: account.email },
+          user: { id: account.id, email: account.email },
         };
         setSession(session);
         return session;
@@ -116,19 +81,70 @@ export function createMockBackend(): Backend {
         queueMicrotask(() => listener(current));
         return () => listeners.delete(listener);
       },
+
+      async signUp(input) {
+        accounts.signUp(input);
+      },
+
+      async changePassword({ currentPassword, newPassword }) {
+        accounts.changePassword(current?.user.id, currentPassword, newPassword);
+      },
     },
 
     profile: {
       async fetchById(userId) {
-        const account = DEMO_ACCOUNTS.find(
-          (item) => item.profile.id === userId,
-        );
-        if (!account)
+        const profile = accounts.profile(userId);
+        if (!profile)
           throw new BackendError(
             "not_found",
             "데모 프로필을 찾을 수 없습니다.",
           );
-        return account.profile;
+        return profile;
+      },
+    },
+
+    academy: {
+      async findByCode(code) {
+        return accounts.findAcademy(code);
+      },
+      async listClasses() {
+        return accounts.listClasses(currentProfile());
+      },
+      async listStudents() {
+        return accounts.listStudents(currentProfile());
+      },
+    },
+
+    signups: {
+      async listPending(type) {
+        return accounts.listPending(currentProfile(), type);
+      },
+      async approve(id, classId) {
+        accounts.approve(requireUser(), id, classId);
+      },
+      async reject(id, reason) {
+        accounts.reject(requireUser(), id, reason);
+      },
+    },
+
+    users: {
+      async listTeachers() {
+        return accounts.listTeachers(currentProfile());
+      },
+      async create(input) {
+        return accounts.createUser(requireUser(), input);
+      },
+      async unlock(profileId) {
+        accounts.unlock(requireUser(), profileId);
+      },
+    },
+
+    notifications: {
+      async getPrefs() {
+        return accounts.getPrefs(requireUser().id);
+      },
+      async savePrefs(prefs) {
+        accounts.savePrefs(requireUser().id, prefs);
       },
     },
 

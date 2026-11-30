@@ -3,10 +3,15 @@ import {
   BackendError,
   type AuthSession,
   type Backend,
+  type ClassInfo,
+  type NotifyPrefs,
   type Profile,
+  type SignupRequest,
+  type StudentSummary,
   type SystemSetting,
   type SystemSettingGroup,
   type SystemSettingHistoryPage,
+  type UserSummary,
 } from "../types";
 import { createHttpClient } from "./http";
 
@@ -157,6 +162,16 @@ export function createSpringBackend(settings: AppConfig["spring"]): Backend {
         queueMicrotask(() => listener(toSession(current)));
         return () => listeners.delete(listener);
       },
+
+      async signUp(input) {
+        await request<void>("/api/auth/signup", {
+          method: "POST",
+          body: input,
+        });
+      },
+
+      changePassword: (input) =>
+        authorized<void>("/api/auth/password", { method: "POST", body: input }),
     },
 
     profile: {
@@ -165,6 +180,71 @@ export function createSpringBackend(settings: AppConfig["spring"]): Backend {
           `/api/profiles/${encodeURIComponent(userId)}`,
         );
       },
+    },
+
+    academy: {
+      async findByCode(code) {
+        try {
+          const result = await request<{ name: string }>(
+            `/api/academies/lookup?code=${encodeURIComponent(code.trim())}`,
+          );
+          return result.name;
+        } catch (error) {
+          if (error instanceof BackendError && error.code === "not_found")
+            return null;
+          throw error;
+        }
+      },
+      listClasses: () => authorized<ClassInfo[]>("/api/classes"),
+      listStudents: () => authorized<StudentSummary[]>("/api/students"),
+    },
+
+    signups: {
+      listPending: (type) =>
+        settingsRequest<SignupRequest[]>(
+          `/api/signup-requests?type=${encodeURIComponent(type)}`,
+        ),
+      approve: (id, classId) =>
+        settingsRequest<void>(
+          `/api/signup-requests/${encodeURIComponent(id)}/approve`,
+          { method: "POST", body: { classId } },
+        ),
+      reject: (id, reason) =>
+        settingsRequest<void>(
+          `/api/signup-requests/${encodeURIComponent(id)}/reject`,
+          { method: "POST", body: { reason } },
+        ),
+    },
+
+    users: {
+      listTeachers: () =>
+        settingsRequest<UserSummary[]>("/api/users?role=teacher"),
+      create: (input) =>
+        settingsRequest<{ tempPassword: string }>("/api/users", {
+          method: "POST",
+          body: input,
+        }),
+      unlock: (profileId) =>
+        settingsRequest<void>(
+          `/api/users/${encodeURIComponent(profileId)}/unlock`,
+          { method: "POST" },
+        ),
+    },
+
+    notifications: {
+      async getPrefs() {
+        // 저장한 적이 없으면 204 (본문 없음)
+        return (
+          (await authorized<NotifyPrefs | undefined>(
+            "/api/me/notification-preferences",
+          )) ?? null
+        );
+      },
+      savePrefs: (prefs) =>
+        authorized<void>("/api/me/notification-preferences", {
+          method: "PUT",
+          body: prefs,
+        }),
     },
 
     // 403(본문 code 없음)은 권한 부족으로 안내한다.

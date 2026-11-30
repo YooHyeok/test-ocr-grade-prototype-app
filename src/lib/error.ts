@@ -15,6 +15,10 @@ const ERROR_MESSAGE_MAP: Partial<Record<BackendErrorCode, string>> = {
   conflict: "이미 같은 키(아이디)가 있습니다. 다른 값으로 입력해주세요.",
   in_use: "사용 중이라 삭제할 수 없습니다. 속한 항목을 먼저 삭제해주세요.",
   not_implemented: "아직 지원하지 않는 기능입니다.",
+  invalid_join_code:
+    "학원 코드를 찾을 수 없습니다. 학원에서 받은 코드를 확인해주세요.",
+  account_locked:
+    "비밀번호를 5회 틀려 계정이 잠겼습니다. 선생님이나 관리자에게 잠금 해제를 요청해주세요.",
 };
 
 /**
