@@ -39,6 +39,17 @@ const config = {
 - 배포 후 이 파일만 바꾸면 다시 빌드하지 않고 백엔드를 전환할 수 있다. (Vercel은 `no-cache` 헤더 적용)
 - 브라우저에 공개되는 파일이므로 **공개 가능한 값만** 넣는다.
 
+## 계정 설정 (Supabase)
+
+- 이메일 확인 메일을 끈다: Supabase 대시보드 → Authentication → Sign In / Providers → Email → `Confirm email` 해제. (선생님 승인으로 대신한다)
+- 학원 코드를 지정한다: `update public.academies set join_code = 'RAON' where id = '<학원 id>';` (영문 대문자·숫자 3~20자)
+- 관리자를 지정한다: `update public.profiles set is_admin = true where id = '<사용자 id>';`
+- 서버 함수를 배포한다. (계정 직접 추가·잠금 해제, 로그인 잠금)
+  - `npx supabase functions deploy account-admin`
+  - `npx supabase functions deploy auth-login --no-verify-jwt` (로그인 전에 호출하므로 토큰 검사를 끈다)
+  - `auth-login`을 배포하지 않으면 프론트는 잠금 없이 바로 로그인한다. (콘솔 경고)
+- 로그인 잠금 한계: Supabase 인증 주소를 직접 호출하면 `auth-login`을 건너뛸 수 있다. 잠긴 계정은 DB 권한 규칙(`current_academy_id`)으로 학원 데이터가 보이지 않는다. 인증 단계에서 완전히 막으려면 유료 요금제의 Auth Hook이나 Spring 서버가 필요하다.
+
 ## Spring REST API 계약
 
 공통 규칙:
@@ -46,15 +57,28 @@ const config = {
 - JSON 본문, 필드명은 camelCase
 - 인증이 필요한 요청은 `Authorization: Bearer <accessToken>` 헤더 사용
 - 실패 시 HTTP 상태 코드와 함께 `{ "code": "<공통 오류 코드>", "message": "..." }` 본문 권장
-  - 공통 오류 코드: `invalid_credentials`, `user_not_found`, `user_banned`, `session_expired`, `email_not_confirmed`, `invalid_email`, `rate_limited`, `not_found`, `forbidden`, `invalid_value`, `conflict`, `in_use`
+  - 공통 오류 코드: `invalid_credentials`, `user_not_found`, `user_banned`, `session_expired`, `email_not_confirmed`, `invalid_email`, `rate_limited`, `not_found`, `forbidden`, `invalid_value`, `conflict`, `in_use`, `invalid_join_code`, `account_locked`
   - `code`가 없으면 상태 코드로 판단: 401 → `session_expired`(로그인 요청에서는 `invalid_credentials`), 403 → `user_banned`(시스템 설정 요청에서는 `forbidden`), 404 → `not_found`, 409 → `conflict`, 429 → `rate_limited`
 - 인증된 요청에서 401을 받으면 프론트는 로그아웃 상태로 전환한다.
 
 | 메서드 | 경로 | 요청 | 성공 응답 |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/login` | `{ "email": "...", "password": "..." }` | `200` `{ "accessToken": "...", "user": { "id": "...", "email": "..." } }` |
+| `POST` | `/api/auth/login` | `{ "email": "...", "password": "..." }` | `200` `{ "accessToken": "...", "user": { "id": "...", "email": "..." } }` (비밀번호가 틀리면 `401 { "code": "invalid_credentials", "remainingAttempts": 3 }`, 5회 연속 실패·잠긴 계정은 `423 { "code": "account_locked" }`, 관리자는 잠그지 않으며 `remainingAttempts`는 null) |
 | `POST` | `/api/auth/logout` | (헤더에 토큰) | `204` |
-| `GET` | `/api/profiles/{userId}` | (헤더에 토큰) | `200` `{ "id", "role": "teacher" \| "student", "name", "academyId", "academyName", "isAdmin" }` |
+| `GET` | `/api/profiles/{userId}` | (헤더에 토큰) | `200` `Profile` (아래) |
+| `POST` | `/api/auth/signup` | `{ "type": "student" \| "teacher", "joinCode", "name", "grade", "email", "password", "phone" \| null }` | `204` (학원 코드가 틀리면 `400 { "code": "invalid_join_code" }`, 이미 가입한 이메일이면 `409 { "code": "conflict" }`) |
+| `POST` | `/api/auth/password` | `{ "currentPassword", "newPassword" }` | `204` (현재 비밀번호가 틀리면 `401 { "code": "invalid_credentials" }`, 성공하면 `mustChangePassword`를 false로) |
+| `GET` | `/api/academies/lookup?code=RAON` | (로그인 불필요) | `200` `{ "name": "라온 과학학원" }` (없으면 `404`) |
+| `GET` | `/api/classes` | (헤더에 토큰) | `200` `[{ "id", "name", "grade" }]` (소속 학원, 이름 순) |
+| `GET` | `/api/students` | (선생님) | `200` `[{ "id", "name", "grade", "className", "joinedAt": ISO }]` (소속 학원, 최근 등록 순) |
+| `GET` | `/api/signup-requests?type=student` | (학생 신청: 선생님 / 선생님 신청: 관리자) | `200` `[{ "id", "type", "name", "grade", "email", "phone", "requestedAt": ISO }]` (대기 중, 오래된 순) |
+| `POST` | `/api/signup-requests/{id}/approve` | `{ "classId": "..." \| null }` | `204` (학생은 클래스 필수 `400 invalid_value`, 이미 처리됨 `409 conflict`, 권한 없음 `403 forbidden`) |
+| `POST` | `/api/signup-requests/{id}/reject` | `{ "reason": "..." }` | `204` (사유 필수 `400 invalid_value`) |
+| `GET` | `/api/users?role=teacher` | (관리자) | `200` `[{ "id", "name", "email", "role", "isAdmin", "phone", "status", "joinedAt": ISO, "mustChangePassword" }]` (소속 학원, 이름 순) |
+| `POST` | `/api/users` | `{ "role", "name", "email", "grade", "classId", "phone" }` | `200` `{ "tempPassword": "..." }` (관리자: 선생님·학생, 선생님: 학생. 학생은 학년·클래스 필수, 이미 가입한 이메일 `409 conflict`) |
+| `POST` | `/api/users/{id}/unlock` | | `204` (학생: 같은 학원 선생님·관리자, 선생님: 관리자) |
+| `GET` | `/api/me/notification-preferences` | (본인) | `200` `NotifyPrefs` / 저장한 적 없으면 `204` |
+| `PUT` | `/api/me/notification-preferences` | `NotifyPrefs` | `204` |
 | `GET` | `/api/system-settings/groups` | (시스템 관리자만) | `200` `[{ "id": "WM.MAIL_BATCH", "name", "description" }]` (코드 순) |
 | `POST` | `/api/system-settings/groups` | `{ "id": "WM.OCR", "name", "description" }` | `204` (상위 그룹이 없으면 `409 { "code": "in_use" }`) |
 | `PATCH` | `/api/system-settings/groups/{id}` | `{ "name", "description" }` | `204` |
@@ -68,7 +92,16 @@ const config = {
 
 - `SystemSetting` = `{ "id", "key": "WM.MAIL_BATCH.ENABLED", "groupId": "WM", "subGroupId": "WM.MAIL_BATCH" | null, "name", "description", "type": "STR" | "NUM" | "BOOL" | "RADIO" | "SEL" | "CHECK", "value", "options": ["DAILY", "WEEKLY"] | null, "access": "R" | "W" | "H" }`
 - `SystemSettingHistory` = `{ "id", "key", "name", "groupId", "groupName", "action": "I" | "U" | "D", "prevValue", "nowValue", "changedAt": ISO, "changedBy" }`
-- `isAdmin`: 시스템 관리자 여부(모든 학원 공통 설정 관리). 학원 권한 `role`과 별개다.
+- `Profile` = `{ "id", "role": "teacher" | "student", "name", "academyId", "academyName", "isAdmin", "phone", "joinedAt": ISO, "className", "status": "active" | "pending" | "rejected" | "locked", "rejectReason", "requestedAcademyName", "mustChangePassword" }`
+- `NotifyPrefs` = `{ "methods": ["email" | "push" | "sms" | "kakao"], "email", "pushAllowed", "sms": { "useVerified", "phone" }, "kakao": { "useVerified", "phone" } }` (`useVerified`가 true면 프로필 휴대폰으로 받는다)
+- `isAdmin`: 관리자 여부(소속 학원의 선생님 가입 승인·계정 관리, 시스템 설정 관리). 학원 권한 `role`과 별개다.
+- 계정 규칙 (`supabase/migrations/20261124000000_signup_requests.sql`과 같다, 설계: `docs/superpowers/specs/2026-11-24-account-signup-design.md`)
+  - 회원가입은 계정을 만들고 승인 대기 상태로 둔다. 승인 전에는 소속 학원이 없어 학원 데이터에 접근할 수 없다. 본인인증은 하지 않는다.
+  - 가입 화면의 `type`(선생님)은 신청 내용일 뿐이고, 권한은 승인할 때 부여한다.
+  - 학생 신청은 같은 학원 선생님·관리자, 선생님 신청은 같은 학원 관리자만 승인·거절한다. 학생 승인은 클래스를 배정해 학생 명부에 추가한다.
+  - `status`: 잠금(`locked`) → 학원 없음(신청이 거절이면 `rejected`, 아니면 `pending`) → `active` 순으로 정한다.
+  - 직접 추가한 계정은 임시 비밀번호(12자, 영문·숫자)로 만들고 `mustChangePassword`가 true다. 비밀번호를 바꾸면 false가 된다. (`POST /api/auth/password`)
+  - 비밀번호를 5회 연속 틀리면 잠근다(관리자 제외). 로그인에 성공하면 실패 횟수를 초기화한다. 규칙: `supabase/functions/_shared/account-rules.ts`
 - 시스템 설정 규칙 (DELMA 시스템 설정 화면·`supabase/migrations/20261114000200_system_settings.sql`과 같다)
   - 그룹 코드는 영문 대문자 점 표기 계층 (`WM` → `WM.MAIL_BATCH`). 최상위 그룹은 화면 탭, 하위 그룹은 구역이다. 하위 그룹은 상위 그룹이 있어야 만들 수 있다.
   - 키 = 소속 그룹 코드 + `.` + 이름(영문 대문자). `groupId`는 최상위 그룹, `subGroupId`는 소속 하위 그룹(최상위 바로 아래면 null). 키·그룹은 만든 뒤 바꿀 수 없다.
