@@ -4,6 +4,20 @@ export const QUERY_KEYS = {
     all: ["profile"],
     byId: (userId: string) => ["profile", "byId", userId],
   },
+  academy: {
+    classes: ["academy", "classes"],
+    students: ["academy", "students"],
+  },
+  signups: {
+    all: ["signups"],
+    pending: (type: string) => ["signups", "pending", type],
+  },
+  notifications: {
+    prefs: ["notifications", "prefs"],
+  },
+  users: {
+    teachers: ["users", "teachers"],
+  },
   systemSettings: {
     all: ["systemSettings"],
     list: ["systemSettings", "list"],
