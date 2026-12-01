@@ -1,7 +1,8 @@
-import { useCallback, type MouseEvent } from "react";
+import { useCallback, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export type TabOption<T extends string> = { value: T; label: string };
+/** 탭 항목. label에 건수 배지 같은 요소를 함께 넣을 수 있다. */
+export type TabOption<T extends string> = { value: T; label: ReactNode };
 
 type Props<T extends string> = {
   options: TabOption<T>[];
@@ -14,7 +15,7 @@ type Props<T extends string> = {
 
 /**
  * 회색 바탕 위에 선택된 항목만 흰색으로 떠 보이는 세그먼트 탭.
- * (시험지 보기 전환, 업로드 방식, 이력 기간 구분 등 공용)
+ * (시험지 보기 전환, 업로드 방식, 이력 기간 구분, 사용자 목록·가입 승인 등 공용)
  * @param {Props} props
  * @returns {JSX.Element}
  */
