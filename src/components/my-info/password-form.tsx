@@ -2,13 +2,15 @@ import { useCallback, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useChangePassword } from "@/hooks/mutations/auth/use-change-password";
 import { isStrongPassword } from "@/lib/account";
+import { BackendError } from "@/lib/backend/types";
+import { getErrorMessage } from "@/lib/error";
 
 const LABEL = "grid gap-1.5 text-[13px] font-bold text-[#3c4943]";
 
 /**
- * 비밀번호 변경 폼. 화면 기획 단계라 검사만 하고 실제로 바꾸지 않는다.
- * TODO: backend 계약(비밀번호 변경) 연결
+ * 비밀번호 변경 폼. 현재 비밀번호를 확인한 뒤 바꾼다.
  * @returns {JSX.Element}
  */
 export default function PasswordForm() {
@@ -16,6 +18,7 @@ export default function PasswordForm() {
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  const { mutate: changePassword, isPending } = useChangePassword();
 
   const handleCurrent = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => setCurrent(event.target.value),
@@ -40,14 +43,28 @@ export default function PasswordForm() {
         message = "새 비밀번호 확인이 일치하지 않습니다.";
       setError(message);
       if (message) return;
-      setCurrent("");
-      setNext("");
-      setConfirm("");
-      toast.success("비밀번호를 변경했습니다. (데모)", {
-        position: "top-center",
-      });
+      changePassword(
+        { currentPassword: current, newPassword: next },
+        {
+          onSuccess: () => {
+            setCurrent("");
+            setNext("");
+            setConfirm("");
+            toast.success("비밀번호를 변경했습니다.", {
+              position: "top-center",
+            });
+          },
+          onError: (cause) =>
+            setError(
+              cause instanceof BackendError &&
+                cause.code === "invalid_credentials"
+                ? "현재 비밀번호가 맞지 않습니다."
+                : getErrorMessage(cause),
+            ),
+        },
+      );
     },
-    [current, next, confirm],
+    [current, next, confirm, changePassword],
   );
 
   return (
@@ -91,7 +108,7 @@ export default function PasswordForm() {
           </p>
         )}
         <div className="flex justify-end">
-          <Button type="submit" variant="secondary">
+          <Button type="submit" variant="secondary" disabled={isPending}>
             비밀번호 변경
           </Button>
         </div>

@@ -3,18 +3,9 @@ import { toast } from "sonner";
 import { maskPhone } from "@/lib/account";
 import type { Profile } from "@/lib/backend/types";
 
-/** 프로필에 아직 없는 내 정보 항목 (본인인증한 휴대폰, 클래스, 가입일) */
-export type AccountExtra = {
-  phone: string;
-  classLabel: string;
-  className: string;
-  joined: string;
-};
-
 type Props = {
   profile: Profile;
   email: string;
-  extra: AccountExtra;
 };
 
 const ROLE_LABEL = { teacher: "선생님", student: "학생" } as const;
@@ -39,21 +30,18 @@ function InfoRow({
 }
 
 /**
- * 계정 정보 카드: 이름·역할·학원, 아이디(이메일), 본인인증한 휴대폰, 클래스, 가입일.
+ * 계정 정보 카드: 이름·역할·학원, 아이디(이메일), 휴대폰, 클래스(학생), 가입일.
+ * 휴대폰은 본인인증 없이 가입할 때 넣은 번호다.
  * @param {Props} props
  * @returns {JSX.Element}
  */
-export default function AccountCard({
-  profile,
-  email,
-  extra,
-}: Readonly<Props>) {
+export default function AccountCard({ profile, email }: Readonly<Props>) {
   const roleLabel = profile.isAdmin
-    ? `${ROLE_LABEL[profile.role]} · 시스템 관리자`
+    ? `${ROLE_LABEL[profile.role]} · 관리자`
     : ROLE_LABEL[profile.role];
   const handlePhoneChange = useCallback(
     () =>
-      toast("번호를 바꾸려면 새 번호로 본인인증을 다시 합니다. (준비 중)", {
+      toast("휴대폰 번호 변경은 준비 중입니다. 학원에 요청해주세요.", {
         position: "top-center",
       }),
     [],
@@ -78,10 +66,7 @@ export default function AccountCard({
       <dl className="text-[13px]">
         <InfoRow term="아이디 (이메일)">{email}</InfoRow>
         <InfoRow term="휴대폰">
-          {maskPhone(extra.phone)}
-          <span className="bg-mint-soft text-primary rounded-full px-2 py-0.5 text-[11px] font-bold">
-            ✓ 본인인증 완료
-          </span>
+          {profile.phone ? maskPhone(profile.phone) : "등록 안 함"}
           <button
             type="button"
             onClick={handlePhoneChange}
@@ -90,8 +75,10 @@ export default function AccountCard({
             번호 변경
           </button>
         </InfoRow>
-        <InfoRow term={extra.classLabel}>{extra.className}</InfoRow>
-        <InfoRow term="가입일">{extra.joined}</InfoRow>
+        {profile.role === "student" && (
+          <InfoRow term="클래스">{profile.className ?? "배정 전"}</InfoRow>
+        )}
+        <InfoRow term="가입일">{profile.joinedAt.slice(0, 10)}</InfoRow>
       </dl>
     </article>
   );

@@ -12,8 +12,8 @@ type Props = {
   prefs: NotifyPrefs;
   /** 계정 이메일 (안내 문구) */
   accountEmail: string;
-  /** 본인인증한 번호 */
-  verifiedPhone: string;
+  /** 내 휴대폰 번호 (프로필, 없으면 null) */
+  myPhone: string | null;
   onChange: (patch: Partial<NotifyPrefs>) => void;
 };
 
@@ -23,7 +23,7 @@ const NOTE = "text-xs leading-normal text-[#7b8984]";
  * 고른 알림 방법 하나에 필요한 입력.
  * - 이메일: 받을 이메일
  * - 앱 푸시: 이 기기에서 알림 허용
- * - 문자·카카오톡: 본인인증한 번호 / 다른 번호
+ * - 문자·카카오톡: 내 휴대폰 번호 / 다른 번호
  * @param {Props} props
  * @returns {JSX.Element}
  */
@@ -32,7 +32,7 @@ function NotifyMethodDetail({
   name,
   prefs,
   accountEmail,
-  verifiedPhone,
+  myPhone,
   onChange,
 }: Readonly<Props>) {
   const handleEmail = useCallback(
@@ -153,8 +153,10 @@ function NotifyMethodDetail({
                 onChange={handlePhoneMode}
                 className="accent-primary"
               />
-              본인인증한 번호{" "}
-              <b className="text-foreground">{maskPhone(verifiedPhone)}</b>
+              내 휴대폰 번호{" "}
+              <b className="text-foreground">
+                {myPhone ? maskPhone(myPhone) : "(없음)"}
+              </b>
             </label>
             <label className="flex items-center gap-1.5">
               <input

@@ -1,37 +1,42 @@
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
+import { TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useSaveNotifyPrefs } from "@/hooks/mutations/notifications/use-save-notify-prefs";
 import {
+  CONTACT_WARNING,
   formatPhone,
   NOTIFY_METHODS,
   validateNotifyPrefs,
 } from "@/lib/account";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
-import { useNotifyPrefs } from "@/hooks/use-notify-prefs";
 import type { NotifyPrefs } from "@/type";
 import NotifyMethodDetail from "./notify-method-detail";
 import NotifyMethodOption from "./notify-method-option";
 
 type Props = {
-  userId: string;
+  /** 저장된 설정 (저장한 적이 없으면 기본값) */
+  saved: NotifyPrefs;
   accountEmail: string;
-  /** 본인인증한 번호 */
-  verifiedPhone: string;
+  /** 내 휴대폰 번호 (프로필, 없으면 null) */
+  myPhone: string | null;
 };
 
 /**
  * 학생의 알림 받는 방법. 여러 개를 고를 수 있고, 고른 방법마다 필요한 정보를 입력한다.
  * 고친 내용은 저장해야 반영되며, 되돌리기로 저장된 설정으로 돌아간다.
+ * 본인인증이 없으므로 연락처를 잘못 넣으면 알림이 가지 않는다는 경고를 보여준다.
  * @param {Props} props
  * @returns {JSX.Element}
  */
 export default function NotifySettings({
-  userId,
+  saved,
   accountEmail,
-  verifiedPhone,
+  myPhone,
 }: Readonly<Props>) {
-  const [saved, save] = useNotifyPrefs(userId, accountEmail);
   const [draft, setDraft] = useState<NotifyPrefs>(saved);
+  const { mutate: save, isPending: saving } = useSaveNotifyPrefs();
 
   const dirty = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(saved),
@@ -66,7 +71,7 @@ export default function NotifySettings({
   }, []);
   const handleReset = useCallback(() => setDraft(saved), [saved]);
   const handleSave = useCallback(() => {
-    const message = validateNotifyPrefs(draft, verifiedPhone);
+    const message = validateNotifyPrefs(draft, myPhone);
     if (message) {
       toast.error(message, { position: "top-center" });
       return;
@@ -76,10 +81,17 @@ export default function NotifySettings({
       sms: { ...draft.sms, phone: formatPhone(draft.sms.phone) },
       kakao: { ...draft.kakao, phone: formatPhone(draft.kakao.phone) },
     };
-    save(next);
-    setDraft(next);
-    toast.success("알림 받는 방법을 저장했습니다.", { position: "top-center" });
-  }, [draft, save, verifiedPhone]);
+    save(next, {
+      onSuccess: () => {
+        setDraft(next);
+        toast.success("알림 받는 방법을 저장했습니다.", {
+          position: "top-center",
+        });
+      },
+      onError: (error) =>
+        toast.error(getErrorMessage(error), { position: "top-center" }),
+    });
+  }, [draft, myPhone, save]);
 
   let hint = "";
   if (draft.methods.length === 0)
@@ -97,6 +109,13 @@ export default function NotifySettings({
       </h2>
       <p className="text-muted-foreground mt-1 mb-4 text-[13px]">
         채점 결과와 학원 공지를 받을 방법을 고르세요. 여러 개를 고를 수 있어요.
+      </p>
+      <p
+        className="border-notice-border bg-notice text-notice-foreground mb-4 flex gap-2 rounded-[10px] border px-3 py-2.5 text-xs leading-normal"
+        data-testid="notify-warning"
+      >
+        <TriangleAlert className="mt-px size-4 shrink-0" />
+        {CONTACT_WARNING}
       </p>
 
       <div className="grid grid-cols-2 gap-2.5 max-sm:grid-cols-1">
@@ -126,7 +145,7 @@ export default function NotifySettings({
               name={method.name}
               prefs={draft}
               accountEmail={accountEmail}
-              verifiedPhone={verifiedPhone}
+              myPhone={myPhone}
               onChange={handleChange}
             />
           ))
@@ -148,7 +167,7 @@ export default function NotifySettings({
         </Button>
         <Button
           onClick={handleSave}
-          disabled={!dirty}
+          disabled={!dirty || saving}
           data-testid="notify-save"
         >
           저장
