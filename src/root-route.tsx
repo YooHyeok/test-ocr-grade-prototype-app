@@ -18,7 +18,7 @@ const ExamSheetObjectivePage = lazy(
   () => import("@/pages/exam-sheet-objective-page"),
 );
 const GradingPage = lazy(() => import("@/pages/grading-page"));
-const StudentsPage = lazy(() => import("@/pages/students-page"));
+const UsersPage = lazy(() => import("@/pages/users-page"));
 const GroupsPage = lazy(() => import("@/pages/groups-page"));
 const SettingsPage = lazy(() => import("@/pages/settings-page"));
 const MyPapersPage = lazy(() => import("@/pages/my-papers-page"));
@@ -71,7 +71,18 @@ export default function RootRoute() {
               element={<ExamSheetObjectivePage />}
             />
             <Route path="/grading" element={<GradingPage />} />
-            <Route path="/students" element={<StudentsPage />} />
+            <Route
+              path="/users"
+              element={<Navigate to="/users/students" replace />}
+            />
+            <Route
+              path="/students"
+              element={<Navigate to="/users/students" replace />}
+            />
+            <Route
+              path="/users/students"
+              element={<UsersPage key="student" role="student" />}
+            />
             <Route path="/groups" element={<GroupsPage />} />
             <Route
               path="/settings"
@@ -80,6 +91,10 @@ export default function RootRoute() {
             <Route path="/settings/grading" element={<SettingsPage />} />
             <Route element={<AdminOnlyLayout />}>
               <Route path="/settings/system" element={<SystemSettingsPage />} />
+              <Route
+                path="/users/teachers"
+                element={<UsersPage key="teacher" role="teacher" />}
+              />
             </Route>
           </Route>
 

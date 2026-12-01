@@ -1,17 +1,26 @@
-import { memo } from "react";
+import { memo, useCallback } from "react";
+import AccountBadges from "@/components/users/account-badges";
 import type { Student } from "@/type";
 
 type Props = {
   student: Student;
+  /** 잠긴 계정의 잠금 해제 (없으면 버튼을 보여주지 않는다) */
+  onUnlock?: (student: Student) => void;
+  busy?: boolean;
 };
 
 /**
- * 학생 카드 하나 (아바타, 이름, 클래스, 최근 채점 상태). 막 가입 승인한 학생은 신규 가입 배지를 단다.
+ * 학생 카드 하나 (아바타, 이름, 클래스, 안내 문구). 막 가입 승인한 학생은 신규 가입 배지,
+ * 계정 상태(잠김·계정 없음) 배지를 단다. 잠긴 계정은 잠금 해제 버튼을 보여준다.
  * TODO: 상세 보기 연결
  * @param {Props} props
  * @returns {JSX.Element}
  */
-function StudentCard({ student }: Readonly<Props>) {
+function StudentCard({ student, onUnlock, busy }: Readonly<Props>) {
+  const handleUnlock = useCallback(
+    () => onUnlock?.(student),
+    [onUnlock, student],
+  );
   return (
     <article className="surface flex items-center gap-3 p-4">
       <span className="grid size-[34px] shrink-0 place-items-center rounded-full bg-[#59776c] text-xs text-white">
@@ -25,6 +34,9 @@ function StudentCard({ student }: Readonly<Props>) {
               신규 가입
             </span>
           )}
+          {student.status !== undefined && (
+            <AccountBadges status={student.status} />
+          )}
         </h3>
         <p className="text-muted-foreground mb-1 text-xs">
           {student.className}
@@ -34,9 +46,20 @@ function StudentCard({ student }: Readonly<Props>) {
             (student.needsReview ? "검토 필요 1건" : "최근 채점 완료")}
         </small>
       </div>
-      <button type="button" className="text-primary text-xs font-bold">
-        상세 보기
-      </button>
+      {student.status === "locked" && onUnlock ? (
+        <button
+          type="button"
+          onClick={handleUnlock}
+          disabled={busy}
+          className="text-coral-strong text-xs font-bold hover:underline disabled:opacity-50"
+        >
+          잠금 해제
+        </button>
+      ) : (
+        <button type="button" className="text-primary text-xs font-bold">
+          상세 보기
+        </button>
+      )}
     </article>
   );
 }

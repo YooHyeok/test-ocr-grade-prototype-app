@@ -26,6 +26,8 @@ export type GradingRecord = {
 
 /** 학생 목록 카드 */
 export type Student = {
+  /** 학생 명부 id */
+  id?: string;
   name: string;
   className: string;
   needsReview: boolean;
@@ -33,6 +35,10 @@ export type Student = {
   isNew?: boolean;
   /** 카드 아래 안내 문구. 없으면 채점 상태를 보여준다. */
   note?: string;
+  /** 로그인 계정 id (계정이 없으면 null) */
+  profileId?: string | null;
+  /** 계정 상태 (null: 계정 없음, undefined: 표시 안 함) */
+  status?: import("@/lib/backend/types").AccountStatus | null;
 };
 
 /** 시험지 양식 (주관식/객관식 공통) */
@@ -99,42 +105,11 @@ export type TeacherAssignment = {
   role: "주 담당" | "보조";
 };
 
-/** 가입 유형 */
-export type SignupType = "student" | "teacher";
-
-/** 가입 신청. 본인인증을 마치고 학원(선생님)의 승인을 기다린다. */
-export type SignupRequest = {
-  id: number;
-  type: SignupType;
-  name: string;
-  /** 학생만 (선생님은 빈 문자열) */
-  grade: string;
-  academy: string;
-  email: string;
-  /** 본인인증한 휴대폰 번호 (010-0000-0000) */
-  phone: string;
-  /** 신청 시각 "YYYY-MM-DD HH:MM" */
-  requestedAt: string;
-};
-
-/** 알림 받는 방법 */
-export type NotifyMethod = "email" | "push" | "sms" | "kakao";
-
-/** 문자·카카오톡 받을 번호 */
-export type NotifyPhone = {
-  /** true면 본인인증한 번호로 받는다. */
-  useVerified: boolean;
-  /** 다른 번호로 받을 때 입력한 번호 */
-  phone: string;
-};
-
-/** 학생의 알림 받는 방법 설정 (여러 개 선택) */
-export type NotifyPrefs = {
-  methods: NotifyMethod[];
-  /** 알림 받을 이메일 */
-  email: string;
-  /** 이 기기에서 브라우저 알림을 허용했는지 */
-  pushAllowed: boolean;
-  sms: NotifyPhone;
-  kakao: NotifyPhone;
-};
+/** 가입 신청·알림 설정 타입은 백엔드 계약(lib/backend/types)에 있다. */
+export type {
+  NotifyMethod,
+  NotifyPhone,
+  NotifyPrefs,
+  SignupRequest,
+  SignupType,
+} from "@/lib/backend/types";

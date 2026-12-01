@@ -79,10 +79,23 @@ export const MENU: MenuEntry[] = [
   },
   {
     mode: "teacher",
-    to: "/students",
-    label: "학생 관리",
+    label: "사용자 관리",
     icon: Users,
-    subtitle: "학원과 클래스별 학생 계정, 최근 성적, 업로드 현황을 관리합니다.",
+    children: [
+      {
+        to: "/users/students",
+        label: "학생 관리",
+        subtitle:
+          "학생 명부와 가입 승인, 학생 계정 추가, 로그인 잠금 해제를 관리합니다.",
+      },
+      {
+        to: "/users/teachers",
+        label: "선생님 관리",
+        adminOnly: true,
+        subtitle:
+          "선생님 계정과 가입 승인, 선생님 계정 추가, 로그인 잠금 해제를 관리합니다. (관리자)",
+      },
+    ],
   },
   {
     mode: "teacher",
