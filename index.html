@@ -6,7 +6,7 @@
     <title>쪽지시험 | 단답형 채점 관리</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=62" />
+    <link rel="stylesheet" href="./styles.css?v=68" />
   </head>
   <body>
     <aside class="sidebar">
@@ -21,7 +21,13 @@
           </div>
         </div>
         <button class="nav-link teacher-only" type="button" data-page="records" data-tooltip="채점 관리"><span>▤</span>채점 관리</button>
-        <button class="nav-link teacher-only" type="button" data-page="students" data-tooltip="학생 관리"><span>♧</span>학생 관리</button>
+        <div class="nav-group teacher-only" data-nav-group="users">
+          <button class="nav-link nav-parent" type="button" data-accordion-toggle="users" data-tooltip="사용자 관리"><span>♧</span>사용자 관리<i class="nav-caret"></i></button>
+          <div class="nav-children" data-accordion="users">
+            <button class="nav-link nav-child" type="button" data-page="students" data-tooltip="학생 관리">학생 관리</button>
+            <button class="nav-link nav-child" type="button" data-page="teachers" data-tooltip="선생님 관리">선생님 관리</button>
+          </div>
+        </div>
         <button class="nav-link teacher-only" type="button" data-page="categories" data-tooltip="그룹 관리"><span>▦</span>그룹 관리</button>
         <div class="nav-group teacher-only" data-nav-group="settings">
           <button class="nav-link nav-parent" type="button" data-accordion-toggle="settings" data-tooltip="설정"><span>⚙</span>설정<i class="nav-caret"></i></button>
@@ -51,8 +57,6 @@
       <header class="topbar">
         <div class="topbar-titles"><h1 id="pageTitle">대시보드</h1><p id="pageSubtitle"></p></div>
         <div class="header-actions">
-          <button class="primary-button header-new-template hidden" type="button" data-new-template>＋ 새 시험지 양식</button>
-          <button class="primary-button header-new-mc hidden" type="button" data-new-mc>＋ 새 객관식 양식</button>
         </div>
         <button class="topbar-logout" type="button" data-logout>로그아웃</button>
       </header>
@@ -71,7 +75,7 @@
         <section class="quick-grid">
           <button class="quick-card" type="button" data-page="templates"><span>▧</span><div><strong>시험지 관리</strong><small>양식 이미지와 OCR 영역 설정</small></div></button>
           <button class="quick-card" type="button" data-page="records"><span>▤</span><div><strong>채점 관리</strong><small>전체 시험지 이력 확인</small></div></button>
-          <button class="quick-card" type="button" data-page="students"><span>♧</span><div><strong>학생 관리</strong><small>클래스별 학생 관리</small></div></button>
+          <button class="quick-card" type="button" data-page="students"><span>♧</span><div><strong>사용자 관리</strong><small>학생·선생님 계정과 가입 승인</small></div></button>
           <button class="quick-card" type="button" data-page="categories"><span>▦</span><div><strong>그룹 관리</strong><small>학교급 · 과목 · 단원 분류</small></div></button>
         </section>
         <section class="dash-row">
@@ -100,15 +104,18 @@
       </section>
 
       <section class="app-page" data-page-panel="students">
-        <div class="section-heading"><div><p class="eyebrow">STUDENT DIRECTORY</p><h2>학생 관리</h2><p>학원과 클래스별 학생 계정, 최근 성적, 업로드 현황을 관리합니다.</p></div><button class="primary-button">＋ 학생 등록</button></div>
-        <div class="sys-tabs student-tabs" role="tablist" aria-label="학생 관리 탭">
-          <button type="button" role="tab" aria-selected="true" data-student-tab="list">학생 목록</button>
-          <button type="button" role="tab" aria-selected="false" data-student-tab="approvals">가입 승인 <span class="tab-count" id="approvalCount">0</span></button>
+        <div class="section-heading"><div><p class="eyebrow">USERS</p><h2>사용자 관리</h2><p>학생·선생님 계정과 가입 승인, 계정 추가, 로그인 잠금 해제를 관리합니다.</p></div></div>
+        <div class="user-toolbar">
+          <div class="view-tabs" role="tablist" aria-label="목록·가입 승인">
+            <button type="button" role="tab" aria-selected="true" data-student-tab="list" id="userListTab">학생 목록</button>
+            <button type="button" role="tab" aria-selected="false" data-student-tab="approvals">가입 승인 <span class="tab-count" id="approvalCount">0</span></button>
+          </div>
+          <button class="primary-button" type="button" id="addAccountButton">＋ 학생 추가</button>
         </div>
-        <div data-student-panel="list"><div class="content-grid" id="studentCards"></div></div>
+        <div data-student-panel="list"><div class="content-grid" id="studentCards"></div><div class="content-grid" id="teacherCards" hidden></div></div>
         <div data-student-panel="approvals" hidden>
-          <div class="approval-guide"><strong>본인인증을 마친 가입 신청입니다.</strong><span>클래스를 배정하고 승인하면 학생의 가입이 완료되고, 학생이 로그인할 수 있습니다.</span></div>
-          <div class="sys-table-wrap"><table class="sys-table approval-table"><thead><tr><th>신청일</th><th>이름</th><th>학년</th><th>이메일</th><th>휴대폰</th><th>본인인증</th><th>클래스 배정</th><th>처리</th></tr></thead><tbody id="approvalBody"></tbody></table><p class="empty-state" id="approvalEmpty" hidden>대기 중인 가입 신청이 없습니다.</p></div>
+          <div class="approval-guide"><strong id="approvalGuideTitle">우리 학원 코드로 들어온 학생 가입 신청입니다.</strong><span id="approvalGuideText">본인인증을 하지 않으므로 이름·학년을 확인한 뒤, 클래스를 배정하고 승인하면 학생 목록에 추가되고 학생이 로그인할 수 있습니다.</span></div>
+          <div class="sys-table-wrap"><table class="sys-table approval-table"><thead><tr id="approvalHead"></tr></thead><tbody id="approvalBody"></tbody></table><p class="empty-state" id="approvalEmpty" hidden>대기 중인 가입 신청이 없습니다.</p></div>
         </div>
       </section>
 
@@ -116,11 +123,11 @@
         <div class="template-page-tools"><div class="template-tabs" role="tablist" aria-label="시험지 관리 보기">
           <button class="active" type="button" data-template-tab="editor">양식 편집</button>
           <button type="button" data-template-tab="answers">답안만 보기</button>
-        </div></div>
+        </div><button class="primary-button" type="button" data-new-template>＋ 새 주관식 양식</button></div>
         <div class="template-workspace">
           <div class="template-side">
             <aside class="template-list">
-              <div class="template-list-title"><strong>등록된 시험지 양식</strong><small>3개 양식</small></div>
+              <div class="template-list-title"><strong>등록된 주관식 시험지</strong><small>총 0개</small></div>
               <div id="templateListItems"></div>
             </aside>
             <aside class="region-editor" data-template-panel="editor">
@@ -131,7 +138,7 @@
             </aside>
           </div>
           <section class="template-canvas-card" data-template-panel="editor">
-            <div class="canvas-toolbar"><div><strong>시험지 양식 미리보기</strong><small>편집하기를 누르면 이 화면에서 문항과 OCR 영역을 바로 수정할 수 있습니다.</small></div><div class="canvas-actions"><button class="primary-button" type="button" data-toggle-inline-edit>편집하기</button><button class="secondary-button" type="button" data-inline-cancel>인쇄</button></div></div>
+            <div class="canvas-toolbar"><div><strong id="saToolbarTitle">주관식 시험지 미리보기</strong><small id="saToolbarHint">편집하기를 누르면 이 화면에서 문항과 OCR 영역을 바로 수정할 수 있습니다.</small></div><div class="canvas-actions"><button class="primary-button" type="button" data-toggle-inline-edit>편집하기</button><button class="secondary-button" type="button" data-inline-cancel>인쇄</button></div></div>
             <div class="template-canvas-viewport">
             <div class="template-canvas" id="printableTemplate">
               <div class="fiducials"><i></i><i></i><i></i><i></i></div>
@@ -160,6 +167,7 @@
       </section>
 
       <section class="app-page" data-page-panel="templates-mc">
+        <div class="template-page-tools mc-page-tools"><button class="primary-button" type="button" data-new-mc>＋ 새 객관식 양식</button></div>
         <div class="template-workspace">
           <div class="template-side">
             <aside class="template-list">
@@ -254,7 +262,7 @@
               <div class="myinfo-head"><span class="avatar myinfo-avatar" id="myInfoAvatar">유</span><div><h3 id="myInfoName">유재혁</h3><p><span class="status done" id="myInfoRole">학생</span><span id="myInfoAcademy">라온 과학학원</span></p></div></div>
               <dl class="myinfo-list">
                 <div><dt>아이디 (이메일)</dt><dd id="myInfoEmail"></dd></div>
-                <div><dt>휴대폰</dt><dd><span id="myInfoPhone"></span><span class="verify-badge">✓ 본인인증 완료</span><button class="text-button" type="button" id="myInfoPhoneChange">번호 변경</button></dd></div>
+                <div><dt>휴대폰</dt><dd><span id="myInfoPhone"></span><button class="text-button" type="button" id="myInfoPhoneChange">번호 변경</button></dd></div>
                 <div><dt id="myInfoClassLabel">클래스</dt><dd id="myInfoClass"></dd></div>
                 <div><dt>가입일</dt><dd id="myInfoJoined"></dd></div>
               </dl>
@@ -272,6 +280,7 @@
           </div>
           <article class="myinfo-card myinfo-student" id="notifyCard">
             <div class="myinfo-card-head"><h3>알림 받는 방법</h3><p>채점 결과와 학원 공지를 받을 방법을 고르세요. 여러 개를 고를 수 있어요.</p></div>
+            <p class="contact-warning" id="notifyContactWarning">⚠ 본인인증을 하지 않으므로, 이메일·휴대폰 번호를 정확히 넣지 않으면 고른 방법(이메일·문자·카카오톡)으로 알림이 가지 않습니다.</p>
             <div class="notify-options" id="notifyOptions"></div>
             <div class="notify-details" id="notifyDetails"></div>
             <div class="notify-footer"><small id="notifyHint"></small><button class="outline-button" type="button" id="notifyReset" disabled>되돌리기</button><button class="primary-button" type="button" id="notifySave" disabled>저장</button></div>
@@ -282,7 +291,7 @@
     </main>
 
     <nav class="mobile-nav" id="mobileNav">
-      <button class="active teacher-only" type="button" data-page="dashboard"><span>⌂</span>홈</button><button class="teacher-only" type="button" data-page="records"><span>▤</span>기록</button><button type="button" data-open-upload><span>＋</span><strong>시험지 첨부</strong></button><button class="teacher-only" type="button" data-page="students"><span>♧</span>학생</button><button class="teacher-only" type="button" data-page="settings"><span>⚙</span>설정</button><button class="student-only" type="button" data-page="my-papers"><span>▤</span>내 시험지</button><button class="student-only mobile-myinfo" type="button" data-page="my-info"><span>☺</span>내 정보</button>
+      <button class="active teacher-only" type="button" data-page="dashboard"><span>⌂</span>홈</button><button class="teacher-only" type="button" data-page="records"><span>▤</span>기록</button><button type="button" data-open-upload><span>＋</span><strong>시험지 첨부</strong></button><button class="teacher-only" type="button" data-page="students"><span>♧</span>사용자</button><button class="teacher-only" type="button" data-page="settings"><span>⚙</span>설정</button><button class="student-only" type="button" data-page="my-papers"><span>▤</span>내 시험지</button><button class="student-only mobile-myinfo" type="button" data-page="my-info"><span>☺</span>내 정보</button>
     </nav>
 
     <div class="modal-backdrop hidden" id="uploadModal">
@@ -399,7 +408,7 @@
       <aside class="auth-brand" aria-label="서비스 소개">
         <div class="auth-logo"><strong>쪽지시험</strong><span>단답형 채점 관리</span></div>
         <div class="auth-brand-copy"><h2>시험지는 찍기만,<br />채점은 OCR이.</h2><p>학원 코드로 가입하고 선생님 승인을 받으면<br />바로 시험지를 올릴 수 있어요.</p></div>
-        <ol class="auth-flow"><li><b>1</b>정보 입력</li><li><b>2</b>본인인증</li><li><b>3</b>선생님 승인</li></ol>
+        <ol class="auth-flow"><li><b>1</b>정보 입력</li><li><b>2</b>선생님 승인</li></ol>
       </aside>
       <section class="auth-main">
         <div class="auth-card" data-auth-view="login">
@@ -411,12 +420,23 @@
             <button class="primary-button auth-submit" type="submit">로그인</button>
           </form>
           <p class="auth-switch">아직 계정이 없나요? <button class="text-button" type="button" data-auth-go="signup">회원가입</button></p>
-          <p class="auth-demo">화면 기획용입니다. 아무 이메일·비밀번호로 들어갈 수 있고, 승인 대기 중인 이메일로 로그인하면 대기 안내가 나옵니다.</p>
+          <p class="auth-demo">화면 기획용입니다. 데모 계정 teacher@demo.com(관리자)·student@demo.com의 비밀번호는 demo1234이고, 5번 틀리면 잠깁니다(관리자 제외, 사용자 관리에서 해제). 그 밖의 이메일은 아무 비밀번호로 들어가지고, 승인 대기 중인 이메일은 대기 안내가 나옵니다.</p>
           <button class="text-button auth-back" type="button" data-auth-close>← 화면 둘러보기로 돌아가기</button>
         </div>
 
+        <div class="auth-card" data-auth-view="change-password" hidden>
+          <p class="eyebrow mint">FIRST SIGN IN</p><h2>비밀번호를 바꿔주세요</h2>
+          <p class="auth-lead">관리자가 만든 임시 비밀번호로 로그인했습니다. 새 비밀번호로 바꾸면 시작할 수 있어요.</p>
+          <form class="auth-form" id="changePasswordForm" novalidate>
+            <label>새 비밀번호<input type="password" id="firstPassword" autocomplete="new-password" placeholder="8자 이상, 영문·숫자 포함" /></label>
+            <label>새 비밀번호 확인<input type="password" id="firstPasswordConfirm" autocomplete="new-password" /></label>
+            <p class="auth-error" id="changePasswordError" role="alert"></p>
+            <button class="primary-button auth-submit" type="submit">비밀번호 변경</button>
+          </form>
+        </div>
+
         <div class="auth-card" data-auth-view="signup" hidden>
-          <ol class="auth-steps" id="signupSteps" aria-label="가입 단계"><li data-step="1"><b>1</b>기본 정보</li><li data-step="2"><b>2</b>본인인증</li><li data-step="3"><b>3</b>승인 대기</li></ol>
+          <ol class="auth-steps" id="signupSteps" aria-label="가입 단계"><li data-step="1"><b>1</b>기본 정보</li><li data-step="2"><b>2</b>승인 대기</li></ol>
 
           <form class="auth-form" id="signupInfoForm" data-signup-step="1" novalidate>
             <h2>회원가입</h2>
@@ -430,6 +450,8 @@
               <label data-student-field>학년<select id="signupGrade"><option value="">학년 선택</option><option>중1</option><option>중2</option><option>중3</option><option>고1</option><option>고2</option><option>고3</option></select></label>
             </div>
             <label>이메일 (아이디)<input type="email" id="signupEmail" autocomplete="email" placeholder="example@email.com" /></label>
+            <label>휴대폰 번호 <small class="auth-optional">(선택)</small><input type="tel" id="signupPhone" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel" /></label>
+            <p class="contact-warning" id="signupContactWarning">⚠ 본인인증을 하지 않으므로, 이메일·휴대폰 번호를 정확히 넣지 않으면 고른 방법(이메일·문자·카카오톡)으로 알림이 가지 않습니다.</p>
             <div class="auth-row">
               <label>비밀번호<input type="password" id="signupPassword" autocomplete="new-password" placeholder="8자 이상, 영문·숫자 포함" /></label>
               <label>비밀번호 확인<input type="password" id="signupPasswordConfirm" autocomplete="new-password" /></label>
@@ -440,28 +462,16 @@
               <div class="auth-check-row"><label class="auth-check"><input type="checkbox" data-agree="privacy" /> [필수] 개인정보 수집·이용 동의</label><button class="terms-view" type="button" data-terms-open="privacy">보기</button></div>
             </div>
             <p class="auth-error" id="signupInfoError" role="alert"></p>
-            <button class="primary-button auth-submit" type="submit">다음 · 본인인증</button>
+            <button class="primary-button auth-submit" type="submit">가입 신청</button>
             <p class="auth-switch">이미 계정이 있나요? <button class="text-button" type="button" data-auth-go="login">로그인</button></p>
           </form>
 
-          <form class="auth-form" id="signupVerifyForm" data-signup-step="2" novalidate hidden>
-            <h2>본인인증</h2>
-            <p class="auth-lead">가입한 사람이 본인인지 휴대폰으로 확인합니다. 인증한 번호는 내 정보에서 알림 받을 번호로도 쓸 수 있어요.</p>
-            <label>휴대폰 번호<span class="auth-inline"><input type="tel" id="verifyPhone" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel" /><button class="outline-button" type="button" id="verifySend">인증번호 받기</button></span></label>
-            <label id="verifyCodeField" hidden>인증번호<span class="auth-inline"><span class="auth-code"><input id="verifyCode" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" autocomplete="one-time-code" /><em id="verifyTimer">03:00</em></span><button class="outline-button" type="button" id="verifyConfirm">확인</button></span><small class="auth-help">데모: 아무 6자리 숫자나 입력하면 통과합니다.</small></label>
-            <div class="verify-done" id="verifyDone" hidden><b>✓</b><span><strong>본인인증이 완료되었습니다</strong><small id="verifyDoneText"></small></span></div>
-            <small class="auth-help" data-student-field>만 14세 미만 학생은 보호자 휴대폰으로 인증하고 보호자 동의를 받습니다.</small>
-            <small class="auth-help">실제 서비스에서는 PASS 등 휴대폰 본인확인 서비스 창이 열립니다.</small>
-            <p class="auth-error" id="signupVerifyError" role="alert"></p>
-            <div class="auth-buttons"><button class="secondary-button" type="button" data-signup-back>이전</button><button class="primary-button" type="submit" id="signupSubmit" disabled>가입 신청</button></div>
-          </form>
-
-          <div class="auth-done" data-signup-step="3" hidden>
+          <div class="auth-done" data-signup-step="2" hidden>
             <span class="auth-done-icon" aria-hidden="true">⏳</span>
             <h2>가입 신청이 접수되었습니다</h2>
             <p class="auth-lead" id="signupDoneText"></p>
             <dl class="auth-summary" id="signupSummary"></dl>
-            <ol class="auth-progress"><li class="done">정보 입력</li><li class="done">본인인증</li><li class="wait" id="signupWaitLabel">선생님 승인 대기</li></ol>
+            <ol class="auth-progress"><li class="done">가입 신청</li><li class="wait" id="signupWaitLabel">선생님 승인 대기</li></ol>
             <button class="primary-button auth-submit" type="button" data-auth-go="login">로그인 화면으로</button>
           </div>
         </div>
@@ -478,8 +488,27 @@
         <footer><button class="outline-button" type="button" data-terms-close>닫기</button><button class="primary-button" type="button" id="termsAgree">동의</button></footer>
       </section>
     </div>
+    <div class="modal-backdrop hidden" id="addAccountModal">
+      <section class="sys-modal" role="dialog" aria-modal="true" aria-labelledby="addAccountTitle">
+        <header><h2 id="addAccountTitle">학생 계정 추가</h2><button class="sys-close" type="button" data-add-account-close aria-label="닫기">×</button></header>
+        <form class="auth-form add-account-form" id="addAccountForm" novalidate>
+          <p class="auth-help">임시 비밀번호로 계정을 만듭니다. 사용자는 첫 로그인 때 비밀번호를 바꿉니다.</p>
+          <label>이름<input id="addAccountName" placeholder="실명" /></label>
+          <label data-add-student>학년<select id="addAccountGrade"><option value="">학년 선택</option><option>중1</option><option>중2</option><option>중3</option><option>고1</option><option>고2</option><option>고3</option></select></label>
+          <label>이메일 (아이디)<input type="email" id="addAccountEmail" placeholder="example@email.com" /></label>
+          <label data-add-student>클래스<select id="addAccountClass"></select></label>
+          <label>휴대폰 번호 <small class="auth-optional">(선택)</small><input type="tel" id="addAccountPhone" inputmode="numeric" placeholder="010-0000-0000" /></label>
+          <p class="auth-error" id="addAccountError" role="alert"></p>
+        </form>
+        <div class="temp-password-panel" id="tempPasswordPanel" hidden>
+          <dl class="auth-summary"><div><dt>아이디</dt><dd id="tempPasswordEmail"></dd></div><div><dt>임시 비밀번호</dt><dd><code id="tempPasswordValue"></code> <button class="outline-button small" type="button" id="tempPasswordCopy">복사</button></dd></div></dl>
+          <p class="contact-warning">이 비밀번호는 지금만 보여줍니다. 창을 닫으면 다시 볼 수 없습니다.</p>
+        </div>
+        <footer><button class="outline-button" type="button" data-add-account-close id="addAccountCancel">취소</button><button class="primary-button" type="submit" form="addAccountForm" id="addAccountSubmit">계정 만들기</button></footer>
+      </section>
+    </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=62"></script>
+    <script src="./app.js?v=68"></script>
   </body>
 </html>

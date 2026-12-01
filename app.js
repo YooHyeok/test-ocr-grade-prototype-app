@@ -14,13 +14,14 @@ let myPapers = [
   { id:6, title:"물질의 규칙성 주간 테스트", category:"통합과학 · 물질", uploaded:"04.27 18:30", date:"2026-04-27", status:"채점 완료", score:95 },
   { id:7, title:"산과 염기 개념 점검", category:"중등 화학 · 산과 염기", uploaded:"04.18 13:22", date:"2026-04-18", status:"채점 완료", score:70 }
 ];
-const pageTitles = { dashboard:"대시보드", records:"채점 관리", templates:"시험지 관리 · 주관식", "templates-mc":"시험지 관리 · 객관식", students:"학생 관리", categories:"그룹 관리", settings:"설정 · 채점 정책", "system-settings":"설정 · 시스템", "my-papers":"내 시험지", "my-info":"내 정보" };
+const pageTitles = { dashboard:"대시보드", records:"채점 관리", templates:"시험지 관리 · 주관식", "templates-mc":"시험지 관리 · 객관식", students:"사용자 관리 · 학생 관리", teachers:"사용자 관리 · 선생님 관리", categories:"그룹 관리", settings:"설정 · 채점 정책", "system-settings":"설정 · 시스템", "my-papers":"내 시험지", "my-info":"내 정보" };
 const pageSubtitles = {
   dashboard:"",
   records:"학원, 클래스, 카테고리, 학생별로 시험지 원본과 결과를 관리합니다.",
   templates:"주관식(단답형) 양식을 만들고, 문항별 OCR 인식 영역과 기준 답안을 설정합니다.",
   "templates-mc":"객관식 양식을 만들고, 문항별 보기와 정답을 설정합니다.",
-  students:"학원과 클래스별 학생 계정, 최근 성적, 업로드 현황을 관리합니다.",
+  students:"학생 명부와 가입 승인, 학생 계정 추가, 로그인 잠금 해제를 관리합니다.",
+  teachers:"선생님 계정과 가입 승인, 선생님 계정 추가, 로그인 잠금 해제를 관리합니다. (관리자)",
   categories:"학교급, 과목, 단원을 기준으로 시험지를 체계적으로 분류합니다.",
   settings:"학원 정보와 채점 정책을 관리합니다.",
   "system-settings":"모든 학원에 공통 적용되는 설정을 그룹별로 추가·수정·삭제하고 변경 이력을 봅니다.",
@@ -76,16 +77,18 @@ function regionsFromQuestions(list) {
   return regions;
 }
 let selectedTemplateId = 1;
+/** 편집·저장한 주관식 문항(영역 포함)을 시험지별로 보관한다. 다시 고르면 이 내용을 불러온다. */
+const savedTemplateRegions = {};
 let draftTemplate = null;
 const MAX_REGION_H = 220;
 
 function showPage(name) {
-  document.querySelectorAll("[data-page-panel]").forEach((panel) => panel.classList.toggle("active", panel.dataset.pagePanel === name));
+  // 학생 관리·선생님 관리는 같은 사용자 관리 화면을 종류만 바꿔 쓴다.
+  const panelName = name === "teachers" ? "students" : name;
+  document.querySelectorAll("[data-page-panel]").forEach((panel) => panel.classList.toggle("active", panel.dataset.pagePanel === panelName));
   document.querySelectorAll("[data-page]").forEach((button) => button.classList.toggle("active", button.dataset.page === name));
   document.querySelector("#pageTitle").textContent = pageTitles[name] || "케미체크";
   document.querySelector("#pageSubtitle").textContent = pageSubtitles[name] || "";
-  document.querySelector(".header-new-template").classList.toggle("hidden",name !== "templates");
-  document.querySelector(".header-new-mc").classList.toggle("hidden",name !== "templates-mc");
   // 아코디언 메뉴(시험지 관리·설정): 하위 화면에 있으면 펼치고 상위 메뉴를 강조한다.
   document.querySelectorAll("[data-nav-group]").forEach((group) => {
     const inGroup = Boolean(group.querySelector(`[data-page="${name}"]`));
@@ -93,6 +96,7 @@ function showPage(name) {
     group.querySelector(".nav-parent").classList.toggle("active", inGroup);
   });
   document.body.dataset.currentPage = name;
+  if (panelName === "students") showUserRole(name === "teachers" ? "teacher" : "student");
   if (name === "my-info") renderMyInfo();
   window.scrollTo({ top:0, behavior:"smooth" });
 }
@@ -151,15 +155,28 @@ function renderStaticCards() {
   const students = records.filter((record) => { if (seenStudents.has(record.student)) return false; seenStudents.add(record.student); return true; });
   // 가입 승인을 마친 학생은 목록 앞에 '신규 가입'으로 보인다.
   const joined = accountStore.signups.filter((item) => item.type === "student" && item.status === "approved").reverse();
-  document.querySelector("#studentCards").innerHTML = joined.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)} <span class="new-badge">신규 가입</span></h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.decidedAt)} 승인</small></div><button type="button" data-student-detail="${escapeHtml(item.name)}">상세 보기</button></article>`).join("") + students.map((record) => { const note = record.status === "검토 필요" ? "검토 필요 1건" : "최근 채점 완료"; return `<article class="manage-card"><span class="avatar">${record.student[0]}</span><div><h3>${record.student}</h3><p>${record.className}</p><small>${note}</small></div><button type="button" data-student-detail="${record.student}">상세 보기</button></article>`; }).join("");
+  // 데모 학생 계정 student@demo.com = 유재혁 (로그인 잠금 표시용)
+  const lockOf = (email) => (email && accountStore.locks[email]?.lockedAt ? '<span class="account-badge locked">잠김</span>' : "");
+  const action = (name, email) => (email && accountStore.locks[email]?.lockedAt ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(email)}">잠금 해제</button>` : `<button type="button" data-student-detail="${escapeHtml(name)}">상세 보기</button>`);
+  const added = accountStore.users.filter((item) => item.role === "student").slice().reverse();
+  document.querySelector("#studentCards").innerHTML = added.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.mustChange ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.joinedAt)} 계정 추가</small></div>${action(item.name, item.email)}</article>`).join("") + joined.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)} <span class="new-badge">신규 가입</span>${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.decidedAt)} 승인</small></div>${action(item.name, item.email)}</article>`).join("") + students.map((record) => { const email = record.student === "유재혁" ? "student@demo.com" : null; const note = record.status === "검토 필요" ? "검토 필요 1건" : "최근 채점 완료"; return `<article class="manage-card"><span class="avatar">${record.student[0]}</span><div><h3>${record.student}${lockOf(email)}</h3><p>${record.className}</p><small>${note}</small></div>${action(record.student, email)}</article>`; }).join("");
   document.querySelector("#categoryCards").innerHTML = ["중등 과학|화학 반응 · 이온 · 기체","통합과학|물질의 규칙성 · 화학 변화","화학 I|몰 · 산화 환원 · 중화 반응"].map((item) => { const [title,units]=item.split("|"); return `<article class="category-card"><span>▦</span><h3>${title}</h3><p>${units}</p><button>카테고리 관리</button></article>`; }).join("");
 }
 function renderAnswerOverview() {
   document.querySelector("#answerOverviewList").innerHTML=Object.entries(templateRegions).map(([number,region]) => `<article class="answer-overview-item"><strong>${number}번</strong><p>${region.question}</p><small>정답: <b>${region.answer || "미입력"}</b>${region.aliases ? ` · 허용: ${region.aliases}` : ""}</small></article>`).join("");
 }
+/**
+ * 시험지의 실제 문항 수. 저장한 문항이 있으면 그 수, 없으면 등록된 예시 문항 수.
+ * @param {object} template - 시험지
+ * @returns {number}
+ */
+function templateQuestionCount(template) {
+  if (savedTemplateRegions[template.id]) return Object.keys(savedTemplateRegions[template.id]).length;
+  return (templateQuestions[template.id] || []).length || template.count;
+}
 function renderTemplateList() {
   document.querySelector(".template-list-title small").textContent=`총 ${templates.length}개`;
-  document.querySelector("#templateListItems").innerHTML=templates.map((template) => `<button class="template-item ${template.id === selectedTemplateId ? "active" : ""}" type="button" data-template-id="${template.id}"><span class="template-icon">▧</span><span><strong>${template.name}</strong><small>${template.category} · ${template.count}문항</small></span></button>`).join("");
+  document.querySelector("#templateListItems").innerHTML=templates.map((template) => `<button class="template-item ${template.id === selectedTemplateId ? "active" : ""}" type="button" data-template-id="${template.id}"><span class="template-icon">▧</span><span><strong>${template.name}</strong><small>${template.category} · ${templateQuestionCount(template)}문항</small></span></button>`).join("");
 }
 function createQuestionMarkup(number) {
   const region=templateRegions[number] || { question:"문항 질문을 입력하세요.", answer:"" };
@@ -240,8 +257,40 @@ function setInlineEditMode(enabled) {
   document.querySelectorAll(".region-editor input").forEach((input) => { input.disabled = !enabled; });
   if (enabled) outer.querySelectorAll("[tabindex]").forEach((element) => element.removeAttribute("tabindex"));
   if (enabled) bindInlineTemplateEditor();
-  document.querySelectorAll("[data-toggle-inline-edit]").forEach((button) => button.textContent=enabled ? "편집 완료" : button.classList.contains("full-button") ? "미리보기에서 편집" : "편집하기");
-  document.querySelector("[data-inline-cancel]").textContent=enabled ? "취소" : "인쇄";
+  document.querySelectorAll("[data-toggle-inline-edit]").forEach((button) => button.textContent=enabled ? "저장" : button.classList.contains("full-button") ? "미리보기에서 편집" : "편집하기");
+  const cancel=document.querySelector("[data-inline-cancel]");
+  cancel.textContent=enabled ? "취소" : "인쇄";
+  cancel.classList.toggle("outline-button",enabled); cancel.classList.toggle("secondary-button",!enabled);
+  document.querySelector("#saToolbarTitle").textContent=enabled ? "주관식 시험지 편집" : "주관식 시험지 미리보기";
+  document.querySelector("#saToolbarHint").textContent=enabled ? "문항 질문과 기준 답안을 바로 고치고, 답 영역 모서리를 끌어 OCR 영역 크기를 조절하세요." : "편집하기를 누르면 이 화면에서 문항과 OCR 영역을 바로 수정할 수 있습니다.";
+}
+/**
+ * 주관식 문항 저장 전 검사. 첫 번째 문제를 알려준다. (객관식과 같은 기준: 질문·답이 비어 있으면 저장하지 않음)
+ * @returns {{message: string, number: string} | null} 문제가 없으면 null
+ */
+function validateTemplateRegions() {
+  for (const [number, region] of Object.entries(templateRegions)) {
+    const question=(region.question || "").trim();
+    if (!question || question === "문항 질문을 입력하세요.") return { message:`${number}번 문항 질문을 입력해주세요.`, number };
+    if (!(region.answer || "").trim()) return { message:`${number}번 문항 기준 답안을 입력해주세요.`, number };
+  }
+  return null;
+}
+/**
+ * 검사에 걸린 문항을 선택하고 화면 가운데로 보여준다.
+ * @param {{message: string, number: string}} problem - 검사 결과
+ * @param {string} root - 문항을 찾을 영역 선택자
+ * @returns {void}
+ */
+function showTemplateProblem(problem,root) {
+  const region=document.querySelector(`${root} [data-region="${problem.number}"]`);
+  if (region) { if (root === "#printableTemplate") selectRegion(region); else selectModalRegion(region); region.scrollIntoView({ block:"center", behavior:"smooth" }); }
+  sysToast(problem.message,true);
+}
+/** @returns {void} 지금 문항을 선택된 시험지에 보관하고 목록 문항 수를 맞춘다. */
+function storeTemplateRegions() {
+  savedTemplateRegions[selectedTemplateId]=structuredClone(templateRegions);
+  renderTemplateList();
 }
 function bindInlineTemplateEditor() {
   const outer=document.querySelector("#printableTemplate");
@@ -453,6 +502,7 @@ document.querySelector("#historyPeriod").addEventListener("change", () => { pape
 document.querySelector("#historyStatus").addEventListener("change", () => { paperPage=1; renderMyPapers(); });
 bindTemplateRegionInputs();
 function createBlankTemplate() {
+  if (inlineEditing) { sysToast("편집 중입니다. 저장하거나 취소해주세요.", true); return; }
   const id=Date.now();
   const name="새 쪽지시험";
   const category="화학 I · 산화 환원";
@@ -474,7 +524,14 @@ document.querySelectorAll("[data-template-tab]").forEach((button) => button.addE
   document.querySelectorAll("[data-template-panel]").forEach((panel) => panel.classList.toggle("hidden",panel.dataset.templatePanel !== button.dataset.templateTab));
   if (button.dataset.templateTab === "answers") renderAnswerOverview();
 }));
-document.querySelectorAll("[data-toggle-inline-edit]").forEach((button) => button.addEventListener("click", () => setInlineEditMode(!inlineEditing)));
+document.querySelectorAll("[data-toggle-inline-edit]").forEach((button) => button.addEventListener("click", () => {
+  if (!inlineEditing) { setInlineEditMode(true); return; }
+  const problem=validateTemplateRegions();
+  if (problem) { showTemplateProblem(problem,"#printableTemplate"); return; }
+  setInlineEditMode(false);
+  storeTemplateRegions();
+  sysToast("주관식 시험지를 저장했습니다.");
+}));
 document.querySelector("[data-inline-cancel]").addEventListener("click", () => {
   if (!inlineEditing) { printTemplate(); return; }
   inlineEditing=false;
@@ -488,11 +545,10 @@ document.querySelector("[data-inline-cancel]").addEventListener("click", () => {
  * @returns {void}
  */
 function loadTemplate(id) {
-  if (inlineEditing) setInlineEditMode(false);
+  if (inlineEditing) { sysToast("편집 중입니다. 저장하거나 취소해주세요.", true); return; }
   selectedTemplateId = id;
-  const questions = templateQuestions[id] || templateQuestions[1];
   Object.keys(templateRegions).forEach((key) => delete templateRegions[key]);
-  Object.assign(templateRegions, regionsFromQuestions(questions));
+  Object.assign(templateRegions, savedTemplateRegions[id] ? structuredClone(savedTemplateRegions[id]) : regionsFromQuestions(templateQuestions[id] || templateQuestions[1]));
   const template = templates.find((item) => item.id === id);
   const categorySelect = document.querySelector("#printableTemplate [data-paper-category]");
   const subjectSelect = document.querySelector("#printableTemplate [data-paper-subject]");
@@ -549,7 +605,10 @@ document.querySelectorAll("[data-print-template]").forEach((button) => button.ad
 document.querySelector("#templatePreviewTitle").addEventListener("input", (event) => { const template=draftTemplate?.id === selectedTemplateId ? draftTemplate : templates.find((item) => item.id === selectedTemplateId); if (template) { template.name=event.target.value || "새 쪽지시험"; if (!draftTemplate) renderTemplateList(); } });
 document.querySelector("[data-save-new-template]").addEventListener("click", () => {
   if (!draftTemplate) return;
+  const problem=validateTemplateRegions();
+  if (problem) { showTemplateProblem(problem,"#largeTemplatePreview"); return; }
   draftTemplate.count=Object.keys(templateRegions).length;
+  savedTemplateRegions[draftTemplate.id]=structuredClone(templateRegions);
   templates.unshift(draftTemplate);
   selectedTemplateId=draftTemplate.id;
   draftTemplate=null;
@@ -558,6 +617,7 @@ document.querySelector("[data-save-new-template]").addEventListener("click", () 
   renderTemplateList();
   document.querySelector("[data-save-new-template]").classList.add("hidden");
   templatePreviewModal.classList.add("hidden");
+  sysToast("새 주관식 시험지를 저장했습니다.");
 });
 document.querySelector("#modalRegionQuestion").addEventListener("input", (event) => { const number=document.querySelector("#modalSelectedQuestion").textContent; templateRegions[number].question=event.target.value; document.querySelector(`#largeTemplatePreview [data-paper-question-input="${number}"]`).value=event.target.value; });
 document.querySelector("#modalRegionAnswer").addEventListener("input", (event) => { const number=document.querySelector("#modalSelectedQuestion").textContent; templateRegions[number].answer=event.target.value; document.querySelector(`#largeTemplatePreview [data-paper-answer-input="${number}"]`).value=event.target.value; });
@@ -1622,7 +1682,7 @@ document.querySelector("#sysHistPages").addEventListener("click", (event) => { c
 renderSys();
 
 /* ───────── 회원가입 · 가입 승인 · 내 정보 (화면 기획용 목업: 실제 인증·발송·저장 없음) ───────── */
-const ACCOUNT_STORE_KEY = "prototype-account-v1";
+const ACCOUNT_STORE_KEY = "prototype-account-v2";
 /** 데모 학원 코드 → 학원명 */
 const ACADEMY_CODES = { RAON:"라온 과학학원", BRIDGE:"브릿지 사이언스" };
 const CLASS_OPTIONS = ["중3 화학 심화","고1 통합과학 A","고2 화학 I"];
@@ -1657,13 +1717,16 @@ function readAccountStore() {
     signups:[
       { id:1, type:"student", name:"이서연", grade:"중3", academy:"라온 과학학원", email:"seoyeon@student.kr", phone:"01023456789", requestedAt:"2026-11-20 18:42", status:"pending" },
       { id:2, type:"student", name:"최민준", grade:"고1", academy:"라온 과학학원", email:"minjun@student.kr", phone:"01034567890", requestedAt:"2026-11-21 09:15", status:"pending" },
-      { id:3, type:"student", name:"정하은", grade:"고2", academy:"라온 과학학원", email:"haeun@student.kr", phone:"01045678901", requestedAt:"2026-11-21 10:03", status:"pending" }
+      { id:3, type:"student", name:"정하은", grade:"고2", academy:"라온 과학학원", email:"haeun@student.kr", phone:"01045678901", requestedAt:"2026-11-21 10:03", status:"pending" },
+      { id:4, type:"teacher", name:"박선생", grade:"", academy:"라온 과학학원", email:"park@teacher.kr", phone:"01056789012", requestedAt:"2026-11-22 11:30", status:"pending" }
     ],
+    users:[],
+    locks:{},
     notify:defaultNotify()
   };
   try {
     const saved = JSON.parse(localStorage.getItem(ACCOUNT_STORE_KEY));
-    return saved && Array.isArray(saved.signups) ? { signups:saved.signups, notify:{ ...seed.notify, ...saved.notify } } : seed;
+    return saved && Array.isArray(saved.signups) ? { signups:saved.signups, users:saved.users ?? [], locks:saved.locks ?? {}, notify:{ ...seed.notify, ...saved.notify } } : seed;
   } catch { return seed; }
 }
 const accountStore = readAccountStore();
@@ -1706,8 +1769,7 @@ function nowStamp() {
 
 /* ── 로그인 · 회원가입 화면 ── */
 const authScreen = document.querySelector("#authScreen");
-const signupDraft = { type:"student", academy:null, name:"", grade:"", email:"", phone:"", verified:false };
-let verifyTimer;
+const signupDraft = { type:"student", academy:null };
 /**
  * 로그인/회원가입 화면을 연다.
  * @param {"login"|"signup"} view - 보여줄 화면
@@ -1724,12 +1786,11 @@ function openAuth(view) {
 function closeAuth() {
   authScreen.hidden = true;
   document.body.classList.remove("auth-open");
-  clearInterval(verifyTimer);
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
 }
 /**
  * 회원가입 단계를 바꾼다.
- * @param {number} step - 1 기본 정보, 2 본인인증, 3 승인 대기
+ * @param {number} step - 1 기본 정보, 2 승인 대기
  * @returns {void}
  */
 function showSignupStep(step) {
@@ -1799,7 +1860,7 @@ const TERMS = {
     body:`<p class="terms-meta">시행일: 정식 서비스 시작일 · 기획용 초안 (법률 검토 전)</p>
 <h3>제1조 (목적)</h3><p>이 약관은 쪽지시험(이하 "서비스")이 제공하는 시험지 업로드·자동 채점 서비스의 이용 조건과 절차, 회원과 서비스의 권리·의무를 정합니다.</p>
 <h3>제2조 (용어)</h3><ol><li>"학원"은 서비스에 등록해 학원 코드를 받은 교육기관을 말합니다.</li><li>"선생님"은 학원 소속으로 시험지를 만들고 채점을 관리하는 회원을 말합니다.</li><li>"학생"은 학원 코드로 가입 신청하고 선생님의 승인을 받은 회원을 말합니다.</li></ol>
-<h3>제3조 (회원 가입과 승인)</h3><ol><li>가입은 기본 정보 입력, 휴대폰 본인인증, 학원(선생님)의 승인을 모두 마치면 완료됩니다.</li><li>학원은 소속을 확인할 수 없거나 정보가 사실과 다르면 가입 신청을 거절할 수 있으며, 거절 사유를 안내합니다.</li><li>만 14세 미만은 법정대리인(보호자)의 동의를 받아야 가입할 수 있습니다.</li></ol>
+<h3>제3조 (회원 가입과 승인)</h3><ol><li>가입은 기본 정보를 입력해 신청하고, 학원(선생님)이 승인하면 완료됩니다.</li><li>학원은 소속을 확인할 수 없거나 정보가 사실과 다르면 가입 신청을 거절할 수 있으며, 거절 사유를 안내합니다.</li><li>만 14세 미만은 법정대리인(보호자)의 동의를 받아야 가입할 수 있습니다.</li></ol>
 <h3>제4조 (계정 관리)</h3><p>회원은 아이디(이메일)와 비밀번호를 직접 관리해야 하며, 계정을 다른 사람에게 빌려주거나 넘길 수 없습니다. 계정이 도용된 것을 알게 되면 바로 학원 또는 서비스에 알려야 합니다.</p>
 <h3>제5조 (서비스 내용)</h3><ol><li>시험지 사진 업로드와 촬영 품질 검사</li><li>OCR을 이용한 답안 인식과 자동 채점, 채점 결과·이력 조회</li><li>채점 결과와 학원 공지 알림 (회원이 고른 방법으로 발송)</li></ol><p>자동 채점 결과는 선생님의 검토를 거쳐 바뀌거나 확정될 수 있습니다.</p>
 <h3>제6조 (회원의 의무)</h3><p>회원은 다른 사람의 시험지를 자기 것처럼 올리거나, 채점 결과를 조작하거나, 서비스 운영을 방해하는 행위를 해서는 안 됩니다.</p>
@@ -1812,14 +1873,13 @@ const TERMS = {
     body:`<p class="terms-meta">기획용 초안 (법률 검토 전)</p>
 <p>쪽지시험은 회원 가입과 서비스 제공을 위해 아래와 같이 개인정보를 수집·이용합니다.</p>
 <table class="terms-table"><thead><tr><th>수집 목적</th><th>수집 항목</th><th>보유 기간</th></tr></thead><tbody>
-<tr><td>회원 가입, 본인 확인, 학원 승인</td><td>이름, 이메일, 비밀번호(암호화 저장), 휴대폰 번호, 학년, 소속 학원</td><td>회원 탈퇴 시까지</td></tr>
+<tr><td>회원 가입, 본인 확인, 학원 승인</td><td>이름, 이메일, 비밀번호(암호화 저장), 휴대폰 번호(선택), 학년, 소속 학원</td><td>회원 탈퇴 시까지</td></tr>
 <tr><td>시험지 채점과 결과 제공</td><td>시험지 사진, 답안 인식 결과, 점수, 채점 이력</td><td>회원 탈퇴 시까지</td></tr>
 <tr><td>알림 발송</td><td>알림 받을 이메일·휴대폰 번호, 기기 알림 허용 정보</td><td>알림 해제 또는 탈퇴 시까지</td></tr>
-<tr><td>본인인증 기록</td><td>본인인증 결과, 인증 일시</td><td>관련 법령에서 정한 기간</td></tr>
 </tbody></table>
 <h3>동의를 거부할 권리</h3><p>개인정보 수집·이용에 동의하지 않을 수 있습니다. 다만 위 항목은 서비스 제공에 꼭 필요하므로, 동의하지 않으면 회원 가입을 할 수 없습니다.</p>
-<h3>만 14세 미만 회원</h3><p>만 14세 미만 학생의 개인정보는 법정대리인(보호자)의 동의를 받아 수집하며, 보호자 휴대폰으로 본인인증을 진행합니다.</p>
-<h3>처리 위탁</h3><p>휴대폰 본인인증과 알림 발송은 전문 업체에 맡겨 처리하며, 업체와 맡기는 업무는 개인정보 처리방침에서 안내합니다.</p>`
+<h3>만 14세 미만 회원</h3><p>만 14세 미만 학생의 개인정보는 법정대리인(보호자)의 동의를 받아 수집합니다.</p>
+<h3>처리 위탁</h3><p>알림 발송은 전문 업체에 맡겨 처리하며, 업체와 맡기는 업무는 개인정보 처리방침에서 안내합니다.</p>`
   }
 };
 let termsOpenKey = null;
@@ -1855,20 +1915,133 @@ document.querySelector("#termsAgree").addEventListener("click", () => {
   closeTerms();
 });
 
+/** 데모 계정 (비밀번호 확인·잠금 대상). 관리자는 잠그지 않는다. */
+const DEMO_LOGINS = { "teacher@demo.com":{ password:"demo1234", admin:true, role:"admin" }, "student@demo.com":{ password:"demo1234", admin:false, role:"student" } };
+/** 임시 비밀번호로 로그인한 직접 추가 계정 (비밀번호 변경 화면용) */
+let changingUser = null;
 document.querySelector("#loginForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const email = document.querySelector("#loginEmail").value.trim().toLowerCase();
+  const password = document.querySelector("#loginPassword").value;
   const error = document.querySelector("#loginError");
-  if (!EMAIL_PATTERN.test(email) || !document.querySelector("#loginPassword").value) { error.textContent = "이메일과 비밀번호를 입력해주세요."; return; }
+  if (!EMAIL_PATTERN.test(email) || !password) { error.textContent = "이메일과 비밀번호를 입력해주세요."; return; }
+  const added = accountStore.users.find((item) => item.email === email);
+  const known = added ? { password:added.password, admin:false, role:added.role === "teacher" ? "admin" : "student" } : DEMO_LOGINS[email];
+  if (known) {
+    const lock = accountStore.locks[email] ?? { failed:0, lockedAt:null };
+    if (lock.lockedAt && !known.admin) { error.textContent = "비밀번호를 5회 틀려 계정이 잠겼습니다. 선생님이나 관리자에게 잠금 해제를 요청해주세요."; return; }
+    if (password !== known.password) {
+      document.querySelector("#loginPassword").value = "";
+      if (known.admin) { error.textContent = "이메일 또는 비밀번호가 올바르지 않습니다."; return; }
+      lock.failed += 1;
+      if (lock.failed >= 5) lock.lockedAt = nowStamp();
+      accountStore.locks[email] = lock;
+      writeAccountStore(); renderUsers();
+      error.textContent = lock.lockedAt ? "비밀번호를 5회 틀려 계정이 잠겼습니다. 선생님이나 관리자에게 잠금 해제를 요청해주세요." : `이메일 또는 비밀번호가 올바르지 않습니다. (${5 - lock.failed}번 더 틀리면 계정이 잠깁니다)`;
+      return;
+    }
+    delete accountStore.locks[email];
+    writeAccountStore();
+    if (added?.mustChange) {
+      changingUser = added;
+      error.textContent = "";
+      openAuth("change-password");
+      return;
+    }
+  }
   const signup = accountStore.signups.find((item) => item.email === email);
-  if (signup?.status === "pending") { error.textContent = `${signup.academy} 선생님의 가입 승인을 기다리고 있습니다. 승인되면 이메일로 알려드려요.`; return; }
+  if (signup?.status === "pending") { error.textContent = `${signup.academy} ${signup.type === "teacher" ? "관리자" : "선생님"}의 가입 승인을 기다리고 있습니다. 승인 전에는 학원 화면을 쓸 수 없어요.`; return; }
   if (signup?.status === "rejected") { error.textContent = `가입이 거절되었습니다. (${signup.rejectReason}) 학원에 문의해주세요.`; return; }
   error.textContent = "";
   closeAuth();
-  let nextRole = role;
+  let nextRole = known?.role ?? role;
   if (signup?.status === "approved") nextRole = signup.type === "teacher" ? "admin" : "student";
   applyRole(nextRole);
   sysToast("로그인했습니다. (데모)");
+});
+document.querySelector("#changePasswordForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const next = document.querySelector("#firstPassword").value;
+  let message = "";
+  if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(next)) message = "새 비밀번호는 8자 이상, 영문과 숫자를 섞어주세요.";
+  else if (next !== document.querySelector("#firstPasswordConfirm").value) message = "새 비밀번호 확인이 일치하지 않습니다.";
+  else if (changingUser && next === changingUser.password) message = "임시 비밀번호와 다른 비밀번호로 바꿔주세요.";
+  document.querySelector("#changePasswordError").textContent = message;
+  if (message || !changingUser) return;
+  Object.assign(changingUser, { password:next, mustChange:false });
+  writeAccountStore(); renderUsers();
+  event.target.reset();
+  closeAuth();
+  applyRole(changingUser.role === "teacher" ? "admin" : "student");
+  changingUser = null;
+  sysToast("비밀번호를 바꿨습니다. 시작해볼까요?");
+});
+
+/* ── 사용자 관리 › 계정 직접 추가 (임시 비밀번호) ── */
+/**
+ * 임시 비밀번호를 만든다. 12자, 영문·숫자를 섞고 헷갈리는 글자(0·O·1·l·I)는 쓰지 않는다.
+ * @returns {string}
+ */
+function makeTempPassword() {
+  const letters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ", digits = "23456789", all = letters + digits;
+  const pick = (chars) => chars[Math.floor(Math.random() * chars.length)];
+  const chars = [pick(letters), pick(digits), ...Array.from({ length:10 }, () => pick(all))];
+  for (let i = chars.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [chars[i], chars[j]] = [chars[j], chars[i]]; }
+  return chars.join("");
+}
+let addingRole = "student";
+/** @returns {void} 계정 추가 창을 연다. (지금 보고 있는 종류) */
+function openAddAccount() {
+  addingRole = userRole;
+  const student = addingRole === "student";
+  document.querySelector("#addAccountTitle").textContent = student ? "학생 계정 추가" : "선생님 계정 추가";
+  document.querySelector("#addAccountForm").reset();
+  document.querySelector("#addAccountForm").hidden = false;
+  document.querySelector("#tempPasswordPanel").hidden = true;
+  document.querySelector("#addAccountSubmit").hidden = false;
+  document.querySelector("#addAccountCancel").textContent = "취소";
+  document.querySelector("#addAccountError").textContent = "";
+  document.querySelectorAll("[data-add-student]").forEach((field) => { field.hidden = !student; });
+  document.querySelector("#addAccountClass").innerHTML = `<option value="">클래스 선택</option>${CLASS_OPTIONS.map((name) => `<option>${name}</option>`).join("")}`;
+  document.querySelector("#addAccountModal").classList.remove("hidden");
+  document.querySelector("#addAccountName").focus();
+}
+/** @returns {void} */
+function closeAddAccount() { document.querySelector("#addAccountModal").classList.add("hidden"); }
+document.querySelector("#addAccountButton").addEventListener("click", openAddAccount);
+document.querySelectorAll("[data-add-account-close]").forEach((button) => button.addEventListener("click", closeAddAccount));
+document.querySelector("#addAccountGrade").addEventListener("change", (event) => {
+  const select = document.querySelector("#addAccountClass");
+  if (!select.value) select.value = CLASS_OPTIONS.find((name) => name.startsWith(event.target.value)) ?? "";
+});
+document.querySelector("#addAccountForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = (id) => document.querySelector(`#${id}`).value.trim();
+  const student = addingRole === "student";
+  const email = value("addAccountEmail").toLowerCase();
+  const taken = [...Object.keys(DEMO_LOGINS), ...accountStore.users.map((item) => item.email), ...accountStore.signups.map((item) => item.email)].includes(email);
+  let message = "";
+  if (!value("addAccountName")) message = "이름을 입력해주세요.";
+  else if (student && !value("addAccountGrade")) message = "학년을 선택해주세요.";
+  else if (!EMAIL_PATTERN.test(email)) message = "이메일 형식을 확인해주세요.";
+  else if (taken) message = "이미 가입한 이메일입니다. 다른 이메일을 입력해주세요.";
+  else if (student && !value("addAccountClass")) message = "클래스를 배정해주세요.";
+  else if (value("addAccountPhone") && !PHONE_PATTERN.test(value("addAccountPhone"))) message = "휴대폰 번호 형식을 확인해주세요.";
+  document.querySelector("#addAccountError").textContent = message;
+  if (message) return;
+  const password = makeTempPassword();
+  accountStore.users.push({ id:Date.now(), role:addingRole, name:value("addAccountName"), email, grade:student ? value("addAccountGrade") : "", className:student ? value("addAccountClass") : "", phone:value("addAccountPhone") ? formatPhone(value("addAccountPhone")) : "", password, mustChange:true, joinedAt:nowStamp() });
+  writeAccountStore(); renderUsers();
+  document.querySelector("#addAccountForm").hidden = true;
+  document.querySelector("#tempPasswordPanel").hidden = false;
+  document.querySelector("#addAccountSubmit").hidden = true;
+  document.querySelector("#addAccountCancel").textContent = "확인";
+  document.querySelector("#tempPasswordEmail").textContent = email;
+  document.querySelector("#tempPasswordValue").textContent = password;
+});
+document.querySelector("#tempPasswordCopy").addEventListener("click", () => {
+  const value = document.querySelector("#tempPasswordValue").textContent;
+  (navigator.clipboard?.writeText(value) ?? Promise.reject()).then(() => sysToast("임시 비밀번호를 복사했습니다."), () => sysToast("복사하지 못했습니다. 직접 적어주세요.", true));
 });
 
 document.querySelector("#signupInfoForm").addEventListener("submit", (event) => {
@@ -1882,102 +2055,81 @@ document.querySelector("#signupInfoForm").addEventListener("submit", (event) => 
   else if (!value("signupName")) message = "이름을 입력해주세요.";
   else if (signupDraft.type === "student" && !value("signupGrade")) message = "학년을 선택해주세요.";
   else if (!EMAIL_PATTERN.test(email)) message = "이메일 형식을 확인해주세요.";
-  else if (accountStore.signups.some((item) => item.email === email && item.status !== "rejected")) message = "이미 가입 신청한 이메일입니다.";
+  else if (value("signupPhone") && !PHONE_PATTERN.test(value("signupPhone"))) message = "휴대폰 번호 형식을 확인해주세요. (예: 010-1234-5678)";
+  else if (accountStore.signups.some((item) => item.email === email && item.status !== "rejected")) message = "이미 가입한 이메일입니다.";
   else if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)) message = "비밀번호는 8자 이상, 영문과 숫자를 섞어주세요.";
   else if (password !== document.querySelector("#signupPasswordConfirm").value) message = "비밀번호 확인이 일치하지 않습니다.";
   else if (![...authScreen.querySelectorAll("[data-agree]")].every((box) => box.checked)) message = "필수 약관에 동의해주세요.";
   document.querySelector("#signupInfoError").textContent = message;
   if (message) return;
-  Object.assign(signupDraft, { name:value("signupName"), grade:signupDraft.type === "student" ? value("signupGrade") : "", email });
-  showSignupStep(2);
-});
-document.querySelector("[data-signup-back]").addEventListener("click", () => showSignupStep(1));
-
-/** @returns {void} 인증번호 입력 제한 시간(3분)을 센다. */
-function startVerifyTimer() {
-  clearInterval(verifyTimer);
-  let left = 180;
-  const timer = document.querySelector("#verifyTimer");
-  const tick = () => {
-    timer.textContent = `${String(Math.floor(left / 60)).padStart(2,"0")}:${String(left % 60).padStart(2,"0")}`;
-    timer.classList.toggle("expired", left === 0);
-    if (left === 0) clearInterval(verifyTimer);
-    left -= 1;
-  };
-  tick();
-  verifyTimer = setInterval(tick, 1000);
-}
-document.querySelector("#verifySend").addEventListener("click", (event) => {
-  const phone = document.querySelector("#verifyPhone").value.trim();
-  const error = document.querySelector("#signupVerifyError");
-  if (!PHONE_PATTERN.test(phone)) { error.textContent = "휴대폰 번호를 확인해주세요."; return; }
-  error.textContent = "";
-  signupDraft.phone = formatPhone(phone);
-  signupDraft.verified = false;
-  document.querySelector("#verifyPhone").value = signupDraft.phone;
-  document.querySelector("#verifyCodeField").hidden = false;
-  document.querySelector("#verifyDone").hidden = true;
-  document.querySelector("#signupSubmit").disabled = true;
-  document.querySelector("#verifyCode").value = "";
-  event.currentTarget.textContent = "다시 받기";
-  startVerifyTimer();
-  sysToast("인증번호를 보냈습니다. (데모)");
-});
-document.querySelector("#verifyConfirm").addEventListener("click", () => {
-  const error = document.querySelector("#signupVerifyError");
-  if (document.querySelector("#verifyTimer").classList.contains("expired")) { error.textContent = "입력 시간이 지났습니다. 인증번호를 다시 받아주세요."; return; }
-  if (!/^\d{6}$/.test(document.querySelector("#verifyCode").value)) { error.textContent = "인증번호 6자리를 입력해주세요."; return; }
-  clearInterval(verifyTimer);
-  error.textContent = "";
-  signupDraft.verified = true;
-  document.querySelector("#verifyCodeField").hidden = true;
-  document.querySelector("#verifyDone").hidden = false;
-  document.querySelector("#verifyDoneText").textContent = `${signupDraft.name} · ${signupDraft.phone}`;
-  document.querySelector("#signupSubmit").disabled = false;
-});
-document.querySelector("#verifyPhone").addEventListener("input", () => {
-  if (!signupDraft.verified) return;
-  signupDraft.verified = false;
-  document.querySelector("#verifyDone").hidden = true;
-  document.querySelector("#signupSubmit").disabled = true;
-});
-document.querySelector("#signupVerifyForm").addEventListener("submit", (event) => {
-  event.preventDefault();
-  if (!signupDraft.verified) return;
-  const signup = { id:Date.now(), type:signupDraft.type, name:signupDraft.name, grade:signupDraft.grade, academy:signupDraft.academy, email:signupDraft.email, phone:signupDraft.phone, requestedAt:nowStamp(), status:"pending" };
+  // 본인인증 없이 바로 가입 신청한다. (휴대폰은 선택, 입력값 그대로)
+  const phone = value("signupPhone") ? formatPhone(value("signupPhone")) : "";
+  const signup = { id:Date.now(), type:signupDraft.type, name:value("signupName"), grade:signupDraft.type === "student" ? value("signupGrade") : "", academy:signupDraft.academy, email, phone, requestedAt:nowStamp(), status:"pending" };
   accountStore.signups.push(signup);
   writeAccountStore();
   renderApprovals();
   const teacher = signup.type === "teacher";
-  document.querySelector("#signupDoneText").textContent = teacher
-    ? `${signup.academy} 관리자가 승인하면 가입이 완료됩니다. 승인되면 이메일로 알려드려요.`
-    : `${signup.academy} 선생님이 승인하면 가입이 완료됩니다. 승인되면 이메일로 알려드려요.`;
+  document.querySelector("#signupDoneText").textContent = `${signup.academy} ${teacher ? "관리자가" : "선생님이"} 승인하면 가입이 완료됩니다. 승인 전에 로그인하면 승인 대기 안내가 보여요.`;
   document.querySelector("#signupWaitLabel").textContent = teacher ? "학원 관리자 승인 대기" : "선생님 승인 대기";
-  document.querySelector("#signupSummary").innerHTML = [["이름",signup.name],["학원",signup.academy],["가입 유형",teacher ? "선생님" : `학생 · ${signup.grade}`],["이메일",signup.email],["휴대폰",`${maskPhone(signup.phone)} (인증 완료)`]].map(([term,detail]) => `<div><dt>${term}</dt><dd>${escapeHtml(detail)}</dd></div>`).join("");
+  document.querySelector("#signupSummary").innerHTML = [["이름",signup.name],["학원",signup.academy],["가입 유형",teacher ? "선생님" : `학생 · ${signup.grade}`],["이메일",signup.email],["휴대폰",phone ? maskPhone(phone) : "입력 안 함"]].map(([term,detail]) => `<div><dt>${term}</dt><dd>${escapeHtml(detail)}</dd></div>`).join("");
   document.querySelector("#signupInfoForm").reset();
-  document.querySelector("#signupVerifyForm").reset();
-  document.querySelector("#verifyCodeField").hidden = true;
-  document.querySelector("#verifyDone").hidden = true;
-  document.querySelector("#verifySend").textContent = "인증번호 받기";
-  document.querySelector("#signupSubmit").disabled = true;
-  Object.assign(signupDraft, { type:"student", academy:null, phone:"", verified:false });
+  Object.assign(signupDraft, { type:"student", academy:null });
   checkAcademyCode(); syncSignupType();
-  showSignupStep(3);
+  showSignupStep(2);
 });
 
 /* ── 학생 관리 › 가입 승인 ── */
 let rejectTargetId = null;
 /** @returns {object[]} 승인을 기다리는 학생 가입 신청 */
 function pendingStudentSignups() { return accountStore.signups.filter((item) => item.type === "student" && item.status === "pending"); }
-/** @returns {void} 가입 승인 표와 탭의 대기 건수를 그린다. */
+/** 사용자 관리에서 보고 있는 종류 (학생 / 선생님) */
+let userRole = "student";
+/** @returns {object[]} 지금 보고 있는 종류의 승인 대기 신청 */
+function pendingSignupsOf(type) { return accountStore.signups.filter((item) => item.type === type && item.status === "pending"); }
+/** @returns {void} 가입 승인 표와 탭의 대기 건수를 그린다. (학생은 학년·클래스 배정, 선생님은 승인만) */
 function renderApprovals() {
-  const pending = pendingStudentSignups();
+  const pending = pendingSignupsOf(userRole);
+  const student = userRole === "student";
   const count = document.querySelector("#approvalCount");
   count.textContent = pending.length;
   count.hidden = pending.length === 0;
+  document.querySelector("#approvalGuideTitle").textContent = `우리 학원 코드로 들어온 ${student ? "학생" : "선생님"} 가입 신청입니다.`;
+  document.querySelector("#approvalGuideText").textContent = student ? "본인인증을 하지 않으므로 이름·학년을 확인한 뒤, 클래스를 배정하고 승인하면 학생 목록에 추가되고 학생이 로그인할 수 있습니다." : "선생님 가입은 관리자만 승인합니다. 승인하면 선생님 권한으로 학원 화면을 쓸 수 있습니다.";
+  document.querySelector("#approvalHead").innerHTML = (student ? ["신청일","이름","학년","이메일","휴대폰","클래스 배정","처리"] : ["신청일","이름","이메일","휴대폰","처리"]).map((head) => `<th>${head}</th>`).join("");
   document.querySelector("#approvalEmpty").hidden = pending.length > 0;
-  document.querySelector("#approvalBody").innerHTML = pending.map((item) => `<tr data-signup-id="${item.id}"><td class="nowrap">${escapeHtml(item.requestedAt)}</td><td><strong>${escapeHtml(item.name)}</strong></td><td>${escapeHtml(item.grade)}</td><td>${escapeHtml(item.email)}</td><td class="nowrap">${maskPhone(item.phone)}</td><td><span class="verify-badge">✓ 완료</span></td><td><select data-approval-class aria-label="${escapeHtml(item.name)} 클래스 배정"><option value="">클래스 선택</option>${CLASS_OPTIONS.map((name) => `<option${name.startsWith(item.grade) ? " selected" : ""}>${name}</option>`).join("")}</select></td><td class="nowrap"><button class="primary-button small" type="button" data-approve>승인</button> <button class="outline-button small" type="button" data-reject>거절</button></td></tr>`).join("");
+  document.querySelector("#approvalBody").innerHTML = pending.map((item) => `<tr data-signup-id="${item.id}"><td class="nowrap">${escapeHtml(item.requestedAt)}</td><td><strong>${escapeHtml(item.name)}</strong></td>${student ? `<td>${escapeHtml(item.grade)}</td>` : ""}<td>${escapeHtml(item.email)}</td><td class="nowrap">${item.phone ? maskPhone(item.phone) : "-"}</td>${student ? `<td><select data-approval-class aria-label="${escapeHtml(item.name)} 클래스 배정"><option value="">클래스 선택</option>${CLASS_OPTIONS.map((name) => `<option${name.startsWith(item.grade) ? " selected" : ""}>${name}</option>`).join("")}</select></td>` : ""}<td class="nowrap"><button class="primary-button small" type="button" data-approve>승인</button> <button class="outline-button small" type="button" data-reject>거절</button></td></tr>`).join("");
 }
+/** @returns {void} 선생님 계정 카드 (관리자·첫 로그인 전·잠김 배지, 잠금 해제) */
+function renderTeacherCards() {
+  const teachers = [{ name:"전선생", email:"teacher@demo.com", admin:true, note:"2025-12-15 등록" }]
+    .concat(accountStore.signups.filter((item) => item.type === "teacher" && item.status === "approved").map((item) => ({ name:item.name, email:item.email, note:`${item.decidedAt} 승인` })))
+    .concat(accountStore.users.filter((item) => item.role === "teacher").map((item) => ({ name:item.name, email:item.email, first:item.mustChange, note:`${item.joinedAt} 계정 추가` })));
+  document.querySelector("#teacherCards").innerHTML = teachers.map((item) => { const locked = accountStore.locks[item.email]?.lockedAt; return `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.admin ? '<span class="account-badge admin">관리자</span>' : ""}${item.first ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${locked ? '<span class="account-badge locked">잠김</span>' : ""}</h3><p>${escapeHtml(item.email)}</p><small>${escapeHtml(item.note)}</small></div>${locked ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(item.email)}">잠금 해제</button>` : ""}</article>`; }).join("");
+}
+/**
+ * 사용자 종류(학생/선생님)를 바꾼다.
+ * @param {"student"|"teacher"} type - 종류
+ * @returns {void}
+ */
+function showUserRole(type) {
+  userRole = type;
+  document.querySelector("#userListTab").textContent = type === "student" ? "학생 목록" : "선생님 목록";
+  document.querySelector("#addAccountButton").textContent = type === "student" ? "＋ 학생 추가" : "＋ 선생님 추가";
+  document.querySelector("#studentCards").hidden = type !== "student";
+  document.querySelector("#teacherCards").hidden = type !== "teacher";
+  renderApprovals(); renderTeacherCards();
+  showStudentTab("list");
+}
+/** @returns {void} 학생·선생님 목록을 다시 그린다. */
+function renderUsers() { renderStaticCards(); renderTeacherCards(); renderApprovals(); }
+// 잠금 해제 (학생·선생님 카드)
+document.querySelector('[data-page-panel="students"]').addEventListener("click", (event) => {
+  const button = event.target.closest("[data-unlock-email]");
+  if (!button) return;
+  delete accountStore.locks[button.dataset.unlockEmail];
+  writeAccountStore(); renderUsers();
+  sysToast(`${button.dataset.unlockEmail} 계정의 로그인 잠금을 풀었습니다.`);
+});
 /**
  * 학생 관리 탭(학생 목록/가입 승인)을 바꾼다.
  * @param {"list"|"approvals"} tab - 보여줄 탭
@@ -1993,14 +2145,14 @@ document.querySelector("#approvalBody").addEventListener("click", (event) => {
   if (!row) return;
   const signup = accountStore.signups.find((item) => item.id === Number(row.dataset.signupId));
   if (event.target.closest("[data-approve]")) {
-    const className = row.querySelector("[data-approval-class]").value;
-    if (!className) { sysToast("클래스를 먼저 배정해주세요.", true); return; }
+    const className = signup.type === "student" ? row.querySelector("[data-approval-class]").value : "";
+    if (signup.type === "student" && !className) { sysToast("클래스를 먼저 배정해주세요.", true); return; }
     Object.assign(signup, { status:"approved", className, decidedAt:nowStamp() });
-    writeAccountStore(); renderApprovals(); renderStaticCards();
-    sysToast(`${signup.name} 학생의 가입을 승인했습니다. (${className})`);
+    writeAccountStore(); renderUsers();
+    sysToast(signup.type === "student" ? `${signup.name} 학생의 가입을 승인했습니다. (${className})` : `${signup.name} 선생님의 가입을 승인했습니다.`);
   } else if (event.target.closest("[data-reject]")) {
     rejectTargetId = signup.id;
-    document.querySelector("#rejectText").textContent = `${signup.name} (${signup.grade} · ${signup.email}) 학생의 가입 신청을 거절합니다.`;
+    document.querySelector("#rejectText").textContent = signup.type === "student" ? `${signup.name} (${signup.grade} · ${signup.email}) 학생의 가입 신청을 거절합니다.` : `${signup.name} (${signup.email}) 선생님의 가입 신청을 거절합니다.`;
     document.querySelector("#rejectForm").reset();
     document.querySelector("#rejectEtcLabel").hidden = true;
     document.querySelector("#rejectModal").classList.remove("hidden");
@@ -2019,7 +2171,7 @@ document.querySelector("#rejectForm").addEventListener("submit", (event) => {
   if (!reason) { sysToast("거절 사유를 입력해주세요.", true); return; }
   Object.assign(signup, { status:"rejected", rejectReason:reason, decidedAt:nowStamp() });
   writeAccountStore(); renderApprovals(); closeRejectModal();
-  sysToast(`${signup.name} 학생의 가입을 거절했습니다.`);
+  sysToast(`${signup.name} ${signup.type === "student" ? "학생" : "선생님"}의 가입을 거절했습니다.`);
 });
 
 /* ── 내 정보 ── */
@@ -2037,14 +2189,14 @@ function syncNotifyFooter() {
   hint.classList.toggle("warn", notifyDraft.methods.length === 0);
 }
 /**
- * 문자·카카오톡 받을 번호 입력 (본인인증한 번호 / 다른 번호).
+ * 문자·카카오톡 받을 번호 입력 (내 휴대폰 번호 / 다른 번호).
  * @param {"sms"|"kakao"} id - 알림 방법
- * @param {string} verifiedPhone - 본인인증한 번호
+ * @param {string} verifiedPhone - 내 휴대폰 번호 (가입할 때 넣은 번호)
  * @returns {string} HTML
  */
 function notifyPhoneFields(id, verifiedPhone) {
   const target = notifyDraft[id];
-  return `<div class="notify-radios"><label><input type="radio" name="${id}Phone" value="verified" data-notify-phone-mode="${id}"${target.useVerified ? " checked" : ""} /> 본인인증한 번호 <b>${maskPhone(verifiedPhone)}</b></label><label><input type="radio" name="${id}Phone" value="other" data-notify-phone-mode="${id}"${target.useVerified ? "" : " checked"} /> 다른 번호</label></div>${target.useVerified ? "" : `<input type="tel" inputmode="numeric" class="notify-input" data-notify-phone="${id}" value="${escapeHtml(target.phone)}" placeholder="010-0000-0000" aria-label="받을 휴대폰 번호" />`}`;
+  return `<div class="notify-radios"><label><input type="radio" name="${id}Phone" value="verified" data-notify-phone-mode="${id}"${target.useVerified ? " checked" : ""} /> 내 휴대폰 번호 <b>${maskPhone(verifiedPhone)}</b></label><label><input type="radio" name="${id}Phone" value="other" data-notify-phone-mode="${id}"${target.useVerified ? "" : " checked"} /> 다른 번호</label></div>${target.useVerified ? "" : `<input type="tel" inputmode="numeric" class="notify-input" data-notify-phone="${id}" value="${escapeHtml(target.phone)}" placeholder="010-0000-0000" aria-label="받을 휴대폰 번호" />`}`;
 }
 /**
  * 고른 알림 방법 하나의 입력 영역.
@@ -2128,7 +2280,7 @@ document.querySelector("#notifySave").addEventListener("click", () => {
   writeAccountStore(); renderNotify();
   sysToast("알림 받는 방법을 저장했습니다.");
 });
-document.querySelector("#myInfoPhoneChange").addEventListener("click", () => sysToast("번호를 바꾸려면 새 번호로 본인인증을 다시 합니다. (준비 중)"));
+document.querySelector("#myInfoPhoneChange").addEventListener("click", () => sysToast("휴대폰 번호 변경은 준비 중입니다. 학원에 요청해주세요."));
 document.querySelector("#passwordForm").addEventListener("submit", (event) => {
   event.preventDefault();
   const next = document.querySelector("#pwNext").value;
@@ -2142,7 +2294,7 @@ document.querySelector("#passwordForm").addEventListener("submit", (event) => {
   sysToast("비밀번호를 변경했습니다. (데모)");
 });
 syncSignupType();
-renderApprovals();
+renderUsers();
 
 renderRecords(); renderStaticCards(); renderTemplateList(); renderAnswerOverview(); updateHistoryPeriodOptions(); syncOuterTemplatePreview(); setInlineEditMode(false); selectRegion(document.querySelector('#printableTemplate [data-region="1"]'));
 renderMc();
