@@ -66,7 +66,7 @@ export default function NotifySettings({
   }, []);
   const handleReset = useCallback(() => setDraft(saved), [saved]);
   const handleSave = useCallback(() => {
-    const message = validateNotifyPrefs(draft);
+    const message = validateNotifyPrefs(draft, verifiedPhone);
     if (message) {
       toast.error(message, { position: "top-center" });
       return;
@@ -79,7 +79,7 @@ export default function NotifySettings({
     save(next);
     setDraft(next);
     toast.success("알림 받는 방법을 저장했습니다.", { position: "top-center" });
-  }, [draft, save]);
+  }, [draft, save, verifiedPhone]);
 
   let hint = "";
   if (draft.methods.length === 0)

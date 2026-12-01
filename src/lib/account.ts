@@ -1,19 +1,20 @@
 /**
  * 회원가입·가입 승인·내 정보 화면에서 쓰는 상수와 검사 함수.
- * 화면 기획 단계라 실제 인증·발송·저장은 하지 않는다.
+ * 학원 코드·중복 이메일·권한은 백엔드가 판단하고, 여기서는 입력 형식만 본다.
+ * 본인인증은 하지 않는다. (휴대폰 번호는 입력값 그대로)
  */
-import type { NotifyMethod, NotifyPrefs, SignupType } from "@/type";
-
-/** 데모 학원 코드 → 학원명 */
-export const ACADEMY_CODES: Record<string, string> = {
-  RAON: "라온 과학학원",
-  BRIDGE: "브릿지 사이언스",
-};
+import type {
+  ClassInfo,
+  NotifyMethod,
+  NotifyPrefs,
+  SignupType,
+} from "@/lib/backend/types";
 
 export const GRADES = ["중1", "중2", "중3", "고1", "고2", "고3"];
 
-/** 가입 승인할 때 배정할 수 있는 클래스 */
-export const CLASS_OPTIONS = ["중3 화학 심화", "고1 통합과학 A", "고2 화학 I"];
+/** 연락처 안내: 본인인증이 없으므로 잘못 넣으면 알림을 못 받는다. */
+export const CONTACT_WARNING =
+  "본인인증을 하지 않으므로, 이메일·휴대폰 번호를 정확히 넣지 않으면 고른 방법(이메일·문자·카카오톡)으로 알림이 가지 않습니다.";
 
 /** 가입 거절 사유 (마지막은 직접 입력) */
 export const REJECT_REASONS = [
@@ -21,9 +22,6 @@ export const REJECT_REASONS = [
   "이름이 등록 명단과 다릅니다",
   "중복 가입입니다",
 ];
-
-/** 본인인증 인증번호 입력 제한 시간 (초) */
-export const VERIFY_SECONDS = 180;
 
 /** 알림 받는 방법. paid는 학원이 유료 발송을 연결해야 실제로 받을 수 있다. */
 export const NOTIFY_METHODS: {
@@ -114,22 +112,17 @@ export function maskPhone(phone: string) {
 }
 
 /**
- * 학원 코드로 학원명을 찾는다. (대소문자 무시)
- * @param {string} code - 학원 코드
- * @returns {string | null} 학원명, 없으면 null
- */
-export function findAcademy(code: string) {
-  return ACADEMY_CODES[code.trim().toUpperCase()] ?? null;
-}
-
-/**
- * 학년에 맞는 클래스를 고른다. 맞는 클래스가 없으면 빈 문자열.
+ * 학년에 맞는 클래스를 고른다. (클래스 학년이 같거나 이름이 학년으로 시작) 없으면 빈 문자열.
  * @param {string} grade - 학년 (예: 고2)
- * @returns {string}
+ * @param {ClassInfo[]} classes - 소속 학원 클래스
+ * @returns {string} 클래스 id
  */
-export function suggestClass(grade: string) {
+export function suggestClass(grade: string, classes: ClassInfo[]) {
   if (!grade) return "";
-  return CLASS_OPTIONS.find((name) => name.startsWith(grade)) ?? "";
+  return (
+    classes.find((item) => item.grade === grade || item.name.startsWith(grade))
+      ?.id ?? ""
+  );
 }
 
 /** 회원가입 1단계 입력 */
@@ -140,6 +133,8 @@ export type SignupInfo = {
   name: string;
   grade: string;
   email: string;
+  /** 휴대폰 번호 (선택) */
+  phone: string;
   password: string;
   passwordConfirm: string;
   /** 필수 약관에 모두 동의했는지 */
@@ -147,18 +142,18 @@ export type SignupInfo = {
 };
 
 /**
- * 회원가입 1단계 입력을 검사한다. 화면 위에서부터 첫 번째 문제만 알려준다.
+ * 회원가입 입력을 검사한다. 화면 위에서부터 첫 번째 문제만 알려준다. (중복 이메일은 서버가 판단)
  * @param {SignupInfo} info - 입력값
- * @param {string[]} takenEmails - 이미 가입 신청한 이메일
  * @returns {string | null} 오류 문구, 문제가 없으면 null
  */
-export function validateSignupInfo(info: SignupInfo, takenEmails: string[]) {
+export function validateSignupInfo(info: SignupInfo) {
   const email = info.email.trim().toLowerCase();
   if (!info.academy) return "학원 코드를 입력하고 확인을 눌러주세요.";
   if (!info.name.trim()) return "이름을 입력해주세요.";
   if (info.type === "student" && !info.grade) return "학년을 선택해주세요.";
   if (!isEmail(email)) return "이메일 형식을 확인해주세요.";
-  if (takenEmails.includes(email)) return "이미 가입 신청한 이메일입니다.";
+  if (info.phone.trim() && !isPhone(info.phone))
+    return "휴대폰 번호 형식을 확인해주세요. (예: 010-1234-5678)";
   if (!isStrongPassword(info.password))
     return "비밀번호는 8자 이상, 영문과 숫자를 섞어주세요.";
   if (info.password !== info.passwordConfirm)
@@ -185,14 +180,22 @@ export function defaultNotifyPrefs(email: string): NotifyPrefs {
 /**
  * 알림 설정을 저장하기 전에 검사한다. 고른 방법에 필요한 정보가 다 있는지 본다.
  * @param {NotifyPrefs} prefs - 알림 설정
+ * @param {string | null} myPhone - 내 휴대폰 번호 (프로필, 없으면 null)
  * @returns {string | null} 오류 문구, 문제가 없으면 null
  */
-export function validateNotifyPrefs(prefs: NotifyPrefs) {
+export function validateNotifyPrefs(
+  prefs: NotifyPrefs,
+  myPhone: string | null,
+) {
   const methods = new Set(prefs.methods);
   if (methods.has("email") && !isEmail(prefs.email))
     return "받을 이메일 주소를 확인해주세요.";
   if (methods.has("push") && !prefs.pushAllowed)
     return "앱 푸시를 받으려면 이 기기에서 알림을 허용해주세요.";
+  const noPhone = (["sms", "kakao"] as const).some(
+    (id) => methods.has(id) && prefs[id].useVerified && !myPhone,
+  );
+  if (noPhone) return "내 휴대폰 번호가 없어요. 받을 번호를 직접 입력해주세요.";
   const badPhone = (["sms", "kakao"] as const).some(
     (id) =>
       methods.has(id) && !prefs[id].useVerified && !isPhone(prefs[id].phone),

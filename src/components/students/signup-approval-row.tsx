@@ -1,7 +1,10 @@
 import { memo, useCallback, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { CLASS_OPTIONS, maskPhone, suggestClass } from "@/lib/account";
+import { maskPhone } from "@/lib/account";
 import type { SignupRequest } from "@/type";
+
+/** 가입 승인 화면을 클래스 목록 API로 옮기기 전까지 쓰는 예시 클래스 */
+const CLASS_OPTIONS = ["중3 화학 심화", "고1 통합과학 A", "고2 화학 I"];
 
 type Props = {
   request: SignupRequest;
@@ -15,7 +18,9 @@ type Props = {
  * @returns {JSX.Element}
  */
 function SignupApprovalRow({ request, onApprove, onReject }: Readonly<Props>) {
-  const [className, setClassName] = useState(() => suggestClass(request.grade));
+  const [className, setClassName] = useState(
+    () => CLASS_OPTIONS.find((name) => name.startsWith(request.grade)) ?? "",
+  );
 
   const handleClass = useCallback(
     (event: ChangeEvent<HTMLSelectElement>) => setClassName(event.target.value),

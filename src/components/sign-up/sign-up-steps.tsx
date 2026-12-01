@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 
-/** 회원가입 단계 (1 기본 정보, 2 본인인증, 3 승인 대기) */
-export type SignUpStep = 1 | 2 | 3;
+/** 회원가입 단계 (1 기본 정보, 2 승인 대기). 본인인증 단계는 없다. */
+export type SignUpStep = 1 | 2;
 
-const STEPS = ["기본 정보", "본인인증", "승인 대기"];
+const STEPS = ["기본 정보", "승인 대기"];
 
 type Props = {
   step: SignUpStep;

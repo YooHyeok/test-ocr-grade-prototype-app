@@ -4,35 +4,45 @@ import { Check, Hourglass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { maskPhone } from "@/lib/account";
 import { cn } from "@/lib/utils";
-import type { SignupRequest } from "@/type";
+import type { SignupType } from "@/type";
+
+/** 접수된 가입 신청 요약 */
+export type SignUpSummary = {
+  type: SignupType;
+  name: string;
+  grade: string;
+  academy: string;
+  email: string;
+  phone: string;
+};
 
 type Props = {
-  request: SignupRequest;
+  summary: SignUpSummary;
 };
 
 /**
- * 회원가입 3단계: 가입 신청 접수 안내. 학생은 선생님, 선생님은 학원 관리자가 승인해야 가입이 끝난다.
+ * 회원가입 2단계: 가입 신청 접수 안내. 학생은 선생님, 선생님은 학원 관리자가 승인해야 가입이 끝난다.
+ * 승인 전에도 로그인할 수 있지만, 승인 대기 안내만 보인다.
  * @param {Props} props
  * @returns {JSX.Element}
  */
-export default function SignUpDone({ request }: Readonly<Props>) {
-  const teacher = request.type === "teacher";
+export default function SignUpDone({ summary }: Readonly<Props>) {
+  const teacher = summary.type === "teacher";
   const approver = teacher ? "학원 관리자" : "선생님";
   const approverSubject = teacher ? "학원 관리자가" : "선생님이";
-  const summary = useMemo(
+  const rows = useMemo(
     () => [
-      ["이름", request.name],
-      ["학원", request.academy],
-      ["가입 유형", teacher ? "선생님" : `학생 · ${request.grade}`],
-      ["이메일", request.email],
-      ["휴대폰", `${maskPhone(request.phone)} (인증 완료)`],
+      ["이름", summary.name],
+      ["학원", summary.academy],
+      ["가입 유형", teacher ? "선생님" : `학생 · ${summary.grade}`],
+      ["이메일", summary.email],
+      ["휴대폰", summary.phone ? maskPhone(summary.phone) : "입력 안 함"],
     ],
-    [request, teacher],
+    [summary, teacher],
   );
   const progress = useMemo(
     () => [
-      { label: "정보 입력", done: true },
-      { label: "본인인증", done: true },
+      { label: "가입 신청", done: true },
       { label: `${approver} 승인 대기`, done: false },
     ],
     [approver],
@@ -45,12 +55,12 @@ export default function SignUpDone({ request }: Readonly<Props>) {
       </span>
       <h1 className="text-2xl font-bold">가입 신청이 접수되었습니다</h1>
       <p className="text-muted-foreground text-[13px] leading-relaxed">
-        {request.academy} {approverSubject} 승인하면 가입이 완료됩니다. 승인되면
-        이메일로 알려드려요.
+        {summary.academy} {approverSubject} 승인하면 가입이 완료됩니다. 승인
+        전에 로그인하면 승인 대기 안내가 보여요.
       </p>
 
       <dl className="bg-card w-full rounded-[10px] border px-4 py-1 text-left">
-        {summary.map(([term, detail]) => (
+        {rows.map(([term, detail]) => (
           <div
             key={term}
             className="grid grid-cols-[80px_1fr] gap-2.5 border-t border-[#eef1ee] py-2.5 text-[13px] first:border-t-0"
@@ -61,7 +71,7 @@ export default function SignUpDone({ request }: Readonly<Props>) {
         ))}
       </dl>
 
-      <ol aria-label="가입 진행 상태" className="grid w-full grid-cols-3">
+      <ol aria-label="가입 진행 상태" className="grid w-full grid-cols-2">
         {progress.map((item, index) => (
           <li
             key={item.label}

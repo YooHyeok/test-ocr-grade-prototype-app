@@ -6,27 +6,31 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Link } from "react-router";
+import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useFindAcademy } from "@/hooks/mutations/academy/use-find-academy";
 import {
-  findAcademy,
+  CONTACT_WARNING,
+  formatPhone,
   GRADES,
   validateSignupInfo,
   type SignupInfo,
 } from "@/lib/account";
+import { getErrorMessage } from "@/lib/error";
 import { cn } from "@/lib/utils";
 import type { SignupType } from "@/type";
 import TermsAgreement, { type TermsAgreed } from "./terms-agreement";
 
-/** 1단계 입력 (다음 단계로 넘길 때 학원 코드도 함께 보관해 이전으로 돌아오면 다시 채운다) */
+/** 가입 신청 입력 (학원 코드 원문 포함) */
 export type SignUpInfoValue = SignupInfo & { academyCode: string };
 
 type Props = {
-  /** 이전 단계에서 돌아왔을 때 채울 값 */
-  initial: SignUpInfoValue | null;
-  /** 이미 가입 신청한 이메일 (중복 신청 막기) */
-  takenEmails: string[];
-  onNext: (info: SignUpInfoValue) => void;
+  /** 가입 신청을 보내는 중 */
+  submitting: boolean;
+  /** 서버가 돌려준 오류 문구 (이미 가입한 이메일 등) */
+  submitError: string;
+  onSubmit: (info: SignUpInfoValue) => void;
 };
 
 const LABEL = "grid gap-1.5 text-[13px] font-bold text-[#3c4943]";
@@ -48,34 +52,33 @@ const TYPE_OPTIONS: {
 ];
 
 /**
- * 회원가입 1단계: 가입 유형, 학원 코드 확인, 이름·학년, 이메일(아이디), 비밀번호, 필수 약관 동의.
- * 주소 같은 추가 정보는 받지 않는다. 다음을 누르면 위에서부터 첫 번째 문제를 알려준다.
+ * 회원가입 정보 입력: 가입 유형, 학원 코드 확인, 이름·학년, 이메일(아이디), 휴대폰(선택), 비밀번호, 필수 약관 동의.
+ * 본인인증은 하지 않으므로 연락처를 정확히 넣지 않으면 알림이 가지 않는다는 안내를 보여준다.
+ * 가입 신청을 누르면 위에서부터 첫 번째 문제를 알려주고, 문제가 없으면 신청한다.
  * @param {Props} props
  * @returns {JSX.Element}
  */
 export default function SignUpInfoForm({
-  initial,
-  takenEmails,
-  onNext,
+  submitting,
+  submitError,
+  onSubmit,
 }: Readonly<Props>) {
-  const [type, setType] = useState<SignupType>(initial?.type ?? "student");
-  const [academyCode, setAcademyCode] = useState(initial?.academyCode ?? "");
-  const [academy, setAcademy] = useState<string | null>(
-    initial?.academy ?? null,
-  );
-  const [codeChecked, setCodeChecked] = useState(Boolean(initial?.academy));
-  const [name, setName] = useState(initial?.name ?? "");
-  const [grade, setGrade] = useState(initial?.grade ?? "");
-  const [email, setEmail] = useState(initial?.email ?? "");
-  const [password, setPassword] = useState(initial?.password ?? "");
-  const [passwordConfirm, setPasswordConfirm] = useState(
-    initial?.passwordConfirm ?? "",
-  );
+  const [type, setType] = useState<SignupType>("student");
+  const [academyCode, setAcademyCode] = useState("");
+  const [academy, setAcademy] = useState<string | null>(null);
+  const [codeChecked, setCodeChecked] = useState(false);
+  const [name, setName] = useState("");
+  const [grade, setGrade] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
   const [agreed, setAgreed] = useState<TermsAgreed>({
-    service: initial?.agreed ?? false,
-    privacy: initial?.agreed ?? false,
+    service: false,
+    privacy: false,
   });
   const [error, setError] = useState("");
+  const { mutate: findAcademy, isPending: checking } = useFindAcademy();
 
   const handleType = useCallback(
     (event: ChangeEvent<HTMLInputElement>) =>
@@ -91,9 +94,15 @@ export default function SignUpInfoForm({
     [],
   );
   const checkCode = useCallback(() => {
-    setAcademy(findAcademy(academyCode));
-    setCodeChecked(Boolean(academyCode.trim()));
-  }, [academyCode]);
+    if (!academyCode.trim()) return;
+    findAcademy(academyCode, {
+      onSuccess: (found) => {
+        setAcademy(found);
+        setCodeChecked(true);
+      },
+      onError: (cause) => setError(getErrorMessage(cause)),
+    });
+  }, [academyCode, findAcademy]);
   const handleCodeKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
       if (event.key !== "Enter") return;
@@ -114,6 +123,14 @@ export default function SignUpInfoForm({
     (event: ChangeEvent<HTMLInputElement>) => setEmail(event.target.value),
     [],
   );
+  const handlePhone = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => setPhone(event.target.value),
+    [],
+  );
+  const handlePhoneBlur = useCallback(
+    () => setPhone((value) => (value.trim() ? formatPhone(value) : "")),
+    [],
+  );
   const handlePassword = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => setPassword(event.target.value),
     [],
@@ -124,7 +141,7 @@ export default function SignUpInfoForm({
     [],
   );
 
-  // 약관을 고치면 지난번 검사 문구는 지운다. (다음을 누를 때 다시 검사)
+  // 약관을 고치면 지난번 검사 문구는 지운다. (가입 신청을 누를 때 다시 검사)
   const handleAgreed = useCallback((next: TermsAgreed) => {
     setAgreed(next);
     setError("");
@@ -135,18 +152,19 @@ export default function SignUpInfoForm({
       event.preventDefault();
       const info: SignUpInfoValue = {
         type,
-        academyCode,
+        academyCode: academyCode.trim(),
         academy,
         name: name.trim(),
         grade: type === "student" ? grade : "",
         email: email.trim().toLowerCase(),
+        phone: phone.trim() ? formatPhone(phone) : "",
         password,
         passwordConfirm,
         agreed: agreed.service && agreed.privacy,
       };
-      const message = validateSignupInfo(info, takenEmails);
+      const message = validateSignupInfo(info);
       setError(message ?? "");
-      if (!message) onNext(info);
+      if (!message) onSubmit(info);
     },
     [
       type,
@@ -155,18 +173,20 @@ export default function SignUpInfoForm({
       name,
       grade,
       email,
+      phone,
       password,
       passwordConfirm,
       agreed,
-      takenEmails,
-      onNext,
+      onSubmit,
     ],
   );
 
-  let academyHint = "학원에서 받은 코드를 입력하세요.";
-  if (academy) academyHint = `✓ ${academy}`;
+  let academyHint = "학원에서 받은 코드를 입력하고 확인을 누르세요.";
+  if (checking) academyHint = "확인하는 중...";
+  else if (academy) academyHint = `✓ ${academy}`;
   else if (codeChecked)
-    academyHint = "학원 코드를 찾을 수 없습니다. (데모: RAON, BRIDGE)";
+    academyHint = "학원 코드를 찾을 수 없습니다. 학원에 코드를 확인해주세요.";
+  const shownError = error || submitError;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-3.5">
@@ -213,6 +233,7 @@ export default function SignUpInfoForm({
             type="button"
             variant="outline"
             onClick={checkCode}
+            disabled={checking}
             className="h-11"
           >
             확인
@@ -278,6 +299,32 @@ export default function SignUpInfoForm({
         />
       </label>
 
+      <label className={LABEL}>
+        <span>
+          휴대폰 번호{" "}
+          <small className="text-muted-foreground font-normal">(선택)</small>
+        </span>
+        <Input
+          type="tel"
+          inputMode="numeric"
+          value={phone}
+          onChange={handlePhone}
+          onBlur={handlePhoneBlur}
+          autoComplete="tel"
+          placeholder="010-0000-0000"
+          className="h-11 font-normal"
+          data-testid="signup-phone"
+        />
+      </label>
+
+      <p
+        className="border-notice-border bg-notice text-notice-foreground flex gap-2 rounded-[10px] border px-3 py-2.5 text-xs leading-normal"
+        data-testid="contact-warning"
+      >
+        <TriangleAlert className="mt-px size-4 shrink-0" />
+        {CONTACT_WARNING}
+      </p>
+
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>
           비밀번호
@@ -306,13 +353,13 @@ export default function SignUpInfoForm({
 
       <TermsAgreement agreed={agreed} onChange={handleAgreed} />
 
-      {error && (
+      {shownError && (
         <p role="alert" className="text-destructive text-xs">
-          {error}
+          {shownError}
         </p>
       )}
-      <Button type="submit" className="h-11.5 w-full">
-        다음 · 본인인증
+      <Button type="submit" disabled={submitting} className="h-11.5 w-full">
+        {submitting ? "가입 신청 중..." : "가입 신청"}
       </Button>
       <p className="text-muted-foreground mt-1 text-center text-[13px]">
         이미 계정이 있나요?{" "}

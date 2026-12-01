@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultNotifyPrefs,
-  findAcademy,
   formatPhone,
   formatStamp,
   isPhone,
@@ -19,6 +18,7 @@ const INFO: SignupInfo = {
   name: "홍길동",
   grade: "고1",
   email: "gildong@student.kr",
+  phone: "",
   password: "abcd1234",
   passwordConfirm: "abcd1234",
   agreed: true,
@@ -42,40 +42,36 @@ describe("휴대폰 번호", () => {
 
 describe("회원가입 입력 검사", () => {
   it("문제가 없으면 null", () => {
-    expect(validateSignupInfo(INFO, [])).toBeNull();
+    expect(validateSignupInfo(INFO)).toBeNull();
   });
 
   it("위에서부터 첫 번째 문제를 알려준다", () => {
-    expect(
-      validateSignupInfo({ ...INFO, academy: null, name: "" }, []),
-    ).toContain("학원 코드");
-    expect(validateSignupInfo({ ...INFO, grade: "" }, [])).toContain("학년");
-    expect(validateSignupInfo({ ...INFO, email: "abc" }, [])).toContain(
-      "이메일",
+    expect(validateSignupInfo({ ...INFO, academy: null, name: "" })).toContain(
+      "학원 코드",
     );
+    expect(validateSignupInfo({ ...INFO, grade: "" })).toContain("학년");
+    expect(validateSignupInfo({ ...INFO, email: "abc" })).toContain("이메일");
     expect(
-      validateSignupInfo(
-        { ...INFO, password: "abcdefgh", passwordConfirm: "abcdefgh" },
-        [],
-      ),
+      validateSignupInfo({
+        ...INFO,
+        password: "abcdefgh",
+        passwordConfirm: "abcdefgh",
+      }),
     ).toContain("영문과 숫자");
     expect(
-      validateSignupInfo({ ...INFO, passwordConfirm: "abcd12345" }, []),
+      validateSignupInfo({ ...INFO, passwordConfirm: "abcd12345" }),
     ).toContain("일치하지");
-    expect(validateSignupInfo({ ...INFO, agreed: false }, [])).toContain(
-      "약관",
-    );
+    expect(validateSignupInfo({ ...INFO, agreed: false })).toContain("약관");
   });
 
-  it("선생님은 학년이 없어도 되고, 이미 신청한 이메일은 막는다", () => {
+  it("선생님은 학년이 없어도 되고, 휴대폰은 선택이지만 넣으면 형식을 본다", () => {
     expect(
-      validateSignupInfo({ ...INFO, type: "teacher", grade: "" }, []),
+      validateSignupInfo({ ...INFO, type: "teacher", grade: "" }),
     ).toBeNull();
-    expect(
-      validateSignupInfo({ ...INFO, email: "GilDong@student.kr" }, [
-        "gildong@student.kr",
-      ]),
-    ).toContain("이미");
+    expect(validateSignupInfo({ ...INFO, phone: "010-1234-5678" })).toBeNull();
+    expect(validateSignupInfo({ ...INFO, phone: "02-123" })).toContain(
+      "휴대폰",
+    );
   });
 
   it("비밀번호는 8자 이상, 영문·숫자 포함", () => {
@@ -85,15 +81,15 @@ describe("회원가입 입력 검사", () => {
   });
 });
 
-describe("학원 코드·클래스", () => {
-  it("학원 코드는 대소문자를 무시한다", () => {
-    expect(findAcademy(" raon ")).toBe("라온 과학학원");
-    expect(findAcademy("NOPE")).toBeNull();
-  });
-
-  it("학년에 맞는 클래스를 고른다", () => {
-    expect(suggestClass("고2")).toBe("고2 화학 I");
-    expect(suggestClass("중1")).toBe("");
+describe("클래스 추천", () => {
+  it("학년에 맞는 클래스를 고른다 (학년 일치 또는 이름이 학년으로 시작)", () => {
+    const classes = [
+      { id: "c1", name: "고2 화학 I", grade: "" },
+      { id: "c2", name: "심화반", grade: "중3" },
+    ];
+    expect(suggestClass("고2", classes)).toBe("c1");
+    expect(suggestClass("중3", classes)).toBe("c2");
+    expect(suggestClass("중1", classes)).toBe("");
   });
 });
 
@@ -102,36 +98,53 @@ describe("알림 설정 검사", () => {
 
   it("기본은 계정 이메일로 이메일 알림만", () => {
     expect(prefs.methods).toEqual(["email"]);
-    expect(validateNotifyPrefs(prefs)).toBeNull();
+    expect(validateNotifyPrefs(prefs, null)).toBeNull();
   });
 
   it("고른 방법에 필요한 정보가 없으면 막는다", () => {
-    expect(validateNotifyPrefs({ ...prefs, email: "x" })).toContain("이메일");
-    expect(validateNotifyPrefs({ ...prefs, methods: ["push"] })).toContain(
-      "알림을 허용",
+    expect(validateNotifyPrefs({ ...prefs, email: "x" }, null)).toContain(
+      "이메일",
     );
     expect(
-      validateNotifyPrefs({ ...prefs, methods: ["push"], pushAllowed: true }),
+      validateNotifyPrefs({ ...prefs, methods: ["push"] }, null),
+    ).toContain("알림을 허용");
+    expect(
+      validateNotifyPrefs(
+        { ...prefs, methods: ["push"], pushAllowed: true },
+        null,
+      ),
     ).toBeNull();
     expect(
-      validateNotifyPrefs({
-        ...prefs,
-        methods: ["kakao"],
-        kakao: { useVerified: false, phone: "010" },
-      }),
+      validateNotifyPrefs(
+        {
+          ...prefs,
+          methods: ["kakao"],
+          kakao: { useVerified: false, phone: "010" },
+        },
+        null,
+      ),
     ).toContain("휴대폰");
     expect(
-      validateNotifyPrefs({
-        ...prefs,
-        methods: ["sms"],
-        sms: { useVerified: false, phone: "010-7777-8888" },
-      }),
+      validateNotifyPrefs(
+        {
+          ...prefs,
+          methods: ["sms"],
+          sms: { useVerified: false, phone: "010-7777-8888" },
+        },
+        null,
+      ),
     ).toBeNull();
+  });
+
+  it("내 휴대폰 번호로 받으려면 프로필에 번호가 있어야 한다", () => {
+    const sms = { ...prefs, methods: ["sms" as const] };
+    expect(validateNotifyPrefs(sms, null)).toContain("내 휴대폰 번호가 없어요");
+    expect(validateNotifyPrefs(sms, "010-1234-5678")).toBeNull();
   });
 
   it("고르지 않은 방법의 입력은 검사하지 않는다", () => {
     expect(
-      validateNotifyPrefs({ ...prefs, methods: [], email: "" }),
+      validateNotifyPrefs({ ...prefs, methods: [], email: "" }, null),
     ).toBeNull();
   });
 });
