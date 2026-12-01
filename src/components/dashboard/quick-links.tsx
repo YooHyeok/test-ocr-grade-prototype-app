@@ -26,10 +26,10 @@ const QUICK_LINKS: {
     description: "전체 시험지 이력 확인",
   },
   {
-    to: "/students",
+    to: "/users/students",
     icon: Users,
-    title: "학생 관리",
-    description: "클래스별 학생 관리",
+    title: "사용자 관리",
+    description: "학생·선생님 계정과 가입 승인",
   },
   {
     to: "/groups",
