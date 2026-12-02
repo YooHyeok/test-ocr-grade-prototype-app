@@ -1,11 +1,44 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSpringBackend } from "./index";
 
+const BASE = "https://api.example.com";
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json" },
   });
+
+/**
+ * 로그인·갱신 응답 본문.
+ * @param {string} accessToken - 액세스 토큰
+ * @param {string} refreshToken - 리프레시 토큰
+ * @param {number} expiresIn - 유효 시간 (초)
+ * @returns {object}
+ */
+const tokens = (
+  accessToken: string,
+  refreshToken: string,
+  expiresIn = 900,
+) => ({
+  accessToken,
+  refreshToken,
+  expiresIn,
+  user: { id: "u-1", email: "a@b.c" },
+});
+
+/** 요청 헤더의 Bearer 토큰 */
+const bearer = (init?: RequestInit) =>
+  (init?.headers as Record<string, string> | undefined)?.Authorization ?? null;
+
+const PROFILE = {
+  id: "u-1",
+  role: "student",
+  name: "김학생",
+  academyId: "a-1",
+  academyName: "라온 과학학원",
+  isAdmin: false,
+};
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -72,5 +105,100 @@ describe("Spring 백엔드", () => {
     await expect(backend.systemSettings.list()).rejects.toMatchObject({
       code: "forbidden",
     });
+  });
+});
+
+describe("Spring 백엔드 JWT 토큰", () => {
+  it("액세스 토큰이 만료(401)되면 리프레시 토큰으로 새 토큰을 받아 다시 보낸다", async () => {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url.endsWith("/api/auth/login"))
+        return Promise.resolve(json(200, tokens("access-1", "refresh-1")));
+      if (url.endsWith("/api/auth/refresh"))
+        return Promise.resolve(json(200, tokens("access-2", "refresh-2")));
+      return Promise.resolve(
+        bearer(init) === "Bearer access-2" ? json(200, PROFILE) : json(401, {}),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const backend = createSpringBackend({ baseUrl: BASE });
+    const listener = vi.fn();
+    backend.auth.onSessionChange(listener);
+
+    await backend.auth.signInWithPassword({ email: "a@b.c", password: "x" });
+    await expect(backend.profile.fetchById("u-1")).resolves.toMatchObject({
+      name: "김학생",
+    });
+
+    const refreshCall = fetchMock.mock.calls.find(([url]) =>
+      url.endsWith("/api/auth/refresh"),
+    );
+    expect(refreshCall?.[1]?.body).toBe(
+      JSON.stringify({ refreshToken: "refresh-1" }),
+    );
+    // 토큰 갱신은 같은 사용자라 세션 변경으로 알리지 않는다.
+    expect(
+      listener.mock.calls.map(([session]) => session?.user.id ?? null),
+    ).toEqual([null, "u-1"]);
+  });
+
+  it("여러 요청이 동시에 401을 받아도 새 토큰은 한 번만 받는다", async () => {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url.endsWith("/api/auth/login"))
+        return Promise.resolve(json(200, tokens("access-1", "refresh-1")));
+      if (url.endsWith("/api/auth/refresh"))
+        return Promise.resolve(json(200, tokens("access-2", "refresh-2")));
+      return Promise.resolve(
+        bearer(init) === "Bearer access-2" ? json(200, []) : json(401, {}),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const backend = createSpringBackend({ baseUrl: BASE });
+
+    await backend.auth.signInWithPassword({ email: "a@b.c", password: "x" });
+    await Promise.all([
+      backend.academy.listClasses(),
+      backend.academy.listStudents(),
+      backend.users.listTeachers(),
+    ]);
+
+    const refreshCount = fetchMock.mock.calls.filter(([url]) =>
+      url.endsWith("/api/auth/refresh"),
+    ).length;
+    expect(refreshCount).toBe(1);
+  });
+
+  it("리프레시 토큰도 거절되면 로그아웃 상태로 전환한다", async () => {
+    const fetchMock = vi.fn((url: string) => {
+      if (url.endsWith("/api/auth/login"))
+        return Promise.resolve(json(200, tokens("access-1", "refresh-1")));
+      return Promise.resolve(json(401, {}));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const backend = createSpringBackend({ baseUrl: BASE });
+    const listener = vi.fn();
+    backend.auth.onSessionChange(listener);
+
+    await backend.auth.signInWithPassword({ email: "a@b.c", password: "x" });
+    await expect(backend.academy.listClasses()).rejects.toMatchObject({
+      code: "session_expired",
+    });
+    expect(listener.mock.lastCall?.[0]).toBeNull();
+  });
+
+  it("로그아웃하면 리프레시 토큰을 보내 서버에서 폐기한다", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json(200, tokens("access-1", "refresh-1")))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const backend = createSpringBackend({ baseUrl: BASE });
+
+    await backend.auth.signInWithPassword({ email: "a@b.c", password: "x" });
+    await backend.auth.signOut();
+
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe(`${BASE}/api/auth/logout`);
+    expect(bearer(init)).toBe("Bearer access-1");
+    expect(init.body).toBe(JSON.stringify({ refreshToken: "refresh-1" }));
   });
 });
