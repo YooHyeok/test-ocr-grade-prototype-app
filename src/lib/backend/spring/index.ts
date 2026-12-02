@@ -38,6 +38,9 @@ type StoredAuth = {
 
 const STORAGE_KEY = "spring-auth";
 
+/** 만료까지 이 시간보다 적게 남았으면 요청 전에 미리 새 토큰을 받는다. (ms) */
+export const REFRESH_MARGIN_MS = 30_000;
+
 /**
  * 토큰 응답을 저장 형식으로 바꾼다.
  * @param {TokenResponse} response - 로그인·갱신 응답
@@ -137,14 +140,23 @@ export function createSpringBackend(settings: AppConfig["spring"]): Backend {
    * 로그인 정보를 바꾼다. 사용자가 바뀔 때(로그인·로그아웃)만 구독자에게 알린다.
    * (토큰 갱신은 같은 사용자라 알리지 않는다)
    * @param {StoredAuth | null} auth - 새 로그인 정보
+   * @param {boolean} persist - 브라우저 저장소에도 쓸지 (다른 탭에서 받은 변경은 false)
    * @returns {void}
    */
-  const setAuth = (auth: StoredAuth | null) => {
+  const applyAuth = (auth: StoredAuth | null, persist: boolean) => {
     const changed = (current?.user.id ?? null) !== (auth?.user.id ?? null);
     current = auth;
-    writeStoredAuth(auth);
+    if (persist) writeStoredAuth(auth);
     if (changed) listeners.forEach((listener) => listener(toSession(auth)));
   };
+  const setAuth = (auth: StoredAuth | null) => applyAuth(auth, true);
+
+  // 다른 탭에서 로그인·로그아웃·토큰 갱신을 하면 따라간다. (갱신된 리프레시 토큰을 같이 쓰기 위해)
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", (event) => {
+      if (event.key === STORAGE_KEY) applyAuth(readStoredAuth(), false);
+    });
+  }
 
   /**
    * 리프레시 토큰으로 새 토큰을 받는다.
@@ -215,13 +227,16 @@ export function createSpringBackend(settings: AppConfig["spring"]): Backend {
 
   /**
    * 인증이 필요한 요청.
+   *   - 액세스 토큰 만료가 가까우면 먼저 새 토큰을 받는다.
    *   - 401이면 한 번만 새 토큰을 받아 다시 보낸다. 새 토큰을 못 받으면 로그아웃 상태로 전환한다.
    */
   const authorized = async <T>(
     path: string,
     options: Parameters<typeof request>[1] = {},
   ): Promise<T> => {
-    const auth = current;
+    let auth = current;
+    if (auth?.expiresAt && auth.expiresAt - Date.now() < REFRESH_MARGIN_MS)
+      auth = await refresh();
     try {
       return await request<T>(path, { ...options, token: auth?.accessToken });
     } catch (error) {

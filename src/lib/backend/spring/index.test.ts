@@ -185,6 +185,29 @@ describe("Spring 백엔드 JWT 토큰", () => {
     expect(listener.mock.lastCall?.[0]).toBeNull();
   });
 
+  it("만료가 가까운 토큰은 요청 전에 미리 새 토큰을 받는다", async () => {
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url.endsWith("/api/auth/login"))
+        // 10초 뒤 만료 → 미리 갱신 기준(30초) 안
+        return Promise.resolve(json(200, tokens("access-1", "refresh-1", 10)));
+      if (url.endsWith("/api/auth/refresh"))
+        return Promise.resolve(json(200, tokens("access-2", "refresh-2")));
+      return Promise.resolve(json(200, { bearer: bearer(init) }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const backend = createSpringBackend({ baseUrl: BASE });
+
+    await backend.auth.signInWithPassword({ email: "a@b.c", password: "x" });
+    await expect(backend.academy.listClasses()).resolves.toEqual({
+      bearer: "Bearer access-2",
+    });
+    expect(fetchMock.mock.calls.map(([url]) => url.replace(BASE, ""))).toEqual([
+      "/api/auth/login",
+      "/api/auth/refresh",
+      "/api/classes",
+    ]);
+  });
+
   it("로그아웃하면 리프레시 토큰을 보내 서버에서 폐기한다", async () => {
     const fetchMock = vi
       .fn()
