@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createSpringBackend } from "./index";
+import { createSpringBackend, readTokenClaims } from "./index";
 
 const BASE = "https://api.example.com";
 
@@ -8,6 +8,20 @@ const json = (status: number, body: unknown) =>
     status,
     headers: { "Content-Type": "application/json" },
   });
+
+/**
+ * 테스트용 JWT (서명 없음). 본문만 base64url로 넣는다.
+ * @param {object} claims - 클레임
+ * @returns {string}
+ */
+function jwt(claims: object) {
+  const bytes = new TextEncoder().encode(JSON.stringify(claims));
+  const base64 = btoa(String.fromCodePoint(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  return `header.${base64}.signature`;
+}
 
 /**
  * 로그인·갱신 응답 본문.
@@ -223,5 +237,37 @@ describe("Spring 백엔드 JWT 토큰", () => {
     expect(url).toBe(`${BASE}/api/auth/logout`);
     expect(bearer(init)).toBe("Bearer access-1");
     expect(init.body).toBe(JSON.stringify({ refreshToken: "refresh-1" }));
+  });
+
+  it("가입 승인 등으로 프로필 권한이 토큰과 다르면 새 토큰을 받는다", async () => {
+    const pending = jwt({ sub: "u-1", role: "student", academyId: null });
+    const approved = jwt({ sub: "u-1", role: "student", academyId: "a-1" });
+    const fetchMock = vi.fn((url: string) => {
+      if (url.endsWith("/api/auth/login"))
+        return Promise.resolve(json(200, tokens(pending, "refresh-1")));
+      if (url.endsWith("/api/auth/refresh"))
+        return Promise.resolve(json(200, tokens(approved, "refresh-2")));
+      return Promise.resolve(json(200, PROFILE));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const backend = createSpringBackend({ baseUrl: BASE });
+
+    await backend.auth.signInWithPassword({ email: "a@b.c", password: "x" });
+    await backend.profile.fetchById("u-1");
+    await backend.profile.fetchById("u-1");
+
+    // 첫 조회에서만 갱신 (갱신 후에는 클레임이 프로필과 같다)
+    const refreshCount = fetchMock.mock.calls.filter(([url]) =>
+      url.endsWith("/api/auth/refresh"),
+    ).length;
+    expect(refreshCount).toBe(1);
+  });
+
+  it("JWT 본문(base64url·한글)을 읽고, 형식이 아니면 null", () => {
+    expect(readTokenClaims(jwt({ role: "teacher", name: "전선생" }))).toEqual({
+      role: "teacher",
+      name: "전선생",
+    });
+    expect(readTokenClaims("not-a-jwt")).toBeNull();
   });
 });

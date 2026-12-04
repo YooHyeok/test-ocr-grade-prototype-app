@@ -36,6 +36,13 @@ type StoredAuth = {
   user: { id: string; email: string | null };
 };
 
+/** 액세스 토큰의 권한 클레임 (서버 인가용, 프론트는 프로필과 비교만 한다) */
+type TokenClaims = {
+  role?: string;
+  academyId?: string | null;
+  admin?: boolean;
+};
+
 const STORAGE_KEY = "spring-auth";
 
 /** 만료까지 이 시간보다 적게 남았으면 요청 전에 미리 새 토큰을 받는다. (ms) */
@@ -56,6 +63,41 @@ function toStoredAuth(response: TokenResponse, now = Date.now()): StoredAuth {
       : null,
     user: response.user,
   };
+}
+
+/**
+ * JWT 본문(클레임)을 읽는다. 서명은 서버가 검사하므로 여기서는 해독만 한다.
+ * @param {string} token - JWT 액세스 토큰
+ * @returns {TokenClaims | null} 읽을 수 없으면 null
+ */
+export function readTokenClaims(token: string): TokenClaims | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+    const bytes = Uint8Array.from(binary, (char) => char.codePointAt(0) ?? 0);
+    return JSON.parse(new TextDecoder().decode(bytes)) as TokenClaims;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 프로필 권한이 토큰 클레임과 다른지 본다. (가입 승인·권한 변경 뒤 옛 토큰)
+ * 클레임이 없는 토큰이면 비교하지 않는다.
+ * @param {string} token - 액세스 토큰
+ * @param {Profile} profile - 서버에서 받은 최신 프로필
+ * @returns {boolean}
+ */
+function isClaimsStale(token: string, profile: Profile) {
+  const claims = readTokenClaims(token);
+  if (claims?.role === undefined) return false;
+  return (
+    claims.role !== profile.role ||
+    (claims.academyId ?? null) !== profile.academyId ||
+    Boolean(claims.admin) !== profile.isAdmin
+  );
 }
 
 /**
@@ -317,10 +359,17 @@ export function createSpringBackend(settings: AppConfig["spring"]): Backend {
     },
 
     profile: {
-      fetchById(userId) {
-        return authorized<Profile>(
+      async fetchById(userId) {
+        const profile = await authorized<Profile>(
           `/api/profiles/${encodeURIComponent(userId)}`,
         );
+        // 가입 승인·권한 변경으로 프로필이 토큰 클레임과 달라졌으면 새 토큰을 받아 권한을 맞춘다.
+        if (
+          current?.user.id === userId &&
+          isClaimsStale(current.accessToken, profile)
+        )
+          await refresh().catch(() => null);
+        return profile;
       },
     },
 
