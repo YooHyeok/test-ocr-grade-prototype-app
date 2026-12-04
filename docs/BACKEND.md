@@ -55,16 +55,18 @@ const config = {
 공통 규칙:
 
 - JSON 본문, 필드명은 camelCase
-- 인증이 필요한 요청은 `Authorization: Bearer <accessToken>` 헤더 사용
+- 인증이 필요한 요청은 `Authorization: Bearer <accessToken>` 헤더 사용 (인증·인가 모두 JWT, 아래 [JWT 토큰](#jwt-토큰))
 - 실패 시 HTTP 상태 코드와 함께 `{ "code": "<공통 오류 코드>", "message": "..." }` 본문 권장
   - 공통 오류 코드: `invalid_credentials`, `user_not_found`, `user_banned`, `session_expired`, `email_not_confirmed`, `invalid_email`, `rate_limited`, `not_found`, `forbidden`, `invalid_value`, `conflict`, `in_use`, `invalid_join_code`, `account_locked`
-  - `code`가 없으면 상태 코드로 판단: 401 → `session_expired`(로그인 요청에서는 `invalid_credentials`), 403 → `user_banned`(시스템 설정 요청에서는 `forbidden`), 404 → `not_found`, 409 → `conflict`, 429 → `rate_limited`
-- 인증된 요청에서 401을 받으면 프론트는 로그아웃 상태로 전환한다.
+  - `code`가 없으면 상태 코드로 판단: 401 → `session_expired`(로그인 요청에서는 `invalid_credentials`), 403 → `user_banned`(시스템 설정 요청에서는 `forbidden`), 404 → `not_found`, 409 → `conflict`, 423 → `account_locked`, 429 → `rate_limited`
+- 인증된 요청에서 401을 받으면 프론트는 리프레시 토큰으로 새 토큰을 받아 **한 번만** 다시 보낸다. 새 토큰을 못 받으면(리프레시 토큰 401·423) 로그아웃 상태로 전환한다.
+- 액세스 토큰 만료가 30초 안으로 남았으면 프론트가 요청 전에 미리 새 토큰을 받는다. 동시에 여러 요청이 만료돼도 갱신 요청은 한 번만 보낸다.
 
 | 메서드 | 경로 | 요청 | 성공 응답 |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/login` | `{ "email": "...", "password": "..." }` | `200` `{ "accessToken": "...", "user": { "id": "...", "email": "..." } }` (비밀번호가 틀리면 `401 { "code": "invalid_credentials", "remainingAttempts": 3 }`, 5회 연속 실패·잠긴 계정은 `423 { "code": "account_locked" }`, 관리자는 잠그지 않으며 `remainingAttempts`는 null) |
-| `POST` | `/api/auth/logout` | (헤더에 토큰) | `204` |
+| `POST` | `/api/auth/login` | `{ "email": "...", "password": "..." }` | `200` `TokenResponse` (비밀번호가 틀리면 `401 { "code": "invalid_credentials", "remainingAttempts": 3 }`, 5회 연속 실패·잠긴 계정은 `423 { "code": "account_locked" }`, 관리자는 잠그지 않으며 `remainingAttempts`는 null) |
+| `POST` | `/api/auth/refresh` | `{ "refreshToken": "..." }` (로그인 불필요) | `200` `TokenResponse` (새 리프레시 토큰으로 교체, 만료·폐기·재사용이면 `401`, 잠긴 계정은 `423 { "code": "account_locked" }`) |
+| `POST` | `/api/auth/logout` | `{ "refreshToken": "..." }` (헤더에 토큰) | `204` (리프레시 토큰 폐기) |
 | `GET` | `/api/profiles/{userId}` | (헤더에 토큰) | `200` `Profile` (아래) |
 | `POST` | `/api/auth/signup` | `{ "type": "student" \| "teacher", "joinCode", "name", "grade", "email", "password", "phone" \| null }` | `204` (학원 코드가 틀리면 `400 { "code": "invalid_join_code" }`, 이미 가입한 이메일이면 `409 { "code": "conflict" }`) |
 | `POST` | `/api/auth/password` | `{ "currentPassword", "newPassword" }` | `204` (현재 비밀번호가 틀리면 `401 { "code": "invalid_credentials" }`, 성공하면 `mustChangePassword`를 false로) |
@@ -90,6 +92,7 @@ const config = {
 | `DELETE` | `/api/system-settings/{key}` | | `204` |
 | `GET` | `/api/system-settings/histories?date=2026-11-14&groupId=WM&key=MAIL&page=1&size=10` | (시스템 관리자만, 조건은 모두 선택) | `200` `{ "items": [SystemSettingHistory], "total": 2 }` (최신순) |
 
+- `TokenResponse` = `{ "accessToken": "<JWT>", "refreshToken": "...", "expiresIn": 900, "user": { "id", "email" } }` (`expiresIn`: 액세스 토큰 유효 시간, 초)
 - `SystemSetting` = `{ "id", "key": "WM.MAIL_BATCH.ENABLED", "groupId": "WM", "subGroupId": "WM.MAIL_BATCH" | null, "name", "description", "type": "STR" | "NUM" | "BOOL" | "RADIO" | "SEL" | "CHECK", "value", "options": ["DAILY", "WEEKLY"] | null, "access": "R" | "W" | "H" }`
 - `SystemSettingHistory` = `{ "id", "key", "name", "groupId", "groupName", "action": "I" | "U" | "D", "prevValue", "nowValue", "changedAt": ISO, "changedBy" }`
 - `Profile` = `{ "id", "role": "teacher" | "student", "name", "academyId", "academyName", "isAdmin", "phone", "joinedAt": ISO, "className", "status": "active" | "pending" | "rejected" | "locked", "rejectReason", "requestedAcademyName", "mustChangePassword" }`
@@ -123,5 +126,30 @@ const config = {
   - 테이블은 DELMA Factory 시스템 속성 설계(`delma_sys_prop`, `_grp`, `_hist`)를 따른다. `options`는 `prop_spr_type`(구분자 `,`) + `prop_spr_val`(선택지 전체), `access`는 `prop_usr_rgh`에 저장한다. (`supabase/migrations/20261115000000_system_setting_types.sql`)
 - 브라우저에서 다른 도메인의 API를 호출하므로 Spring에 CORS 설정(프론트 도메인 허용, `Authorization` 헤더 허용)이 필요하다.
 - 학원 단위 데이터 격리와 권한 검사(학생은 정답 비공개 등)는 Supabase RLS와 같은 규칙을 서버에서 구현한다. (`supabase/migrations/20261027000100_rls_policies.sql` 참고)
-- 토큰 갱신(refresh token)은 아직 계약에 없다. 필요하면 `POST /api/auth/refresh`를 추가하고 `spring` 구현체에 반영한다.
 - 채점 결과 메일 발송은 서버 예약 작업이라 이 계약 밖이다. Spring으로 운영하면 스케줄러가 시스템 설정(`WM.MAIL_BATCH.*`)을 읽어 같은 규칙으로 구현한다. (docs/MONTHLY_REPORT.md)
+
+### JWT 토큰
+
+Spring으로 전환하면 인증·인가를 모두 Spring이 발급한 JWT로 처리한다. (Supabase와 섞지 않는다. Supabase로 운영할 때는 Supabase Auth의 JWT를 그대로 쓴다)
+
+- **액세스 토큰**: 서버가 서명한 JWT, 유효 시간 15분 권장 (`expiresIn`으로 알려준다)
+  - 클레임
+
+    | 클레임 | 값 | 쓰임 |
+    | --- | --- | --- |
+    | `sub` | 사용자 id | 본인 확인 |
+    | `role` | `"teacher"` \| `"student"` | 학원 권한 |
+    | `academyId` | 소속 학원 id, 승인 전이면 null | 학원 단위 데이터 격리 |
+    | `admin` | true / false | 관리자 (선생님 가입 승인·계정 관리·시스템 설정) |
+    | `exp`, `iat` | 만료·발급 시각 | |
+
+  - 서버는 Spring Security(리소스 서버)로 서명·만료를 검사하고, 위 클레임으로 인가한다. (`@PreAuthorize("hasRole('TEACHER')")`, 조회 조건에 `academyId`)
+  - 프론트는 서명을 검사하지 않고 클레임을 읽기만 한다. 권한 판단은 서버가 한다.
+- **리프레시 토큰**: 무작위 문자열(JWT 아님), 유효 시간 14일 권장
+  - DB에는 해시로 저장하고, 쓸 때마다 새 것으로 바꾼다(회전). 이미 쓴 토큰이 다시 오면 탈취로 보고 그 사용자의 리프레시 토큰을 모두 폐기한 뒤 `401`
+  - 로그아웃·비밀번호 변경·계정 잠금 때 폐기한다.
+  - 갱신할 때 DB에서 권한(`role`, `academyId`, `admin`)과 잠금 여부를 다시 읽어 새 액세스 토큰에 넣는다. 잠긴 계정이면 `423 account_locked`
+- **권한 변경 반영**: 클레임은 토큰을 새로 받을 때까지 그대로다.
+  - 프론트는 프로필(`GET /api/profiles/{id}`, DB 기준)의 `role`·`academyId`·`isAdmin`이 토큰 클레임과 다르면 바로 새 토큰을 받는다. (가입 승인 직후 등)
+  - 잠금은 리프레시 토큰 폐기로 늦어도 액세스 토큰 유효 시간(15분) 안에 막힌다. 바로 막아야 하면 요청마다 잠금 여부를 확인한다(캐시 권장).
+- 프론트 저장: `localStorage`의 `spring-auth`에 액세스·리프레시 토큰과 만료 시각을 둔다. 다른 탭에서 갱신·로그아웃하면 따라간다. (구현: `src/lib/backend/spring/index.ts`)
