@@ -43,16 +43,16 @@ const templateRegions = {
 };
 let persistedTemplateRegions = structuredClone(templateRegions);
 let templates = [
-  { id:1, name:"산화 환원 미니테스트", category:"화학 I · 산화 환원", subject:"화학 I", count:10 },
-  { id:2, name:"이온과 앙금 생성 반응", category:"중등 화학 · 이온", subject:"중등 화학", count:12 },
-  { id:3, name:"물질의 규칙성 주간 테스트", category:"통합과학 · 물질", subject:"통합과학", count:15 },
-  { id:4, name:"몰과 화학식량 확인 문제", category:"화학 I · 몰", subject:"화학 I", count:8 },
-  { id:5, name:"중화 반응 단답 점검", category:"화학 I · 중화 반응", subject:"화학 I", count:10 },
-  { id:6, name:"산과 염기 개념 테스트", category:"중등 화학 · 산과 염기", subject:"중등 화학", count:11 },
-  { id:7, name:"기체의 성질 주간 평가", category:"통합과학 · 물질", subject:"통합과학", count:14 },
-  { id:8, name:"원소와 주기율표 미니테스트", category:"통합과학 · 물질", subject:"통합과학", count:9 },
-  { id:9, name:"화학 반응식 균형 맞추기", category:"화학 I · 산화 환원", subject:"화학 I", count:13 },
-  { id:10, name:"전해질과 이온화 단답", category:"중등 화학 · 이온", subject:"중등 화학", count:12 }
+  { id:1, name:"산화 환원 미니테스트", category:"화학 I · 산화 환원", subject:"화학 I", count:10, status:"published", voided:[] },
+  { id:2, name:"이온과 앙금 생성 반응", category:"중등 화학 · 이온", subject:"중등 화학", count:12, status:"published", voided:[] },
+  { id:3, name:"물질의 규칙성 주간 테스트", category:"통합과학 · 물질", subject:"통합과학", count:15, status:"published", voided:[] },
+  { id:4, name:"몰과 화학식량 확인 문제", category:"화학 I · 몰", subject:"화학 I", count:8, status:"published", voided:[] },
+  { id:5, name:"중화 반응 단답 점검", category:"화학 I · 중화 반응", subject:"화학 I", count:10, status:"published", voided:[] },
+  { id:6, name:"산과 염기 개념 테스트", category:"중등 화학 · 산과 염기", subject:"중등 화학", count:11, status:"published", voided:[] },
+  { id:7, name:"기체의 성질 주간 평가", category:"통합과학 · 물질", subject:"통합과학", count:14, status:"published", voided:[] },
+  { id:8, name:"원소와 주기율표 미니테스트", category:"통합과학 · 물질", subject:"통합과학", count:9, status:"published", voided:[] },
+  { id:9, name:"화학 반응식 균형 맞추기", category:"화학 I · 산화 환원", subject:"화학 I", count:13, status:"published", voided:[] },
+  { id:10, name:"전해질과 이온화 단답", category:"중등 화학 · 이온", subject:"중등 화학", count:12, status:"draft", voided:[] }
 ];
 const templateQuestions = {
   1: [["전자를 잃는 반응을 무엇이라고 하는가?","산화"],["전자를 얻는 반응을 무엇이라고 하는가?","환원"],["원소의 산화 상태를 나타내는 값을 쓰시오.","산화수"],["산화와 환원이 동시에 일어나는 반응은?","산화 환원 반응"],["산소를 잃는 반응을 쓰시오.","환원"]],
@@ -163,7 +163,7 @@ function renderStaticCards() {
   document.querySelector("#categoryCards").innerHTML = ["중등 과학|화학 반응 · 이온 · 기체","통합과학|물질의 규칙성 · 화학 변화","화학 I|몰 · 산화 환원 · 중화 반응"].map((item) => { const [title,units]=item.split("|"); return `<article class="category-card"><span>▦</span><h3>${title}</h3><p>${units}</p><button>카테고리 관리</button></article>`; }).join("");
 }
 function renderAnswerOverview() {
-  document.querySelector("#answerOverviewList").innerHTML=Object.entries(templateRegions).map(([number,region]) => `<article class="answer-overview-item"><strong>${number}번</strong><p>${region.question}</p><small>정답: <b>${region.answer || "미입력"}</b>${region.aliases ? ` · 허용: ${region.aliases}` : ""}</small></article>`).join("");
+  document.querySelector("#answerOverviewList").innerHTML=Object.entries(templateRegions).map(([number,region]) => `<article class="answer-overview-item"><strong>${number}번</strong><p>${region.question}</p><small>${currentSaTemplate()?.voided?.includes(Number(number)) ? '<b class="void-text">채점 제외 (모두 정답)</b>' : `정답: <b>${region.answer || "미입력"}</b>${region.aliases ? ` · 허용: ${region.aliases}` : ""}`}</small></article>`).join("");
 }
 /**
  * 시험지의 실제 문항 수. 저장한 문항이 있으면 그 수, 없으면 등록된 예시 문항 수.
@@ -174,13 +174,61 @@ function templateQuestionCount(template) {
   if (savedTemplateRegions[template.id]) return Object.keys(savedTemplateRegions[template.id]).length;
   return (templateQuestions[template.id] || []).length || template.count;
 }
+/**
+ * 시험지 상태 배지 (작성 중 / 출제)
+ * @param {string} status - draft | published
+ * @returns {string} HTML
+ */
+function sheetStatusBadge(status) {
+  return `<em class="sheet-status ${status}">${status === "published" ? "출제" : "작성 중"}</em>`;
+}
+/** @returns {object | undefined} 보고 있는 주관식 시험지 (새 양식 작성 중이면 없음) */
+function currentSaTemplate() {
+  return templates.find((item) => item.id === selectedTemplateId);
+}
+/** 확인 창에서 확인을 누르면 실행할 일 */
+let sheetConfirmAction = null;
+/**
+ * 되돌릴 수 없는 일(출제·채점 제외·삭제) 전에 확인 창을 띄운다.
+ * @param {{title: string, text: string, ok: string, danger?: boolean, onConfirm: Function}} options - 창 문구와 할 일
+ * @returns {void}
+ */
+function openSheetConfirm({ title, text, ok, danger = false, onConfirm }) {
+  document.querySelector("#sheetConfirmTitle").textContent = title;
+  document.querySelector("#sheetConfirmText").textContent = text;
+  const button = document.querySelector("#sheetConfirmOk");
+  button.textContent = ok;
+  button.className = danger ? "danger-button" : "primary-button";
+  sheetConfirmAction = onConfirm;
+  document.querySelector("#sheetConfirmModal").classList.remove("hidden");
+}
+/** @returns {void} 확인 창을 닫는다. */
+function closeSheetConfirm() {
+  sheetConfirmAction = null;
+  document.querySelector("#sheetConfirmModal").classList.add("hidden");
+}
+/**
+ * 출제한 시험지의 문항 채점 제외 안내·버튼 (주관식·객관식 문항 요약 공통)
+ * @param {boolean} voided - 이미 채점 제외했는지
+ * @param {string} attr - 버튼에 붙일 data 속성 (문항 번호 포함)
+ * @returns {string} HTML
+ */
+function voidPanelMarkup(voided, attr) {
+  if (voided) return '<p class="void-note">채점 제외한 문항입니다. 모든 학생을 정답으로 처리합니다.</p>';
+  return `<div class="void-box"><button class="outline-button void-button" type="button" ${attr}>이 문항 채점 제외</button><small>잘못 출제된 문항만 제외하세요. 모두 정답으로 처리하고, 되돌릴 수 없습니다.</small></div>`;
+}
+/** 출제 확인 창 문구 */
+const PUBLISH_TEXT = "출제하면 학생에게 보이고 업로드할 수 있습니다. 출제한 뒤에는 문항·정답·영역을 고칠 수 없고, 작성 중으로 되돌릴 수 없습니다.";
+/** 채점 제외 확인 창 문구 */
+const VOID_TEXT = "모든 학생이 이 문항을 맞은 것으로 처리하고, 이미 채점한 시험지 점수도 다시 계산합니다. 채점 제외는 되돌릴 수 없습니다.";
 function renderTemplateList() {
   document.querySelector(".template-list-title small").textContent=`총 ${templates.length}개`;
-  document.querySelector("#templateListItems").innerHTML=templates.map((template) => `<button class="template-item ${template.id === selectedTemplateId ? "active" : ""}" type="button" data-template-id="${template.id}"><span class="template-icon">▧</span><span><strong>${template.name}</strong><small>${template.category} · ${templateQuestionCount(template)}문항</small></span></button>`).join("");
+  document.querySelector("#templateListItems").innerHTML=templates.map((template) => `<button class="template-item ${template.id === selectedTemplateId ? "active" : ""}" type="button" data-template-id="${template.id}"><span class="template-icon">▧</span><span><strong>${template.name}</strong><small>${template.category} · ${templateQuestionCount(template)}문항</small></span>${sheetStatusBadge(template.status)}</button>`).join("");
 }
 function createQuestionMarkup(number) {
   const region=templateRegions[number] || { question:"문항 질문을 입력하세요.", answer:"" };
-  return `<div class="paper-question" data-paper-question="${number}"><label><span>${number}.</span><input class="paper-question-input" value="${region.question}" data-paper-question-input="${number}" /></label><div class="answer-row"><label class="ocr-region ${number === 1 ? "active" : ""}" data-region="${number}" style="width:${region.w}px;height:${region.h}px"><textarea class="paper-answer-input" placeholder="기준 답안 입력" data-paper-answer-input="${number}">${region.answer}</textarea><button class="delete-question" type="button" data-delete-question="${number}" aria-label="${number}번 문항 삭제">×</button><span class="resize-handle" data-resize-region="${number}" title="드래그하여 OCR 영역 크기 조절"></span></label><span class="grade-region" title="채점 기호가 표시되는 영역"></span></div></div>`;
+  const voided=Boolean(currentSaTemplate()?.voided?.includes(Number(number)));
+  return `<div class="paper-question ${voided ? "voided" : ""}" data-paper-question="${number}"><label><span>${number}.</span><input class="paper-question-input" value="${region.question}" data-paper-question-input="${number}" />${voided ? '<em class="void-badge">채점 제외</em>' : ""}</label><div class="answer-row"><label class="ocr-region ${number === 1 ? "active" : ""}" data-region="${number}" style="width:${region.w}px;height:${region.h}px"><textarea class="paper-answer-input" placeholder="기준 답안 입력" data-paper-answer-input="${number}">${region.answer}</textarea><button class="delete-question" type="button" data-delete-question="${number}" aria-label="${number}번 문항 삭제">×</button><span class="resize-handle" data-resize-region="${number}" title="드래그하여 OCR 영역 크기 조절"></span></label><span class="grade-region" title="채점 기호가 표시되는 영역"></span></div></div>`;
 }
 /**
  * OCR 영역 옆 채점 기호 영역이 차지하는 폭(영역 폭 + 간격)을 구한다.
@@ -208,6 +256,18 @@ function selectRegion(button) {
   document.querySelector("#regionAliases").value=region.aliases || "";
   const coordinateInputs=document.querySelectorAll(".region-editor .coordinate-grid input");
   [region.x,region.y,region.w,region.h].forEach((value,index) => coordinateInputs[index].value=value);
+  renderSaVoidPanel(button.dataset.region);
+}
+/**
+ * 주관식 문항 요약의 채점 제외 패널. 출제한 시험지를 보고 있을 때만 보인다.
+ * @param {string} number - 문항 번호
+ * @returns {void}
+ */
+function renderSaVoidPanel(number) {
+  const panel=document.querySelector("#saVoidPanel");
+  const template=currentSaTemplate();
+  if (!panel) return;
+  panel.innerHTML = template?.status === "published" && !inlineEditing && !draftTemplate ? voidPanelMarkup(template.voided.includes(Number(number)), `data-void-question="${number}"`) : "";
 }
 function selectModalRegion(regionLabel) {
   if (!regionLabel) return;
@@ -263,6 +323,29 @@ function setInlineEditMode(enabled) {
   cancel.classList.toggle("outline-button",enabled); cancel.classList.toggle("secondary-button",!enabled);
   document.querySelector("#saToolbarTitle").textContent=enabled ? "주관식 시험지 편집" : "주관식 시험지 미리보기";
   document.querySelector("#saToolbarHint").textContent=enabled ? "문항 질문과 기준 답안을 바로 고치고, 답 영역 모서리를 끌어 OCR 영역 크기를 조절하세요." : "편집하기를 누르면 이 화면에서 문항과 OCR 영역을 바로 수정할 수 있습니다.";
+  syncSaToolbar();
+}
+/**
+ * 상태에 맞춰 주관식 도구 버튼과 안내를 바꾼다.
+ *   작성 중: 삭제 · 복사 · 인쇄 · 편집하기 · 출제 / 편집 중: 취소 · 저장 / 출제: 인쇄 · 복사해서 새 양식
+ * @returns {void}
+ */
+function syncSaToolbar() {
+  const published=currentSaTemplate()?.status === "published";
+  const edit=document.querySelector("[data-toggle-inline-edit]");
+  edit.hidden=!inlineEditing && published;
+  edit.classList.toggle("primary-button",inlineEditing); edit.classList.toggle("secondary-button",!inlineEditing);
+  document.querySelector("#saRemove").hidden=inlineEditing || published;
+  document.querySelector("#saPublish").hidden=inlineEditing || published;
+  const copy=document.querySelector("#saCopy");
+  copy.hidden=inlineEditing;
+  copy.textContent=published ? "복사해서 새 양식" : "복사";
+  copy.style.order=published ? "1" : "";
+  if (!inlineEditing) document.querySelector("#saToolbarHint").textContent=published
+    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 문항 요약에서 채점 제외하세요."
+    : "작성 중입니다. 편집하기로 고치고, 다 만들면 출제하세요. 출제하면 학생에게 보이고 더 이상 고칠 수 없습니다.";
+  const selected=document.querySelector("#selectedQuestion")?.textContent;
+  if (selected) renderSaVoidPanel(selected);
 }
 /**
  * 주관식 문항 저장 전 검사. 첫 번째 문제를 알려준다. (객관식과 같은 기준: 질문·답이 비어 있으면 저장하지 않음)
@@ -525,13 +608,59 @@ document.querySelectorAll("[data-template-tab]").forEach((button) => button.addE
   if (button.dataset.templateTab === "answers") renderAnswerOverview();
 }));
 document.querySelectorAll("[data-toggle-inline-edit]").forEach((button) => button.addEventListener("click", () => {
-  if (!inlineEditing) { setInlineEditMode(true); return; }
-  const problem=validateTemplateRegions();
-  if (problem) { showTemplateProblem(problem,"#printableTemplate"); return; }
+  if (!inlineEditing) {
+    if (currentSaTemplate()?.status === "published") { sysToast("출제한 시험지는 고칠 수 없습니다. 복사해서 새 양식으로 만들어주세요.", true); return; }
+    setInlineEditMode(true);
+    return;
+  }
+  // 작성 중에는 빈 질문·정답도 저장한다. (출제할 때 검사)
   setInlineEditMode(false);
   storeTemplateRegions();
-  sysToast("주관식 시험지를 저장했습니다.");
+  sysToast("저장했습니다.");
 }));
+document.querySelector("#saPublish").addEventListener("click", () => {
+  const template=currentSaTemplate();
+  if (!template || inlineEditing) return;
+  const problem=validateTemplateRegions();
+  if (problem) { showTemplateProblem(problem,"#printableTemplate"); return; }
+  openSheetConfirm({ title:"출제할까요?", text:`"${template.name}" ${PUBLISH_TEXT}`, ok:"출제", onConfirm:() => {
+    template.status="published";
+    renderTemplateList(); syncSaToolbar();
+    sysToast("출제했습니다. 이제 학생에게 보이고, 더 이상 고칠 수 없습니다.");
+  } });
+});
+document.querySelector("#saCopy").addEventListener("click", () => {
+  const source=currentSaTemplate();
+  if (!source || inlineEditing) return;
+  const copy={ ...source, id:Date.now(), name:`${source.name} (복사본)`, status:"draft", voided:[] };
+  savedTemplateRegions[copy.id]=structuredClone(templateRegions);
+  templates.unshift(copy);
+  loadTemplate(copy.id);
+  sysToast("복사본을 만들었습니다. 작성 중 상태라 고칠 수 있습니다.");
+});
+document.querySelector("#saRemove").addEventListener("click", () => {
+  const template=currentSaTemplate();
+  if (!template || inlineEditing || template.status === "published") return;
+  openSheetConfirm({ title:"시험지를 삭제할까요?", text:`"${template.name}" 양식과 문항을 모두 지웁니다. 되돌릴 수 없습니다.`, ok:"삭제", danger:true, onConfirm:() => {
+    templates=templates.filter((item) => item.id !== template.id);
+    delete savedTemplateRegions[template.id];
+    loadTemplate(templates[0].id);
+    sysToast("시험지를 삭제했습니다.");
+  } });
+});
+document.querySelector("#saVoidPanel").addEventListener("click", (event) => {
+  const button=event.target.closest("[data-void-question]");
+  const template=currentSaTemplate();
+  if (!button || !template) return;
+  const number=Number(button.dataset.voidQuestion);
+  openSheetConfirm({ title:`${number}번 문항을 채점 제외할까요?`, text:VOID_TEXT, ok:"채점 제외", danger:true, onConfirm:() => {
+    template.voided.push(number);
+    syncOuterTemplatePreview();
+    selectRegion(document.querySelector(`#printableTemplate [data-region="${number}"]`));
+    renderAnswerOverview();
+    sysToast(`${number}번 문항을 채점 제외했습니다. 모두 정답으로 처리합니다.`);
+  } });
+});
 document.querySelector("[data-inline-cancel]").addEventListener("click", () => {
   if (!inlineEditing) { printTemplate(); return; }
   inlineEditing=false;
@@ -558,6 +687,7 @@ function loadTemplate(id) {
   savePersistedTemplate();
   selectRegion(document.querySelector('#printableTemplate [data-region="1"]'));
   renderAnswerOverview();
+  syncSaToolbar();
 }
 document.querySelector("#templateListItems").addEventListener("click", (event) => { const button=event.target.closest("[data-template-id]"); if (!button) return; loadTemplate(Number(button.dataset.templateId)); });
 document.querySelector("[data-add-inline-question]").addEventListener("click", () => {
@@ -605,8 +735,9 @@ document.querySelectorAll("[data-print-template]").forEach((button) => button.ad
 document.querySelector("#templatePreviewTitle").addEventListener("input", (event) => { const template=draftTemplate?.id === selectedTemplateId ? draftTemplate : templates.find((item) => item.id === selectedTemplateId); if (template) { template.name=event.target.value || "새 쪽지시험"; if (!draftTemplate) renderTemplateList(); } });
 document.querySelector("[data-save-new-template]").addEventListener("click", () => {
   if (!draftTemplate) return;
-  const problem=validateTemplateRegions();
-  if (problem) { showTemplateProblem(problem,"#largeTemplatePreview"); return; }
+  // 새 양식은 작성 중으로 저장한다. (빈 질문·정답은 출제할 때 검사)
+  draftTemplate.status="draft";
+  draftTemplate.voided=[];
   draftTemplate.count=Object.keys(templateRegions).length;
   savedTemplateRegions[draftTemplate.id]=structuredClone(templateRegions);
   templates.unshift(draftTemplate);
@@ -617,7 +748,9 @@ document.querySelector("[data-save-new-template]").addEventListener("click", () 
   renderTemplateList();
   document.querySelector("[data-save-new-template]").classList.add("hidden");
   templatePreviewModal.classList.add("hidden");
-  sysToast("새 주관식 시험지를 저장했습니다.");
+  selectRegion(document.querySelector('#printableTemplate [data-region="1"]'));
+  syncSaToolbar();
+  sysToast("새 주관식 양식을 저장했습니다. 다 만들면 출제해주세요.");
 });
 document.querySelector("#modalRegionQuestion").addEventListener("input", (event) => { const number=document.querySelector("#modalSelectedQuestion").textContent; templateRegions[number].question=event.target.value; document.querySelector(`#largeTemplatePreview [data-paper-question-input="${number}"]`).value=event.target.value; });
 document.querySelector("#modalRegionAnswer").addEventListener("input", (event) => { const number=document.querySelector("#modalSelectedQuestion").textContent; templateRegions[number].answer=event.target.value; document.querySelector(`#largeTemplatePreview [data-paper-answer-input="${number}"]`).value=event.target.value; });
@@ -924,10 +1057,13 @@ document.querySelector("[data-collapsed-role-toggle]").addEventListener("click",
 /**
  * 뷰포트가 모바일/데스크톱 사이로 바뀔 때 역할을 다시 적용한다.
  * 모바일이면 학생 모드로, 데스크톱이면 마지막으로 선택한 데스크톱 역할로 복귀한다.
+ * 역할이 그대로면(인쇄할 때 너비가 바뀌는 경우 등) 보고 있던 화면을 유지한다.
  * @returns {void}
  */
 function syncRoleToViewport() {
-  applyRole(mobileQuery.matches ? "student" : desktopRole);
+  if (document.body.classList.contains("print-record")) return;
+  const next = mobileQuery.matches ? "student" : desktopRole;
+  if (next !== role) applyRole(next);
 }
 if (mobileQuery.addEventListener) mobileQuery.addEventListener("change", syncRoleToViewport);
 else mobileQuery.addListener(syncRoleToViewport);
@@ -937,9 +1073,9 @@ document.querySelector("[data-sidebar-toggle]").addEventListener("click", (event
   event.currentTarget.setAttribute("aria-label",collapsed ? "사이드바 펼치기" : "사이드바 접기");
 });
 const mcTemplates = [
-  { id:1, name:"산화 환원 객관식 미니테스트", category:"화학 I · 산화 환원", subject:"화학 I", choiceCount:4 },
-  { id:2, name:"이온과 앙금 객관식", category:"중등 화학 · 이온", subject:"중등 화학", choiceCount:4 },
-  { id:3, name:"물질의 규칙성 객관식", category:"통합과학 · 물질", subject:"통합과학", choiceCount:5 }
+  { id:1, name:"산화 환원 객관식 미니테스트", category:"화학 I · 산화 환원", subject:"화학 I", choiceCount:4, status:"published", voided:[] },
+  { id:2, name:"이온과 앙금 객관식", category:"중등 화학 · 이온", subject:"중등 화학", choiceCount:4, status:"published", voided:[] },
+  { id:3, name:"물질의 규칙성 객관식", category:"통합과학 · 물질", subject:"통합과학", choiceCount:5, status:"draft", voided:[] }
 ];
 /** 문항별 질문·보기·정답(보기 순번, 여러 개 가능) */
 const mcQuestions = {
@@ -994,7 +1130,7 @@ function mcCurrent() {
 function renderMcList() {
   document.querySelector('[data-page-panel="templates-mc"] .template-list-title small').textContent = `총 ${mcTemplates.length}개`;
   const drafting = mcDraft?.isNew ? `<button class="template-item active" type="button" disabled><span class="template-icon">＋</span><span><strong>${mcEscape(mcDraft.template.name) || "새 객관식 양식"}</strong><small>작성 중 · ${mcDraft.questions.length}문항</small></span></button>` : "";
-  document.querySelector("#mcListItems").innerHTML = drafting + mcTemplates.map((template) => `<button class="template-item ${!mcDraft?.isNew && template.id === mcSelectedId ? "active" : ""}" type="button" data-mc-id="${template.id}"><span class="template-icon">▤</span><span><strong>${mcEscape(template.name)}</strong><small>${template.category} · ${template.choiceCount}지선다 · ${(mcQuestions[template.id] || []).length}문항</small></span></button>`).join("");
+  document.querySelector("#mcListItems").innerHTML = drafting + mcTemplates.map((template) => `<button class="template-item ${!mcDraft?.isNew && template.id === mcSelectedId ? "active" : ""}" type="button" data-mc-id="${template.id}"><span class="template-icon">▤</span><span><strong>${mcEscape(template.name)}</strong><small>${template.category} · ${template.choiceCount}지선다 · ${(mcQuestions[template.id] || []).length}문항</small></span>${sheetStatusBadge(template.status)}</button>`).join("");
 }
 /**
  * 문항 하나 (보기 모드: 보기와 정답 표시 / 편집 모드: 질문·보기 입력, 보기 번호를 눌러 정답 지정).
@@ -1006,7 +1142,8 @@ function renderMcList() {
 function mcQuestionMarkup(item, index, editing) {
   const active = index === mcSelectedQ ? "active" : "";
   const multi = item.answers.length > 1 ? `<em class="mc-multi">정답 ${item.answers.length}개</em>` : "";
-  if (!editing) return `<div class="mc-question ${active}" data-mc-q="${index}"><div class="mc-q-text">${index + 1}. ${mcEscape(item.q)}${multi}</div><div class="mc-choices">${item.choices.map((choice,ci) => `<div class="mc-choice ${item.answers.includes(ci) ? "correct" : ""}"><span class="mc-num">${mcChoiceMarks[ci]}</span><span>${mcEscape(choice)}</span></div>`).join("")}</div></div>`;
+  const voided = !editing && Boolean(mcCurrent().template?.voided?.includes(index + 1));
+  if (!editing) return `<div class="mc-question ${active} ${voided ? "voided" : ""}" data-mc-q="${index}"><div class="mc-q-text"><span class="mc-q-label">${index + 1}. ${mcEscape(item.q)}</span>${multi}${voided ? '<em class="void-badge">채점 제외</em>' : ""}</div><div class="mc-choices">${item.choices.map((choice,ci) => `<div class="mc-choice ${item.answers.includes(ci) ? "correct" : ""}"><span class="mc-num">${mcChoiceMarks[ci]}</span><span>${mcEscape(choice)}</span></div>`).join("")}</div></div>`;
   const choices = item.choices.map((choice,ci) => {
     const correct = item.answers.includes(ci);
     return `<div class="mc-choice editing ${correct ? "correct" : ""}"><button class="mc-num mc-answer-toggle" type="button" data-mc-answer="${index}:${ci}" aria-pressed="${correct}" title="${correct ? "정답 해제" : "정답으로 지정"}">${mcChoiceMarks[ci]}</button><input class="mc-choice-input" data-mc-choice="${index}:${ci}" value="${mcEscape(choice)}" placeholder="보기 ${ci + 1}" aria-label="${index + 1}번 문항 보기 ${ci + 1}" /></div>`;
@@ -1037,7 +1174,13 @@ function renderMcSummary() {
   const answerNote = item.answers.length === 0
     ? '<p class="mc-summary-meta warn">정답을 지정해주세요.</p>'
     : item.answers.length > 1 ? `<p class="mc-summary-meta">복수 정답 ${item.answers.length}개 · 고른 답이 정답과 모두 같아야 정답</p>` : "";
-  document.querySelector("#mcSummaryBody").innerHTML = `<p class="mc-summary-q">${mcEscape(item.q) || '<span class="mc-empty">(질문 없음)</span>'}</p><ul class="mc-summary-choices">${item.choices.map((choice,ci) => `<li class="${item.answers.includes(ci) ? "correct" : ""}"><span>${mcChoiceMarks[ci]}</span><span>${mcEscape(choice) || '<span class="mc-empty">(비어 있음)</span>'}</span>${item.answers.includes(ci) ? "<em>정답</em>" : ""}</li>`).join("")}</ul>${answerNote}`;
+  document.querySelector("#mcSummaryBody").innerHTML = `<p class="mc-summary-q">${mcEscape(item.q) || '<span class="mc-empty">(질문 없음)</span>'}</p><ul class="mc-summary-choices">${item.choices.map((choice,ci) => `<li class="${item.answers.includes(ci) ? "correct" : ""}"><span>${mcChoiceMarks[ci]}</span><span>${mcEscape(choice) || '<span class="mc-empty">(비어 있음)</span>'}</span>${item.answers.includes(ci) ? "<em>정답</em>" : ""}</li>`).join("")}</ul>${answerNote}${mcVoidPanel()}`;
+}
+/** @returns {string} 출제한 객관식 시험지면 선택한 문항의 채점 제외 패널 */
+function mcVoidPanel() {
+  const template = mcTemplates.find((item) => item.id === mcSelectedId);
+  if (mcDraft || template?.status !== "published") return "";
+  return voidPanelMarkup(template.voided.includes(mcSelectedQ + 1), `data-mc-void="${mcSelectedQ + 1}"`);
 }
 /**
  * 편집 모드 여부에 맞춰 도구 버튼·문항 추가 줄을 바꾼다.
@@ -1050,7 +1193,15 @@ function syncMcToolbar() {
   document.querySelectorAll("[data-mc-edit-only]").forEach((el) => { el.hidden = !editing; });
   if (editing) document.querySelector("#mcChoiceCount").value = String(mcDraft.template.choiceCount);
   document.querySelector("#mcToolbarTitle").textContent = editing ? (mcDraft.isNew ? "새 객관식 양식 만들기" : "객관식 시험지 편집") : "객관식 시험지 미리보기";
-  document.querySelector("#mcToolbarHint").textContent = editing ? "질문과 보기를 바로 고치고, 보기 번호를 눌러 정답을 지정하세요." : "문항을 선택하면 좌측에 보기·정답이 표시됩니다.";
+  const published = !editing && mcTemplates.find((item) => item.id === mcSelectedId)?.status === "published";
+  document.querySelector("#mcToolbarHint").textContent = editing ? "질문과 보기를 바로 고치고, 보기 번호를 눌러 정답을 지정하세요. (여러 개 가능)" : published
+    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 문항 요약에서 채점 제외하세요."
+    : "작성 중입니다. 편집하기로 고치고, 다 만들면 출제하세요. 출제하면 학생에게 보이고 더 이상 고칠 수 없습니다.";
+  // 작성 중: 삭제 · 복사 · 인쇄 · 편집하기 · 출제 / 출제: 인쇄 · 복사해서 새 양식
+  ["#mcEdit","#mcRemove","#mcPublish"].forEach((selector) => { document.querySelector(selector).hidden = editing || published; });
+  const copy = document.querySelector("#mcCopy");
+  copy.textContent = published ? "복사해서 새 양식" : "복사";
+  copy.style.order = published ? "1" : "";
 }
 /** @returns {void} 목록·미리보기·요약·도구를 모두 다시 그린다. */
 function renderMc() { renderMcList(); renderMcPreview(); renderMcSummary(); syncMcToolbar(); }
@@ -1073,13 +1224,14 @@ function mcBlankQuestion(choiceCount) { return { q:"", choices:Array(choiceCount
 /** @returns {void} 선택된 시험지를 편집 모드로 연다. (사본을 고치고, 저장해야 반영) */
 function startMcEdit() {
   const template = mcTemplates.find((item) => item.id === mcSelectedId);
+  if (template?.status === "published") { sysToast("출제한 시험지는 고칠 수 없습니다. 복사해서 새 양식으로 만들어주세요.", true); return; }
   mcDraft = { isNew:false, template:{ ...template }, questions:structuredClone(mcQuestions[mcSelectedId] || []) };
   renderMc();
 }
 /** @returns {void} 새 객관식 양식을 빈 문항 하나로 시작한다. */
 function startMcNew() {
   if (mcDraft) { sysToast("편집 중입니다. 저장하거나 취소해주세요.", true); return; }
-  mcDraft = { isNew:true, template:{ id:null, name:"", category:mcCategories[0], subject:mcCategories[0].split(" · ")[0], choiceCount:4 }, questions:[mcBlankQuestion(4)] };
+  mcDraft = { isNew:true, template:{ id:null, name:"", category:mcCategories[0], subject:mcCategories[0].split(" · ")[0], choiceCount:4, status:"draft", voided:[] }, questions:[mcBlankQuestion(4)] };
   mcSelectedQ = 0;
   renderMc();
   document.querySelector('#mcPreview [data-mc-field="name"]').focus();
@@ -1093,9 +1245,9 @@ function cancelMcEdit() {
  * 저장 전 검사. 첫 번째 문제를 알려준다.
  * @returns {{message: string, index: number | null} | null} 문제가 없으면 null
  */
-function validateMcDraft() {
-  if (!mcDraft.template.name.trim()) return { message:"시험지 이름을 입력해주세요.", index:null };
-  for (const [index, item] of mcDraft.questions.entries()) {
+function validateMcDraft(data = mcDraft) {
+  if (!data.template.name.trim()) return { message:"시험지 이름을 입력해주세요.", index:null };
+  for (const [index, item] of data.questions.entries()) {
     if (!item.q.trim()) return { message:`${index + 1}번 문항 질문을 입력해주세요.`, index };
     const empty = item.choices.findIndex((choice) => !choice.trim());
     if (empty >= 0) return { message:`${index + 1}번 문항 ${mcChoiceMarks[empty]} 보기를 입력해주세요.`, index };
@@ -1105,7 +1257,8 @@ function validateMcDraft() {
 }
 /** @returns {void} 검사 후 원본에 반영하고 보기 모드로 돌아간다. */
 function saveMcEdit() {
-  const problem = validateMcDraft();
+  // 작성 중에는 이름만 있으면 저장한다. (빈 질문·보기·정답은 출제할 때 검사)
+  const problem = mcDraft.template.name.trim() ? null : { message:"시험지 이름을 입력해주세요.", index:null };
   if (problem) {
     if (problem.index !== null) { mcSelectedQ = problem.index; renderMcPreview(); renderMcSummary(); }
     sysToast(problem.message, true);
@@ -1123,9 +1276,10 @@ function saveMcEdit() {
   }
   mcQuestions[template.id] = questions;
   mcSelectedId = template.id;
+  const isNew = mcDraft.isNew;
   mcDraft = null;
   renderMc();
-  sysToast("객관식 시험지를 저장했습니다.");
+  sysToast(isNew ? "새 객관식 양식을 저장했습니다. 다 만들면 출제해주세요." : "저장했습니다.");
 }
 /**
  * 보기 수(4지/5지)를 바꾼다. 줄이면 모든 문항의 마지막 보기와 그 정답 지정이 빠진다.
@@ -1151,7 +1305,7 @@ function changeMcChoiceCount(count) {
 function printMc() {
   const template = mcTemplates.find((item) => item.id === mcSelectedId);
   const questions = mcQuestions[mcSelectedId] || [];
-  const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`).join("")}</div></div>`).join("");
+  const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`).join("")}</div></div>`).join("");
   document.querySelector("#printArea").innerHTML = `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`;
   document.body.classList.add("print-record");
   window.print();
@@ -1216,6 +1370,54 @@ document.querySelector("#mcAddQuestion").addEventListener("click", () => {
   input?.focus();
 });
 document.querySelector("[data-new-mc]").addEventListener("click", startMcNew);
+document.querySelector("#mcPublish").addEventListener("click", () => {
+  const template = mcTemplates.find((item) => item.id === mcSelectedId);
+  if (!template || mcDraft) return;
+  const problem = validateMcDraft({ template, questions:mcQuestions[mcSelectedId] || [] });
+  if (problem) {
+    if (problem.index !== null) { mcSelectedQ = problem.index; renderMcPreview(); renderMcSummary(); }
+    sysToast(problem.message, true);
+    return;
+  }
+  openSheetConfirm({ title:"출제할까요?", text:`"${template.name}" ${PUBLISH_TEXT}`, ok:"출제", onConfirm:() => {
+    template.status = "published";
+    renderMc();
+    sysToast("출제했습니다. 이제 학생에게 보이고, 더 이상 고칠 수 없습니다.");
+  } });
+});
+document.querySelector("#mcCopy").addEventListener("click", () => {
+  const source = mcTemplates.find((item) => item.id === mcSelectedId);
+  if (!source || mcDraft) return;
+  const copy = { ...source, id:Math.max(0, ...mcTemplates.map((item) => item.id)) + 1, name:`${source.name} (복사본)`, status:"draft", voided:[] };
+  mcTemplates.push(copy);
+  mcQuestions[copy.id] = structuredClone(mcQuestions[source.id] || []);
+  selectMcTemplate(copy.id);
+  sysToast("복사본을 만들었습니다. 작성 중 상태라 고칠 수 있습니다.");
+});
+document.querySelector("#mcRemove").addEventListener("click", () => {
+  const template = mcTemplates.find((item) => item.id === mcSelectedId);
+  if (!template || mcDraft || template.status === "published") return;
+  openSheetConfirm({ title:"시험지를 삭제할까요?", text:`"${template.name}" 양식과 문항을 모두 지웁니다. 되돌릴 수 없습니다.`, ok:"삭제", danger:true, onConfirm:() => {
+    mcTemplates.splice(mcTemplates.indexOf(template), 1);
+    delete mcQuestions[template.id];
+    mcSelectedId = mcTemplates[0].id; mcSelectedQ = 0;
+    renderMc();
+    sysToast("시험지를 삭제했습니다.");
+  } });
+});
+document.querySelector("#mcSummaryBody").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-mc-void]");
+  const template = mcTemplates.find((item) => item.id === mcSelectedId);
+  if (!button || !template) return;
+  const number = Number(button.dataset.mcVoid);
+  openSheetConfirm({ title:`${number}번 문항을 채점 제외할까요?`, text:VOID_TEXT, ok:"채점 제외", danger:true, onConfirm:() => {
+    template.voided.push(number);
+    renderMc();
+    sysToast(`${number}번 문항을 채점 제외했습니다. 모두 정답으로 처리합니다.`);
+  } });
+});
+document.querySelector("#sheetConfirmOk").addEventListener("click", () => { const action = sheetConfirmAction; closeSheetConfirm(); action?.(); });
+document.querySelectorAll("[data-sheet-confirm-close]").forEach((button) => button.addEventListener("click", closeSheetConfirm));
 /* ── 대시보드: 이번 주 현황·검토 대기·최근 기록·클래스별 평균 ── */
 const weeklyGrading = [["월",18,2],["화",22,4],["수",15,1],["목",27,3],["금",21,2],["토",9,1],["일",24,3]];
 const classAverages = [["고2 화학 I",84,46],["중3 화학 심화",79,38],["고1 통합과학 A",88,41],["고1 통합과학 B",72,29]];
@@ -2298,6 +2500,6 @@ renderUsers();
 
 renderRecords(); renderStaticCards(); renderTemplateList(); renderAnswerOverview(); updateHistoryPeriodOptions(); syncOuterTemplatePreview(); setInlineEditMode(false); selectRegion(document.querySelector('#printableTemplate [data-region="1"]'));
 renderMc();
-syncRoleToViewport();
+applyRole(mobileQuery.matches ? "student" : desktopRole);
 // 기획 확인용: 주소 끝에 #login, #signup을 붙이면 해당 화면이 바로 열린다.
 if (["#login","#signup"].includes(location.hash)) openAuth(location.hash.slice(1));
