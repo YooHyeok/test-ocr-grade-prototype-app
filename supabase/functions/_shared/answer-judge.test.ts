@@ -4,7 +4,9 @@ import {
   judgeAnswer,
   normalizeAnswer,
   parseAliases,
+  suggestJudgeRule,
   summarizeJudgements,
+  type JudgeRule,
 } from "./answer-judge.ts";
 
 describe("답안 정규화", () => {
@@ -22,9 +24,25 @@ describe("답안 정규화", () => {
     ["ＮａＣｌ", "NaCl"],
     ["2H2 + O2 -> 2H2O", "2H2+O2→2H2O"],
     ["CH4 + 2O2 => CO2 + 2H2O", "CH4+2O2→CO2+2H2O"],
-  ])("%s → %s", (input, expected) => {
-    expect(normalizeAnswer(input)).toBe(expected);
+  ])("과학: %s → %s", (input, expected) => {
+    expect(normalizeAnswer(input, "science")).toBe(expected);
   });
+
+  it.each([
+    ["general", "  세종 대왕. ", "세종대왕"],
+    ["general", "Seoul", "seoul"],
+    ["english", "  Ice-Cream! ", "ice cream"],
+    ["english", "Don't  give   up.", "dont give up"],
+    ["math", "2 × x", "2x"],
+    ["math", "3 ÷ 4", "3/4"],
+    ["math", "−5", "-5"],
+    ["math", "0.5", "0.5"],
+  ] as [JudgeRule, string, string][])(
+    "%s: %s → %s",
+    (rule, input, expected) => {
+      expect(normalizeAnswer(input, rule)).toBe(expected);
+    },
+  );
 
   it("허용 표기는 쉼표로 나눈다", () => {
     expect(parseAliases(" 산화 반응, 산화반응 ,, ")).toEqual([
@@ -40,15 +58,148 @@ describe("답안 정규화", () => {
   });
 });
 
-describe("답안 판정", () => {
+describe("과목으로 판정 규칙 고르기", () => {
+  it.each([
+    ["중2 수학", "math"],
+    ["영어 회화", "english"],
+    ["화학 I", "science"],
+    ["통합과학", "science"],
+    ["국어", "general"],
+    ["한국사", "general"],
+    ["", "general"],
+  ])("%s → %s", (subject, rule) => {
+    expect(suggestJudgeRule(subject)).toBe(rule);
+  });
+});
+
+describe("답안 판정: 공통 (일반 규칙)", () => {
   const judge = (ocrText: string, answer: string, extra: object = {}) =>
     judgeAnswer({ ocrText, answer, ...extra });
 
-  it("그대로 같으면 정답(exact), 표기만 다르면 정답(normalized)", () => {
-    expect(judge("산화", "산화")).toMatchObject({
+  it("그대로 같으면 정답(exact), 띄어쓰기·문장 부호만 다르면 정답(normalized)", () => {
+    expect(judge("광합성", "광합성")).toMatchObject({
       verdict: "correct",
       reason: "exact",
     });
+    expect(judge("세종 대왕.", "세종대왕")).toMatchObject({
+      verdict: "correct",
+      reason: "normalized",
+    });
+  });
+
+  it("허용 표기와 같으면 정답(alias)", () => {
+    expect(judge("훈민정음", "한글", { aliases: ["훈민 정음"] })).toMatchObject(
+      { verdict: "correct", reason: "alias", matched: "훈민 정음" },
+    );
+  });
+
+  it("한 글자 차이는 OCR 오인식일 수 있어 검토 필요(near_miss), 다르면 오답", () => {
+    expect(judge("광합썽", "광합성")).toMatchObject({
+      verdict: "review",
+      reason: "near_miss",
+      matched: "광합성",
+    });
+    expect(judge("호흡", "광합성")).toMatchObject({
+      verdict: "incorrect",
+      reason: "mismatch",
+    });
+  });
+
+  it("OCR 신뢰도가 낮으면 맞아도 검토 필요", () => {
+    expect(judge("광합성", "광합성", { confidence: 0.6 })).toMatchObject({
+      verdict: "review",
+      reason: "low_confidence",
+      matched: "광합성",
+    });
+    expect(judge("광합성", "광합성", { confidence: 0.95 })).toMatchObject({
+      verdict: "correct",
+    });
+    expect(
+      judge("광합성", "광합성", { confidence: 0.7, minConfidence: 0.6 }),
+    ).toMatchObject({ verdict: "correct" });
+    expect(judge("호흡", "광합성", { confidence: 0.5 })).toMatchObject({
+      verdict: "review",
+    });
+  });
+
+  it("읽은 글자가 없으면 검토 필요(empty)", () => {
+    expect(judge("  . ", "광합성")).toMatchObject({
+      verdict: "review",
+      reason: "empty",
+    });
+  });
+});
+
+describe("답안 판정: 영어", () => {
+  const judge = (ocrText: string, answer: string) =>
+    judgeAnswer({ ocrText, answer, rule: "english" });
+
+  it("대소문자·문장 부호·공백 개수 차이는 정답", () => {
+    expect(judge("APPLE", "apple")).toMatchObject({
+      verdict: "correct",
+      reason: "normalized",
+    });
+    expect(judge("give  up.", "Give up")).toMatchObject({ verdict: "correct" });
+    expect(judge("well known", "well-known")).toMatchObject({
+      verdict: "correct",
+    });
+  });
+
+  it("띄어쓰기만 다르면 검토 필요(spacing)", () => {
+    expect(judge("icecream", "ice cream")).toMatchObject({
+      verdict: "review",
+      reason: "spacing",
+    });
+  });
+
+  it("한 글자 차이는 검토 필요, 다른 단어는 오답", () => {
+    expect(judge("aple", "apple")).toMatchObject({
+      verdict: "review",
+      reason: "near_miss",
+    });
+    expect(judge("banana", "apple")).toMatchObject({ verdict: "incorrect" });
+  });
+});
+
+describe("답안 판정: 수학", () => {
+  const judge = (ocrText: string, answer: string, aliases?: string[]) =>
+    judgeAnswer({ ocrText, answer, aliases, rule: "math" });
+
+  it("공백·곱셈 기호 차이는 정답(normalized)", () => {
+    expect(judge("2 × x", "2x")).toMatchObject({
+      verdict: "correct",
+      reason: "normalized",
+    });
+    expect(judge("3*(x+1)", "3(x+1)")).toMatchObject({ verdict: "correct" });
+  });
+
+  it("같은 값이면 정답(equivalent): 분수·소수, x=3 → 3", () => {
+    expect(judge("0.5", "1/2")).toMatchObject({
+      verdict: "correct",
+      reason: "equivalent",
+    });
+    expect(judge("2/4", "1/2")).toMatchObject({ reason: "equivalent" });
+    expect(judge("x=3", "3")).toMatchObject({
+      verdict: "correct",
+      reason: "equivalent",
+    });
+    expect(judge("3", "x = 3")).toMatchObject({ verdict: "correct" });
+  });
+
+  it("값이 다르면 오답, 숫자 한 자리 차이는 오인식일 수 있어 검토 필요", () => {
+    expect(judge("7", "12")).toMatchObject({ verdict: "incorrect" });
+    expect(judge("13", "12")).toMatchObject({
+      verdict: "review",
+      reason: "near_miss",
+    });
+  });
+});
+
+describe("답안 판정: 과학 (화학식·반응식)", () => {
+  const judge = (ocrText: string, answer: string, extra: object = {}) =>
+    judgeAnswer({ ocrText, answer, rule: "science", ...extra });
+
+  it("아래첨자·전하 표기만 다르면 정답(normalized)", () => {
     expect(judge("H₂O", "H2O")).toMatchObject({
       verdict: "correct",
       reason: "normalized",
@@ -103,44 +254,24 @@ describe("답안 판정", () => {
     });
   });
 
-  it("한 글자 차이는 OCR 오인식일 수 있어 검토 필요(near_miss)", () => {
+  it("한 글자 차이는 검토 필요(near_miss), 다르면 오답", () => {
     expect(judge("산회", "산화")).toMatchObject({
       verdict: "review",
       reason: "near_miss",
       matched: "산화",
     });
-  });
-
-  it("다르면 오답(mismatch)", () => {
     expect(judge("환원", "산화")).toMatchObject({
       verdict: "incorrect",
       reason: "mismatch",
     });
   });
 
-  it("OCR 신뢰도가 낮으면 맞아도 검토 필요", () => {
-    expect(judge("산화", "산화", { confidence: 0.6 })).toMatchObject({
-      verdict: "review",
-      reason: "low_confidence",
-      matched: "산화",
-    });
-    expect(judge("산화", "산화", { confidence: 0.95 })).toMatchObject({
-      verdict: "correct",
-    });
+  it("다른 규칙에서는 반응식 순서·원소 대소문자를 따로 보지 않는다", () => {
     expect(
-      judge("산화", "산화", { confidence: 0.7, minConfidence: 0.6 }),
-    ).toMatchObject({
+      judgeAnswer({ ocrText: "O2 + 2H2 → 2H2O", answer: "2H2 + O2 → 2H2O" }),
+    ).toMatchObject({ verdict: "incorrect" });
+    expect(judgeAnswer({ ocrText: "nacl", answer: "NaCl" })).toMatchObject({
       verdict: "correct",
-    });
-    expect(judge("환원", "산화", { confidence: 0.5 })).toMatchObject({
-      verdict: "review",
-    });
-  });
-
-  it("읽은 글자가 없으면 검토 필요(empty)", () => {
-    expect(judge("  . ", "산화")).toMatchObject({
-      verdict: "review",
-      reason: "empty",
     });
   });
 });
