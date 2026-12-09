@@ -11,7 +11,11 @@ import {
   type AuthSession,
   type Backend,
   type BackendErrorCode,
+  type ExamSheetItem,
+  type ExamSheetSummary,
+  type JudgeRule,
   type NotifyMethod,
+  type SheetRegion,
   type NotifyPrefs,
   type Profile,
   type StudentSummary,
@@ -33,8 +37,8 @@ const DB_ERROR_CODE_MAP: Record<string, BackendErrorCode> = {
   "22P02": "invalid_value", // 형식이 맞지 않는 값
   "23505": "conflict", // 중복 키
   "23503": "in_use", // 참조 중 (속성이 남은 그룹 삭제 등)
-  P0002: "not_found", // 가입 신청 없음 (approve_signup 등)
-  "55000": "conflict", // 이미 처리된 가입 신청
+  P0002: "not_found", // 가입 신청·시험지 없음 (approve_signup, save_answer_sheet 등)
+  "55000": "conflict", // 이미 처리된 가입 신청, 출제한 시험지 수정·출제 조건 미충족
 };
 
 type ProfileRow = Database["public"]["Tables"]["profiles"]["Row"];
@@ -154,6 +158,79 @@ function toEditableColumns(
     prop_spr_type: choice ? OPTION_SEPARATOR : null,
     prop_spr_val: choice ? (input.options ?? []).join(OPTION_SEPARATOR) : null,
     prop_usr_rgh: input.access,
+  };
+}
+
+type SheetRow = Database["public"]["Tables"]["answer_sheets"]["Row"];
+type SheetItemRow = Database["public"]["Tables"]["answer_items"]["Row"];
+
+/** 시험지 목록 조회 컬럼 */
+const SHEET_COLUMNS =
+  "id, type, title, category, subject, status, question_count, choice_count, judge_rule, updated_at, published_at";
+
+/**
+ * 시험지 행을 목록 항목으로 바꾼다.
+ * @param {Pick<SheetRow, "id" | "type" | "title" | "category" | "subject" | "status" | "question_count" | "choice_count" | "judge_rule" | "updated_at" | "published_at">} row - 시험지 행
+ * @returns {ExamSheetSummary}
+ */
+function toSheetSummary(
+  row: Pick<
+    SheetRow,
+    | "id"
+    | "type"
+    | "title"
+    | "category"
+    | "subject"
+    | "status"
+    | "question_count"
+    | "choice_count"
+    | "judge_rule"
+    | "updated_at"
+    | "published_at"
+  >,
+): ExamSheetSummary {
+  return {
+    id: row.id,
+    type: row.type,
+    title: row.title,
+    category: row.category,
+    subject: row.subject,
+    status: row.status,
+    questionCount: row.question_count,
+    choiceCount: row.choice_count,
+    judgeRule: row.judge_rule as JudgeRule,
+    updatedAt: row.updated_at,
+    publishedAt: row.published_at,
+  };
+}
+
+/**
+ * 문항 행을 도메인 문항으로 바꾼다.
+ * @param {Pick<SheetItemRow, "question_no" | "question" | "points" | "accepted_answers" | "choices" | "correct_choices" | "region" | "voided">} row - 문항 행
+ * @returns {ExamSheetItem}
+ */
+function toSheetItem(
+  row: Pick<
+    SheetItemRow,
+    | "question_no"
+    | "question"
+    | "points"
+    | "accepted_answers"
+    | "choices"
+    | "correct_choices"
+    | "region"
+    | "voided"
+  >,
+): ExamSheetItem {
+  return {
+    questionNo: row.question_no,
+    question: row.question,
+    points: row.points,
+    acceptedAnswers: row.accepted_answers,
+    choices: row.choices,
+    correctChoices: row.correct_choices,
+    region: (row.region as SheetRegion | null) ?? null,
+    voided: row.voided,
   };
 }
 
@@ -735,6 +812,86 @@ export function createSupabaseBackend(
           changedBy: row.reg_name,
         }));
         return { items, total: count ?? items.length };
+      },
+    },
+
+    // 저장·출제·채점 제외·복사는 DB 함수가 권한·잠금을 검사한다. 조회는 RLS(학생은 출제한 것만), 삭제는 잠금 트리거.
+    examSheets: {
+      async list(type) {
+        const { data, error } = await client
+          .from("answer_sheets")
+          .select(SHEET_COLUMNS)
+          .eq("type", type)
+          .order("updated_at", { ascending: false });
+        if (error) throw toBackendError(error);
+        return data.map(toSheetSummary);
+      },
+
+      async get(id) {
+        const { data, error } = await client
+          .from("answer_sheets")
+          .select(
+            `${SHEET_COLUMNS}, items:answer_items(question_no, question, points, accepted_answers, choices, correct_choices, region, voided)`,
+          )
+          .eq("id", id)
+          .single();
+        if (error) throw toBackendError(error);
+        return {
+          ...toSheetSummary(data),
+          items: data.items
+            .map(toSheetItem)
+            .sort((a, b) => a.questionNo - b.questionNo),
+        };
+      },
+
+      async save(input) {
+        const { data, error } = await client.rpc("save_answer_sheet", {
+          p_id: input.id,
+          p_sheet: {
+            type: input.type,
+            title: input.title,
+            category: input.category,
+            subject: input.subject,
+            choiceCount: input.choiceCount,
+            judgeRule: input.judgeRule,
+          },
+          p_items: input.items,
+        });
+        if (error) throw toBackendError(error);
+        return data;
+      },
+
+      async publish(id) {
+        const { error } = await client.rpc("publish_answer_sheet", {
+          p_id: id,
+        });
+        if (error) throw toBackendError(error);
+      },
+
+      async voidItem(id, questionNo) {
+        const { error } = await client.rpc("void_answer_item", {
+          p_sheet_id: id,
+          p_question_no: questionNo,
+        });
+        if (error) throw toBackendError(error);
+      },
+
+      async copy(id) {
+        const { data, error } = await client.rpc("copy_answer_sheet", {
+          p_id: id,
+        });
+        if (error) throw toBackendError(error);
+        return data;
+      },
+
+      async remove(id) {
+        const { data, error } = await client
+          .from("answer_sheets")
+          .delete()
+          .eq("id", id)
+          .select("id");
+        if (error) throw toBackendError(error);
+        assertAffected(data, "시험지");
       },
     },
   };

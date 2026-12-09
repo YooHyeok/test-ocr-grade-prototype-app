@@ -4,6 +4,8 @@ import {
   type AuthSession,
   type Backend,
   type ClassInfo,
+  type ExamSheetDetail,
+  type ExamSheetSummary,
   type NotifyPrefs,
   type Profile,
   type SignupRequest,
@@ -490,6 +492,49 @@ export function createSpringBackend(settings: AppConfig["spring"]): Backend {
           `/api/system-settings/histories?${params}`,
         );
       },
+    },
+
+    // 403(본문 code 없음)은 권한 부족으로 안내한다.
+    examSheets: {
+      list: (type) =>
+        authorized<ExamSheetSummary[]>(
+          `/api/answer-sheets?type=${encodeURIComponent(type)}`,
+        ),
+      get: (id) =>
+        settingsRequest<ExamSheetDetail>(
+          `/api/answer-sheets/${encodeURIComponent(id)}`,
+        ),
+      async save(input) {
+        const { id, ...body } = input;
+        const result = await settingsRequest<{ id: string }>(
+          id
+            ? `/api/answer-sheets/${encodeURIComponent(id)}`
+            : "/api/answer-sheets",
+          { method: id ? "PUT" : "POST", body },
+        );
+        return result.id;
+      },
+      publish: (id) =>
+        settingsRequest<void>(
+          `/api/answer-sheets/${encodeURIComponent(id)}/publish`,
+          { method: "POST" },
+        ),
+      voidItem: (id, questionNo) =>
+        settingsRequest<void>(
+          `/api/answer-sheets/${encodeURIComponent(id)}/items/${questionNo}/void`,
+          { method: "POST" },
+        ),
+      async copy(id) {
+        const result = await settingsRequest<{ id: string }>(
+          `/api/answer-sheets/${encodeURIComponent(id)}/copy`,
+          { method: "POST" },
+        );
+        return result.id;
+      },
+      remove: (id) =>
+        settingsRequest<void>(`/api/answer-sheets/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        }),
     },
   };
 }

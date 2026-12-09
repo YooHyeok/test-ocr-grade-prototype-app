@@ -1,5 +1,6 @@
 import { BackendError, type AuthSession, type Backend } from "../types";
 import { createMockAccounts } from "./accounts";
+import { createMockExamSheets } from "./exam-sheets";
 import { createMockSystemSettings } from "./system-settings";
 
 /** 개발·시연용 데모 계정 안내 (로그인 화면) */
@@ -149,5 +150,7 @@ export function createMockBackend(): Backend {
     },
 
     systemSettings: createMockSystemSettings(currentProfile),
+
+    examSheets: createMockExamSheets(currentProfile),
   };
 }

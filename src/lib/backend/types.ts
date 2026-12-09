@@ -8,7 +8,11 @@
  * 화면·훅·스토어는 이 파일의 타입만 사용하고, 특정 백엔드(Supabase 등)의 타입을 직접 쓰지 않는다.
  * 새 백엔드는 Backend 인터페이스를 구현해 lib/backend/index.ts에 등록한다.
  */
+import type { JudgeRule } from "@shared/answer-judge.ts";
 import type { BackendName } from "@/lib/app-config";
+
+/** 주관식 판정 규칙 (일반·영어·수학·과학). 규칙 코드: supabase/functions/_shared/answer-judge.ts */
+export type { JudgeRule };
 
 /** 계정 권한 */
 export type AppRole = "teacher" | "student";
@@ -241,6 +245,67 @@ export type SystemSettingHistoryPage = {
   total: number;
 };
 
+/** 시험지 유형 */
+export type SheetType = "subjective" | "objective";
+
+/** 시험지 상태. 출제하면 학생에게 보이고 더 이상 고칠 수 없다. */
+export type SheetStatus = "draft" | "published";
+
+/** OCR 인식 영역 좌표 (시험지 원본 이미지 기준, px) */
+export type SheetRegion = { x: number; y: number; w: number; h: number };
+
+/** 시험지 양식 목록 항목 */
+export type ExamSheetSummary = {
+  id: string;
+  type: SheetType;
+  title: string;
+  /** 시험 카테고리 (예: 중2 수학 · 일차방정식) */
+  category: string;
+  subject: string;
+  status: SheetStatus;
+  questionCount: number;
+  /** 객관식 보기 수 (4 또는 5), 주관식은 null */
+  choiceCount: number | null;
+  /** 주관식 판정 규칙 (객관식은 general) */
+  judgeRule: JudgeRule;
+  /** ISO */
+  updatedAt: string;
+  /** 출제 시각 ISO, 작성 중이면 null */
+  publishedAt: string | null;
+};
+
+/** 시험지 문항 */
+export type ExamSheetItem = {
+  /** 1부터 */
+  questionNo: number;
+  question: string;
+  points: number;
+  /** 주관식 기준 정답(첫 번째)과 허용 표기 */
+  acceptedAnswers: string[];
+  /** 객관식 보기 */
+  choices: string[];
+  /** 객관식 정답 보기 index (0부터, 여러 개 가능) */
+  correctChoices: number[];
+  region: SheetRegion | null;
+  /** 채점 제외 (출제 후 잘못 낸 문항, 모두 정답 처리) */
+  voided: boolean;
+};
+
+/** 시험지 양식 + 문항 (선생님만 조회) */
+export type ExamSheetDetail = ExamSheetSummary & { items: ExamSheetItem[] };
+
+/** 시험지 저장 입력. id가 null이면 새로 만든다. (작성 중에만, 문항 번호는 순서대로) */
+export type ExamSheetInput = {
+  id: string | null;
+  type: SheetType;
+  title: string;
+  category: string;
+  subject: string;
+  choiceCount: number | null;
+  judgeRule: JudgeRule;
+  items: Omit<ExamSheetItem, "questionNo" | "voided">[];
+};
+
 /** 백엔드 공통 오류 코드. 각 구현체는 자기 오류를 이 코드로 바꿔서 던진다. */
 export type BackendErrorCode =
   | "invalid_credentials"
@@ -408,6 +473,29 @@ export interface SystemSettingsApi {
   ): Promise<SystemSettingHistoryPage>;
 }
 
+/**
+ * 시험지 양식 기능. 소속 학원 양식만 다룬다. 관리(저장·출제·채점 제외·복사·삭제)는 선생님만.
+ * 작성 중 양식은 언제든 저장하고, 출제하면 학생에게 보이며 고칠 수 없다. (되돌릴 수 없음)
+ * 선생님이 아니면 forbidden, 없는 양식은 not_found, 출제 조건 미충족·출제 후 수정은 conflict,
+ * 입력 오류는 invalid_value, 채점 이력이 있는 양식 삭제는 in_use 오류.
+ */
+export interface ExamSheetsApi {
+  /** 양식 목록 (최근 수정 순). 학생은 출제한 양식만 받는다. */
+  list(type: SheetType): Promise<ExamSheetSummary[]>;
+  /** 양식과 문항 (선생님) */
+  get(id: string): Promise<ExamSheetDetail>;
+  /** 작성 중 양식을 저장하고 id를 돌려준다. (빈 질문·정답도 저장 가능) */
+  save(input: ExamSheetInput): Promise<string>;
+  /** 출제한다. 모든 문항의 질문·정답이 있어야 한다. */
+  publish(id: string): Promise<void>;
+  /** 출제한 양식의 문항을 채점 제외한다. (모두 정답 처리, 이미 채점한 점수 재계산, 되돌릴 수 없음) */
+  voidItem(id: string, questionNo: number): Promise<void>;
+  /** 양식을 복사해 새 양식(작성 중)을 만들고 id를 돌려준다. */
+  copy(id: string): Promise<string>;
+  /** 작성 중 양식을 삭제한다. */
+  remove(id: string): Promise<void>;
+}
+
 /** 백엔드 구현체가 지켜야 하는 계약 */
 export interface Backend {
   readonly name: BackendName;
@@ -418,4 +506,5 @@ export interface Backend {
   readonly users: UsersApi;
   readonly notifications: NotificationApi;
   readonly systemSettings: SystemSettingsApi;
+  readonly examSheets: ExamSheetsApi;
 }

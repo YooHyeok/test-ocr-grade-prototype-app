@@ -271,3 +271,35 @@ describe("Spring 백엔드 JWT 토큰", () => {
     expect(readTokenClaims("not-a-jwt")).toBeNull();
   });
 });
+
+describe("Spring 백엔드 시험지 양식", () => {
+  it("새 양식은 POST, 저장한 양식은 PUT으로 보내고 id를 돌려준다. 채점 제외는 문항 경로", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(json(200, { id: "s-1" })));
+    vi.stubGlobal("fetch", fetchMock);
+    const backend = createSpringBackend({ baseUrl: BASE });
+    const input = {
+      id: null,
+      type: "objective" as const,
+      title: "객관식",
+      category: "",
+      subject: "",
+      choiceCount: 4,
+      judgeRule: "general" as const,
+      items: [],
+    };
+
+    await expect(backend.examSheets.save(input)).resolves.toBe("s-1");
+    await backend.examSheets.save({ ...input, id: "s-1" });
+    await backend.examSheets.voidItem("s-1", 3);
+
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(
+      calls.map(([url, init]) => `${init.method} ${url.replace(BASE, "")}`),
+    ).toEqual([
+      "POST /api/answer-sheets",
+      "PUT /api/answer-sheets/s-1",
+      "POST /api/answer-sheets/s-1/items/3/void",
+    ]);
+    expect(JSON.parse(calls[1][1].body as string)).not.toHaveProperty("id");
+  });
+});

@@ -18,6 +18,11 @@ export const QUERY_KEYS = {
   users: {
     teachers: ["users", "teachers"],
   },
+  examSheets: {
+    all: ["examSheets"],
+    list: (type: string) => ["examSheets", "list", type],
+    detail: (id: string) => ["examSheets", "detail", id],
+  },
   systemSettings: {
     all: ["systemSettings"],
     list: ["systemSettings", "list"],

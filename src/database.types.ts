@@ -271,6 +271,12 @@ export type Database = {
           subject: string;
           unit: string;
           name_region: Json | null;
+          status: Database["public"]["Enums"]["sheet_status"];
+          published_at: string | null;
+          published_by: string | null;
+          choice_count: number | null;
+          question_count: number;
+          judge_rule: string;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -284,6 +290,12 @@ export type Database = {
           subject?: string;
           unit?: string;
           name_region?: Json | null;
+          status?: Database["public"]["Enums"]["sheet_status"];
+          published_at?: string | null;
+          published_by?: string | null;
+          choice_count?: number | null;
+          question_count?: number;
+          judge_rule?: string;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -297,6 +309,12 @@ export type Database = {
           subject?: string;
           unit?: string;
           name_region?: Json | null;
+          status?: Database["public"]["Enums"]["sheet_status"];
+          published_at?: string | null;
+          published_by?: string | null;
+          choice_count?: number | null;
+          question_count?: number;
+          judge_rule?: string;
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -312,8 +330,11 @@ export type Database = {
           points: number;
           accepted_answers: string[];
           choices: string[];
-          correct_choice: number | null;
+          correct_choices: number[];
           region: Json | null;
+          voided: boolean;
+          voided_at: string | null;
+          voided_by: string | null;
         };
         Insert: {
           id?: string;
@@ -323,8 +344,11 @@ export type Database = {
           points?: number;
           accepted_answers?: string[];
           choices?: string[];
-          correct_choice?: number | null;
+          correct_choices?: number[];
           region?: Json | null;
+          voided?: boolean;
+          voided_at?: string | null;
+          voided_by?: string | null;
         };
         Update: {
           id?: string;
@@ -334,8 +358,11 @@ export type Database = {
           points?: number;
           accepted_answers?: string[];
           choices?: string[];
-          correct_choice?: number | null;
+          correct_choices?: number[];
           region?: Json | null;
+          voided?: boolean;
+          voided_at?: string | null;
+          voided_by?: string | null;
         };
         Relationships: [
           {
@@ -652,10 +679,21 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: undefined;
       };
+      save_answer_sheet: {
+        Args: { p_id: string | null; p_sheet: Json; p_items: Json };
+        Returns: string;
+      };
+      publish_answer_sheet: { Args: { p_id: string }; Returns: undefined };
+      void_answer_item: {
+        Args: { p_sheet_id: string; p_question_no: number };
+        Returns: undefined;
+      };
+      copy_answer_sheet: { Args: { p_id: string }; Returns: string };
     };
     Enums: {
       app_role: "teacher" | "student";
       sheet_type: "subjective" | "objective";
+      sheet_status: "draft" | "published";
       grading_status:
         "uploaded" | "processing" | "needs_review" | "completed" | "failed";
       report_status: "sent" | "skipped" | "failed";
