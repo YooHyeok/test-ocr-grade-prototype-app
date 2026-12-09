@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   CODE_SEGMENT_PATTERN,
+  joinChips,
   joinMultiValue,
+  splitChips,
+  validateNewChip,
   splitMultiValue,
   validateNewOption,
   GROUP_CODE_PATTERN,
@@ -160,5 +163,36 @@ describe("선택지·체크박스 값", () => {
     expect(validateNewOption(["A"], " ")).not.toBeNull();
     expect(validateNewOption(["A"], "B,C")).toContain("쉼표");
     expect(validateNewOption(["A"], "A")).toContain("이미");
+  });
+});
+
+describe("칩·여러 줄 글 값", () => {
+  it("칩은 줄바꿈으로 이어 저장하고, 칩 안의 쉼표는 그대로 둔다", () => {
+    expect(joinChips(["산화", "환원, 반응"])).toBe("산화\n환원, 반응");
+    expect(splitChips("산화\n환원, 반응")).toEqual(["산화", "환원, 반응"]);
+    expect(splitChips("")).toEqual([]);
+  });
+
+  it("칩은 비거나 이미 있으면 추가할 수 없다", () => {
+    expect(validateNewChip(["A"], "")).toContain("엔터");
+    expect(validateNewChip(["A"], "A")).toContain("이미");
+    expect(validateNewChip(["A"], "B")).toBeNull();
+  });
+
+  it("칩 값 검사: 빈 칩·같은 칩은 안 되고, 칩 없음은 허용", () => {
+    const chips = { type: "CHIPS" as const, options: null };
+    expect(validateSettingValue(chips, "a\nb")).toBeNull();
+    expect(validateSettingValue(chips, "")).toBeNull();
+    expect(validateSettingValue(chips, "a\n\nb")).toContain("빈 값");
+    expect(validateSettingValue(chips, "a\nb\na")).toContain("두 번");
+  });
+
+  it("여러 줄 글은 어떤 값이든 허용", () => {
+    expect(
+      validateSettingValue(
+        { type: "TEXT", options: null },
+        "첫 줄\n둘째 줄, 쉼표",
+      ),
+    ).toBeNull();
   });
 });

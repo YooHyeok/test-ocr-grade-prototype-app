@@ -204,7 +204,9 @@ export default function SettingHistoryPanel({ rootGroups }: Readonly<Props>) {
                 </td>
                 <td className="px-3 py-3">{history.name ?? "-"}</td>
                 <td className="max-w-56 px-3 py-3 break-all">
-                  {history.nowValue ?? ""}
+                  <span className="whitespace-pre-line">
+                    {history.nowValue ?? ""}
+                  </span>
                 </td>
                 <td className="px-3 py-3">
                   <span
@@ -217,7 +219,9 @@ export default function SettingHistoryPanel({ rootGroups }: Readonly<Props>) {
                   </span>
                 </td>
                 <td className="max-w-56 px-3 py-3 break-all">
-                  {history.prevValue ?? ""}
+                  <span className="whitespace-pre-line">
+                    {history.prevValue ?? ""}
+                  </span>
                 </td>
                 <td className="px-3 py-3 whitespace-nowrap tabular-nums">
                   {formatDateTime(history.changedAt)}

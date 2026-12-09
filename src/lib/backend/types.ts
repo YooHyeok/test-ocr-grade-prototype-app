@@ -164,7 +164,7 @@ export type NotifyPrefs = {
  * STR 텍스트 / NUM 숫자 / BOOL 토글(true·false) / RADIO·SEL 선택지 중 하나 / CHECK 선택지 중 여러 개(쉼표로 이음)
  */
 export type SystemSettingType =
-  "STR" | "NUM" | "BOOL" | "RADIO" | "SEL" | "CHECK";
+  "STR" | "TEXT" | "NUM" | "BOOL" | "RADIO" | "SEL" | "CHECK" | "CHIPS";
 
 /** 열람 권한 (R: 열람만 가능, W: 수정 가능, H: 항목 숨김) */
 export type SystemSettingAccess = "R" | "W" | "H";

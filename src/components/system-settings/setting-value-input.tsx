@@ -1,5 +1,6 @@
 import { useCallback, useId, useMemo, type ChangeEvent } from "react";
 import ToggleSwitch from "@/components/toggle-switch";
+import ChipsInput from "./chips-input";
 import type { SystemSetting } from "@/lib/backend/types";
 import {
   joinMultiValue,
@@ -26,8 +27,9 @@ const CHOICE_LABEL_CLASS =
 
 /**
  * 유형에 맞는 설정 값 입력. 목록과 추가·수정 창이 같은 모양으로 쓴다.
- * - String: 텍스트 입력 / Number: 숫자 입력 / Boolean: 토글 스위치(true·false)
+ * - String: 텍스트 입력 / Textarea: 여러 줄 글 / Number: 숫자 입력 / Boolean: 토글 스위치(true·false)
  * - Radio: 라디오 묶음 / Select: 선택 상자 / Checkbox: 체크박스 묶음(여러 개, 쉼표로 이어 저장)
+ * - Chips: 엔터로 칩 추가, ×로 삭제 (값 목록, 줄바꿈으로 이어 저장)
  * 규칙에 맞지 않는 값은 안내 문구를 보여준다.
  * @param {Props} props
  * @returns {JSX.Element}
@@ -52,8 +54,11 @@ export default function SettingValueInput({
   const choices = useMemo(() => options ?? [], [options]);
 
   const handleChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      onChange(event.target.value),
+    (
+      event: ChangeEvent<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >,
+    ) => onChange(event.target.value),
     [onChange],
   );
   const handleToggle = useCallback(
@@ -122,6 +127,31 @@ export default function SettingValueInput({
             </span>
           )}
         </div>
+      );
+      break;
+    case "TEXT":
+      field = (
+        <textarea
+          id={id}
+          rows={3}
+          aria-label={label}
+          value={value}
+          onChange={handleChange}
+          disabled={disabled}
+          placeholder={placeholder}
+          className={cn(FIELD_CLASS, "h-auto min-h-[72px] resize-y py-2")}
+        />
+      );
+      break;
+    case "CHIPS":
+      field = (
+        <ChipsInput
+          id={id}
+          value={value}
+          onChange={onChange}
+          label={label}
+          disabled={disabled}
+        />
       );
       break;
     case "SEL":

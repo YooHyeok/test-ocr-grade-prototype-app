@@ -18,12 +18,50 @@ const NUMBER_PATTERN = /^-?\d+(\.\d+)?$/;
 /** 값 유형 표시명 (유형 선택 상자 순서) */
 export const SETTING_TYPE_LABEL: Record<SystemSettingType, string> = {
   STR: "String",
+  TEXT: "Textarea",
   NUM: "Number",
   BOOL: "Boolean",
   RADIO: "Radio",
   SEL: "Select",
   CHECK: "Checkbox",
+  CHIPS: "Chips",
 };
+
+/**
+ * 칩 값 구분자 (Chips 유형). 칩마다 한 줄이라 칩 안에 쉼표를 써도 된다.
+ * Textarea는 여러 줄 글 하나, Chips는 값 목록(필터링 등 다른 기능의 설정값)이라 서로 다른 유형이다.
+ */
+export const CHIP_SEPARATOR = "\n";
+
+/**
+ * 칩 값("A\nB")을 칩 목록으로 나눈다.
+ * @param {string} value - 저장 값
+ * @returns {string[]}
+ */
+export function splitChips(value: string) {
+  return value ? value.split(CHIP_SEPARATOR) : [];
+}
+
+/**
+ * 칩 목록을 저장 값으로 잇는다.
+ * @param {string[]} chips - 칩 목록
+ * @returns {string}
+ */
+export function joinChips(chips: string[]) {
+  return chips.join(CHIP_SEPARATOR);
+}
+
+/**
+ * 칩 하나를 추가할 수 있는지 검사한다.
+ * @param {string[]} chips - 지금 칩
+ * @param {string} chip - 추가할 칩 (앞뒤 공백을 뺀 값)
+ * @returns {string | null} 오류 문구 (문제없으면 null)
+ */
+export function validateNewChip(chips: string[], chip: string) {
+  if (!chip) return "값을 입력하고 엔터를 누르세요.";
+  if (chips.includes(chip)) return "이미 있는 값입니다.";
+  return null;
+}
 
 /** 선택지를 갖는 유형 (RADIO·SEL은 하나, CHECK는 여러 개 선택) */
 export const CHOICE_TYPES: ReadonlySet<SystemSettingType> = new Set([
@@ -116,6 +154,13 @@ export function validateSettingValue(
       return splitMultiValue(value).every((item) => options.includes(item))
         ? null
         : `${options.join(", ")} 안에서만 고를 수 있습니다.`;
+    case "CHIPS": {
+      const chips = splitChips(value);
+      if (chips.some((chip) => !chip.trim())) return "빈 값은 쓸 수 없습니다.";
+      return new Set(chips).size === chips.length
+        ? null
+        : "같은 값이 두 번 있습니다.";
+    }
     default:
       return null;
   }
