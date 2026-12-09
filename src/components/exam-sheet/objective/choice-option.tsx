@@ -21,19 +21,24 @@ export default function ChoiceOption({
   correct,
   showBadge = false,
 }: Readonly<Props>) {
+  // 정답 보기는 주관식 답 영역과 같은 연한 민트 (점선 테두리)
   return (
     <div
+      data-correct={correct || undefined}
       className={cn(
         "flex items-center gap-2 rounded-[7px] border border-[#e9ece8] px-2.5 py-1.5 text-[13px] text-[#56635e]",
-        correct && "border-primary bg-mint-soft text-primary font-bold",
+        correct &&
+          "bg-mint/35 border-dashed border-[#85b9a5] font-semibold text-[#426c5d]",
       )}
     >
-      <span className={cn("text-sm text-[#97a09b]", correct && "text-primary")}>
+      <span
+        className={cn("text-sm text-[#97a09b]", correct && "text-[#47836d]")}
+      >
         {CHOICE_MARKS[index]}
       </span>
-      <span>{label}</span>
+      <span>{label || "(빈 보기)"}</span>
       {showBadge && correct && (
-        <em className="bg-primary ml-auto rounded-full px-2 py-px text-[10px] text-white not-italic">
+        <em className="bg-mint ml-auto rounded-full px-2 py-px text-[10px] font-bold text-[#47836d] not-italic">
           정답
         </em>
       )}

@@ -119,7 +119,9 @@
   /* 프로토타입 반응형 기준: 600px 미만 모바일, 820px 미만 태블릿 */
   --breakpoint-sm: 37.5rem;
   --breakpoint-md: 51.25rem;
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, sans-serif;
 
   /* 프로토타입 보조 색상 */
   --color-mint: #d8efe4;
@@ -168,5 +170,24 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* 시험지 인쇄 (프로토타입 #printArea): 화면에서는 숨기고, 인쇄할 때는 인쇄용 시험지만 보인다. */
+.sheet-print-area {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body.printing-sheet {
+    background: #fff;
+  }
+  body.printing-sheet > *:not(.sheet-print-area) {
+    display: none !important;
+  }
+  body.printing-sheet .sheet-print-area {
+    display: block;
   }
 }

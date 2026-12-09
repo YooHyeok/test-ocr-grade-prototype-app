@@ -36,7 +36,10 @@ export default function PreviewCard({
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-4 max-sm:p-2.5">
-        <div className="border-paper-border relative min-h-[630px] w-full min-w-[520px] border bg-white px-8.5 py-7 text-[13px] text-[#57534b] shadow-[0_4px_12px_rgba(58,70,64,.05)] max-sm:min-h-[560px] max-sm:min-w-[470px] max-sm:px-4 max-sm:py-5">
+        <div
+          data-paper
+          className="border-paper-border relative min-h-[630px] w-full min-w-[520px] border bg-white px-8.5 py-7 text-[13px] text-[#57534b] shadow-[0_4px_12px_rgba(58,70,64,.05)] max-sm:min-h-[560px] max-sm:min-w-[470px] max-sm:px-4 max-sm:py-5"
+        >
           {/* 정렬 마커 (fiducial marker): 업로드 사진 원근 보정 기준점 */}
           <div aria-hidden className="pointer-events-none absolute inset-0">
             {[

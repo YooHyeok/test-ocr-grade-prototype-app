@@ -1,9 +1,11 @@
 import { useCallback, useMemo, useState, type ChangeEvent } from "react";
 import {
   JUDGE_REASON_LABEL,
+  JUDGE_RULE_LABEL,
   JUDGE_VERDICT_LABEL,
   judgeAnswer,
   parseAliases,
+  type JudgeRule,
 } from "@shared/answer-judge.ts";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +14,8 @@ type Props = {
   answer: string;
   /** 허용 표기 (쉼표로 구분) */
   aliases: string;
+  /** 시험지 판정 규칙 */
+  rule: JudgeRule;
 };
 
 const VERDICT_TONE = {
@@ -26,7 +30,11 @@ const VERDICT_TONE = {
  * @param {Props} props
  * @returns {JSX.Element}
  */
-export default function AnswerTester({ answer, aliases }: Readonly<Props>) {
+export default function AnswerTester({
+  answer,
+  aliases,
+  rule,
+}: Readonly<Props>) {
   const [sample, setSample] = useState("");
   const result = useMemo(
     () =>
@@ -35,9 +43,10 @@ export default function AnswerTester({ answer, aliases }: Readonly<Props>) {
             ocrText: sample,
             answer,
             aliases: parseAliases(aliases),
+            rule,
           })
         : null,
-    [aliases, answer, sample],
+    [aliases, answer, rule, sample],
   );
 
   const handleChange = useCallback(
@@ -53,7 +62,7 @@ export default function AnswerTester({ answer, aliases }: Readonly<Props>) {
           id="answer-tester-sample"
           value={sample}
           onChange={handleChange}
-          placeholder="학생 답 예시 입력 (예: H₂O, 산화 반응)"
+          placeholder="학생 답 예시 입력 (예: 광합성, 1/2, apple)"
           className="field h-9 w-full min-w-0 rounded-md"
         />
       </label>
@@ -87,8 +96,8 @@ export default function AnswerTester({ answer, aliases }: Readonly<Props>) {
         </div>
       ) : (
         <p className="text-[11px] text-[#9aa5a0]">
-          정답 {answer ? `"${answer}"` : "(미입력)"}과 허용 표기 기준으로
-          판정합니다.
+          정답 {answer ? `"${answer}"` : "(미입력)"}과 허용 표기를{" "}
+          {JUDGE_RULE_LABEL[rule]} 규칙으로 판정합니다.
         </p>
       )}
     </div>

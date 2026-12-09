@@ -41,39 +41,40 @@ export type Student = {
   status?: import("@/lib/backend/types").AccountStatus | null;
 };
 
-/** 시험지 양식 (주관식/객관식 공통) */
-export type ExamSheet = {
-  id: number;
-  name: string;
-  category: string;
-  subject: string;
-  count: number;
-};
+/** 시험지 양식 타입은 백엔드 계약(lib/backend/types)에 있다. */
+export type {
+  ExamSheetSummary as ExamSheet,
+  SheetRegion as Region,
+  SheetStatus,
+  SheetType,
+} from "@/lib/backend/types";
 
-/** OCR 인식 영역 좌표 (시험지 원본 이미지 기준) */
-export type Region = {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-};
-
-/** 주관식 문항 */
+/** 주관식 문항 (화면 편집용) */
 export type SubjectiveQuestion = {
-  id: number;
+  /** 화면 key (저장 시에는 순서대로 문항 번호를 매긴다) */
+  id: string;
   question: string;
+  /** 기준 정답 */
   answer: string;
+  /** 허용 표기 (쉼표로 구분) */
   aliases: string;
-  region: Region;
+  points: number;
+  region: import("@/lib/backend/types").SheetRegion;
+  /** 채점 제외 (출제 후) */
+  voided: boolean;
 };
 
-/** 객관식 문항 */
+/** 객관식 문항 (화면 편집용) */
 export type ObjectiveQuestion = {
-  id: number;
+  /** 화면 key */
+  id: string;
   question: string;
   choices: string[];
-  /** 정답 보기 index (0부터) */
-  answer: number;
+  /** 정답 보기 index (0부터, 여러 개 가능) */
+  answers: number[];
+  points: number;
+  /** 채점 제외 (출제 후) */
+  voided: boolean;
 };
 
 /** 학생이 올린 시험지 상태 */
