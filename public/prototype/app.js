@@ -1,18 +1,18 @@
 const records = [
-  { date:"06.01 16:42", student:"유재혁", grade:"고2", academy:"라온 과학학원", className:"고2 화학 I", category:"화학 I · 산화 환원", paper:"산화 환원 미니테스트", score:90, status:"채점 완료" },
-  { date:"06.01 16:31", student:"허재녕", grade:"고2", academy:"라온 과학학원", className:"고2 화학 I", category:"화학 I · 산화 환원", paper:"산화 환원 미니테스트", score:70, status:"검토 필요" },
-  { date:"06.01 15:58", student:"박지효", grade:"중3", academy:"라온 과학학원", className:"중3 화학 심화", category:"중등 화학 · 이온", paper:"이온과 앙금 생성 반응", score:100, status:"채점 완료" },
-  { date:"06.01 15:44", student:"황진미", grade:"중3", academy:"브릿지 사이언스", className:"중3 화학 심화", category:"중등 화학 · 이온", paper:"이온과 앙금 생성 반응", score:75, status:"검토 필요" },
-  { date:"05.31 19:20", student:"김의수", grade:"고1", academy:"라온 과학학원", className:"고1 통합과학 A", category:"통합과학 · 물질", paper:"물질의 규칙성 주간 테스트", score:87, status:"채점 완료" }
+  { date:"06.01 16:42", student:"유재혁", grade:"고2", academy:"라온 학원", className:"고2 과학", category:"과학 · 산화 환원", paper:"산화 환원 미니테스트", score:90, status:"채점 완료" },
+  { date:"06.01 16:31", student:"허재녕", grade:"고2", academy:"라온 학원", className:"고2 과학", category:"과학 · 산화 환원", paper:"산화 환원 미니테스트", score:70, status:"검토 필요" },
+  { date:"06.01 15:58", student:"박지효", grade:"중3", academy:"라온 학원", className:"중3 수학 심화", category:"중3 수학 · 일차방정식", paper:"일차방정식 단답 점검", score:100, status:"채점 완료" },
+  { date:"06.01 15:44", student:"황진미", grade:"중3", academy:"브릿지 학원", className:"중3 수학 심화", category:"중3 수학 · 일차방정식", paper:"일차방정식 단답 점검", score:75, status:"검토 필요" },
+  { date:"05.31 19:20", student:"김의수", grade:"고1", academy:"라온 학원", className:"고1 영어 A", category:"고1 영어 · 단어", paper:"영어 단어 주간 테스트", score:87, status:"채점 완료" }
 ];
 let myPapers = [
-  { id:1, title:"산화 환원 미니테스트", category:"화학 I · 산화 환원", uploaded:"06.01 17:20", date:"2026-06-01", status:"업로드 완료" },
-  { id:2, title:"주기율표 핵심 개념", category:"통합과학 · 물질", uploaded:"05.30 19:10", date:"2026-05-30", status:"채점 완료", score:80 },
-  { id:3, title:"몰과 화학식량", category:"화학 I · 몰", uploaded:"05.24 14:12", date:"2026-05-24", status:"채점 완료", score:90 },
-  { id:4, title:"이온과 앙금 생성 반응", category:"중등 화학 · 이온", uploaded:"05.17 16:44", date:"2026-05-17", status:"채점 완료", score:75 },
-  { id:5, title:"중화 반응 확인 문제", category:"화학 I · 중화 반응", uploaded:"05.08 20:05", date:"2026-05-08", status:"채점 완료", score:85 },
-  { id:6, title:"물질의 규칙성 주간 테스트", category:"통합과학 · 물질", uploaded:"04.27 18:30", date:"2026-04-27", status:"채점 완료", score:95 },
-  { id:7, title:"산과 염기 개념 점검", category:"중등 화학 · 산과 염기", uploaded:"04.18 13:22", date:"2026-04-18", status:"채점 완료", score:70 }
+  { id:1, title:"산화 환원 미니테스트", category:"과학 · 산화 환원", uploaded:"06.01 17:20", date:"2026-06-01", status:"업로드 완료" },
+  { id:2, title:"영어 숙어 쪽지시험", category:"고1 영어 · 단어", uploaded:"05.30 19:10", date:"2026-05-30", status:"채점 완료", score:80 },
+  { id:3, title:"맞춤법 확인 문제", category:"국어 · 맞춤법", uploaded:"05.24 14:12", date:"2026-05-24", status:"채점 완료", score:90 },
+  { id:4, title:"일차방정식 단답 점검", category:"중3 수학 · 일차방정식", uploaded:"05.17 16:44", date:"2026-05-17", status:"채점 완료", score:75 },
+  { id:5, title:"우리나라 지리 단답", category:"사회 · 우리나라 지리", uploaded:"05.08 20:05", date:"2026-05-08", status:"채점 완료", score:85 },
+  { id:6, title:"영어 단어 주간 테스트", category:"고1 영어 · 단어", uploaded:"04.27 18:30", date:"2026-04-27", status:"채점 완료", score:95 },
+  { id:7, title:"조선 시대 주요 사건", category:"한국사 · 조선 시대", uploaded:"04.18 13:22", date:"2026-04-18", status:"채점 완료", score:70 }
 ];
 const pageTitles = { dashboard:"대시보드", records:"채점 관리", templates:"시험지 관리 · 주관식", "templates-mc":"시험지 관리 · 객관식", students:"사용자 관리 · 학생 관리", teachers:"사용자 관리 · 선생님 관리", categories:"그룹 관리", settings:"설정 · 채점 정책", "system-settings":"설정 · 시스템", "my-papers":"내 시험지", "my-info":"내 정보" };
 const pageSubtitles = {
@@ -43,39 +43,52 @@ const templateRegions = {
 };
 let persistedTemplateRegions = structuredClone(templateRegions);
 let templates = [
-  { id:1, name:"산화 환원 미니테스트", category:"화학 I · 산화 환원", subject:"화학 I", count:10, status:"published", voided:[] },
-  { id:2, name:"이온과 앙금 생성 반응", category:"중등 화학 · 이온", subject:"중등 화학", count:12, status:"published", voided:[] },
-  { id:3, name:"물질의 규칙성 주간 테스트", category:"통합과학 · 물질", subject:"통합과학", count:15, status:"published", voided:[] },
-  { id:4, name:"몰과 화학식량 확인 문제", category:"화학 I · 몰", subject:"화학 I", count:8, status:"published", voided:[] },
-  { id:5, name:"중화 반응 단답 점검", category:"화학 I · 중화 반응", subject:"화학 I", count:10, status:"published", voided:[] },
-  { id:6, name:"산과 염기 개념 테스트", category:"중등 화학 · 산과 염기", subject:"중등 화학", count:11, status:"published", voided:[] },
-  { id:7, name:"기체의 성질 주간 평가", category:"통합과학 · 물질", subject:"통합과학", count:14, status:"published", voided:[] },
-  { id:8, name:"원소와 주기율표 미니테스트", category:"통합과학 · 물질", subject:"통합과학", count:9, status:"published", voided:[] },
-  { id:9, name:"화학 반응식 균형 맞추기", category:"화학 I · 산화 환원", subject:"화학 I", count:13, status:"published", voided:[] },
-  { id:10, name:"전해질과 이온화 단답", category:"중등 화학 · 이온", subject:"중등 화학", count:12, status:"draft", voided:[] }
+  { id:1, name:"산화 환원 미니테스트", category:"과학 · 산화 환원", subject:"과학", count:5, status:"published", voided:[] },
+  { id:2, name:"일차방정식 단답 점검", category:"중3 수학 · 일차방정식", subject:"수학", count:5, status:"published", voided:[] },
+  { id:3, name:"영어 단어 주간 테스트", category:"고1 영어 · 단어", subject:"영어", count:5, status:"published", voided:[] },
+  { id:4, name:"맞춤법 확인 문제", category:"국어 · 맞춤법", subject:"국어", count:5, status:"published", voided:[] },
+  { id:5, name:"우리나라 지리 단답", category:"사회 · 우리나라 지리", subject:"사회", count:5, status:"published", voided:[] },
+  { id:6, name:"조선 시대 주요 사건", category:"한국사 · 조선 시대", subject:"한국사", count:5, status:"published", voided:[] },
+  { id:7, name:"분수와 소수 계산", category:"수학 · 분수와 소수", subject:"수학", count:5, status:"published", voided:[] },
+  { id:8, name:"물질의 상태 변화", category:"과학 · 물질의 상태", subject:"과학", count:5, status:"published", voided:[] },
+  { id:9, name:"영어 숙어 쪽지시험", category:"고1 영어 · 숙어", subject:"영어", count:5, status:"published", voided:[] },
+  { id:10, name:"고전 문학 작품 확인", category:"국어 · 고전 문학", subject:"국어", count:5, status:"draft", voided:[] }
 ];
 const templateQuestions = {
-  1: [["전자를 잃는 반응을 무엇이라고 하는가?","산화"],["전자를 얻는 반응을 무엇이라고 하는가?","환원"],["원소의 산화 상태를 나타내는 값을 쓰시오.","산화수"],["산화와 환원이 동시에 일어나는 반응은?","산화 환원 반응"],["산소를 잃는 반응을 쓰시오.","환원"]],
-  2: [["+전하를 띤 이온을 무엇이라 하는가?","양이온"],["−전하를 띤 이온을 무엇이라 하는가?","음이온"],["두 용액을 섞을 때 생기는 침전물은?","앙금"],["수용액에서 전류가 흐르는 물질은?","전해질"],["Na⁺ 이온의 이름은?","나트륨 이온"]],
-  3: [["우주 초기에 만들어진 원소는?","수소"],["별 내부에서 일어나는 반응은?","핵융합"],["지각에 가장 많은 원소는?","산소"],["주기율표의 세로줄을 무엇이라 하는가?","족"],["주기율표의 가로줄을 무엇이라 하는가?","주기"]],
-  4: [["물질 1몰의 입자 수를 무엇이라 하는가?","아보가드로수"],["기체 1몰의 0°C·1기압 부피는?","22.4 L"],["몰 농도의 단위를 쓰시오.","mol/L"],["분자량에 g을 붙인 값은?","몰질량"],["탄소 12g은 몇 몰인가?","1몰"]],
-  5: [["산과 염기가 반응하는 것을 무엇이라 하는가?","중화 반응"],["중화 반응에서 생성되는 물질은?","물과 염"],["산성 용액의 pH 범위는?","7 미만"],["염기성 용액의 pH 범위는?","7 초과"],["중화점에서의 액성은?","중성"]],
-  6: [["신맛을 내는 물질의 성질은?","산성"],["붉은 리트머스를 푸르게 하는 것은?","염기"],["pH 7은 어떤 액성인가?","중성"],["위산의 주성분을 쓰시오.","염산"],["비누의 액성은?","염기성"]],
-  7: [["기체의 압력과 부피의 관계 법칙은?","보일 법칙"],["기체의 온도와 부피의 관계 법칙은?","샤를 법칙"],["기체 분자가 운동하는 원인은?","열에너지"],["기체 압력의 단위 하나를 쓰시오.","기압"],["기체가 골고루 퍼지는 현상은?","확산"]],
-  8: [["주기율표를 체계화한 과학자는?","멘델레예프"],["같은 족 원소의 공통점은?","최외각 전자 수"],["1족 원소를 무엇이라 하는가?","알칼리 금속"],["17족 원소를 무엇이라 하는가?","할로젠"],["18족 원소를 무엇이라 하는가?","비활성 기체"]],
-  9: [["화학 반응 전후 원자의 수는?","같다"],["반응식의 계수를 맞추는 것을 무엇이라 하는가?","균형 맞추기"],["질량 보존 법칙을 발견한 과학자는?","라부아지에"],["반응물은 화살표의 어느 쪽에 쓰는가?","왼쪽"],["생성물은 화살표의 어느 쪽에 쓰는가?","오른쪽"]],
-  10: [["전해질이 물에서 이온으로 나뉘는 현상은?","이온화"],["물에서 이온화하지 않는 물질은?","비전해질"],["소금물은 전해질인가?","맞다"],["설탕물은 전해질인가?","아니다"],["이온이 이동하여 흐르는 것은?","전류"]]
+  1: [["전자를 잃는 반응을 무엇이라고 하는가?","산화","산화 반응"],["전자를 얻는 반응을 무엇이라고 하는가?","환원","환원 반응"],["원소의 산화 상태를 나타내는 값을 쓰시오.","산화수","산화 수"],["산화와 환원이 동시에 일어나는 반응은?","산화 환원 반응","산화환원반응"],["산소를 잃는 반응을 쓰시오.","환원","환원 반응"]],
+  2: [["2x + 3 = 11일 때 x의 값은?","4"],["3x − 5 = 10일 때 x의 값은?","5"],["x ÷ 2 = 3일 때 x의 값은?","6"],["4x = 2일 때 x의 값은?","1/2","0.5"],["5x + 2 = 3x + 8일 때 x의 값은?","3"]],
+  3: [["'사과'를 영어로 쓰시오.","apple"],["'도서관'을 영어로 쓰시오.","library"],["'환경'을 영어로 쓰시오.","environment"],["'중요한'을 영어로 쓰시오.","important"],["'아이스크림'을 영어로 쓰시오.","ice cream"]],
+  4: [["'몇 일'을 바르게 고쳐 쓰시오.","며칠"],["'어떻해'를 바르게 고쳐 쓰시오.","어떡해"],["'되요'를 바르게 고쳐 쓰시오.","돼요"],["'금새'를 바르게 고쳐 쓰시오.","금세"],["'설겆이'를 바르게 고쳐 쓰시오.","설거지"]],
+  5: [["우리나라의 수도는?","서울","서울특별시"],["남한에서 가장 높은 산은?","한라산"],["남한에서 가장 긴 강은?","낙동강"],["우리나라에서 가장 큰 섬은?","제주도"],["울릉도 동남쪽에 있는 우리나라 섬은?","독도"]],
+  6: [["조선을 세운 왕은?","태조","이성계"],["훈민정음을 만든 왕은?","세종","세종대왕"],["1592년 일본이 조선을 침략한 전쟁은?","임진왜란"],["거북선을 만든 장군은?","이순신"],["조선의 기본 법전은?","경국대전"]],
+  7: [["1/2 + 1/4 = ?","3/4","0.75"],["0.3 × 4 = ?","1.2"],["3/5를 소수로 나타내시오.","0.6"],["2.5 ÷ 0.5 = ?","5"],["1/3 × 6 = ?","2"]],
+  8: [["액체가 기체로 변하는 현상은?","기화"],["기체가 액체로 변하는 현상은?","액화"],["고체가 액체로 변하는 현상은?","융해"],["물의 화학식을 쓰시오.","H₂O"],["고체가 바로 기체로 변하는 현상은?","승화"]],
+  9: [["'포기하다'를 뜻하는 숙어는?","give up"],["'찾다'를 뜻하는 숙어는?","look for"],["'돌보다'를 뜻하는 숙어는?","take care of","look after"],["'~에 관심이 있다'를 뜻하는 숙어는?","be interested in"],["'(잠에서) 일어나다'를 뜻하는 숙어는?","get up"]],
+  10: [["'춘향전'의 남자 주인공은?","이몽룡"],["허균이 쓴 것으로 알려진 한글 소설은?","홍길동전"],["'심청전'에서 심청이 몸을 던진 곳은?","인당수"],["'흥부전'에서 제비가 물어다 준 것은?","박씨"],["김만중이 쓴 소설로, 성진이 주인공인 작품은?","구운몽"]]
 };
 /**
  * 문항 배열을 OCR 영역(templateRegions) 형태로 변환한다.
- * @param {Array<Array<string>>} list - [질문, 정답] 배열
+ * @param {Array<Array<string>>} list - [질문, 정답, 허용 표기] 배열
  * @returns {object} 번호별 영역 객체
  */
 function regionsFromQuestions(list) {
   const regions = {};
-  list.forEach(([question,answer],index) => { regions[index + 1] = { question, answer, aliases:"", x:72, y:186 + index * 89, w:420, h:54 }; });
+  list.forEach(([question,answer,aliases = ""],index) => { regions[index + 1] = { question, answer, aliases, x:72, y:186 + index * 89, w:420, h:54 }; });
   return regions;
 }
+/**
+ * 과목 이름으로 판정 규칙을 고른다. (리액트·서버 판정 엔진 answer-judge.ts의 suggestJudgeRule과 같다)
+ * 일반(국어·사회 등) / 영어 / 수학 / 과학(화학식·반응식)
+ * @param {string} subject - 과목
+ * @returns {"general"|"english"|"math"|"science"}
+ */
+function suggestJudgeRule(subject) {
+  if (/수학|math/i.test(subject)) return "math";
+  if (/영어|english/i.test(subject)) return "english";
+  if (/과학|화학|물리|생명|생물|지구|science|chem/i.test(subject)) return "science";
+  return "general";
+}
+templates.forEach((template) => { template.judgeRule ??= suggestJudgeRule(template.subject); });
 let selectedTemplateId = 1;
 /** 편집·저장한 주관식 문항(영역 포함)을 시험지별로 보관한다. 다시 고르면 이 내용을 불러온다. */
 const savedTemplateRegions = {};
@@ -160,7 +173,7 @@ function renderStaticCards() {
   const action = (name, email) => (email && accountStore.locks[email]?.lockedAt ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(email)}">잠금 해제</button>` : `<button type="button" data-student-detail="${escapeHtml(name)}">상세 보기</button>`);
   const added = accountStore.users.filter((item) => item.role === "student").slice().reverse();
   document.querySelector("#studentCards").innerHTML = added.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.mustChange ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.joinedAt)} 계정 추가</small></div>${action(item.name, item.email)}</article>`).join("") + joined.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)} <span class="new-badge">신규 가입</span>${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.decidedAt)} 승인</small></div>${action(item.name, item.email)}</article>`).join("") + students.map((record) => { const email = record.student === "유재혁" ? "student@demo.com" : null; const note = record.status === "검토 필요" ? "검토 필요 1건" : "최근 채점 완료"; return `<article class="manage-card"><span class="avatar">${record.student[0]}</span><div><h3>${record.student}${lockOf(email)}</h3><p>${record.className}</p><small>${note}</small></div>${action(record.student, email)}</article>`; }).join("");
-  document.querySelector("#categoryCards").innerHTML = ["중등 과학|화학 반응 · 이온 · 기체","통합과학|물질의 규칙성 · 화학 변화","화학 I|몰 · 산화 환원 · 중화 반응"].map((item) => { const [title,units]=item.split("|"); return `<article class="category-card"><span>▦</span><h3>${title}</h3><p>${units}</p><button>카테고리 관리</button></article>`; }).join("");
+  document.querySelector("#categoryCards").innerHTML = ["국어|맞춤법 · 고전 문학","영어|단어 · 숙어 · 문법","수학|일차방정식 · 분수와 소수 · 함수","과학|산화 환원 · 물질의 상태","사회|우리나라 지리 · 조선 시대"].map((item) => { const [title,units]=item.split("|"); return `<article class="category-card"><span>▦</span><h3>${title}</h3><p>${units}</p><button>카테고리 관리</button></article>`; }).join("");
 }
 function renderAnswerOverview() {
   document.querySelector("#answerOverviewList").innerHTML=Object.entries(templateRegions).map(([number,region]) => `<article class="answer-overview-item"><strong>${number}번</strong><p>${region.question}</p><small>${currentSaTemplate()?.voided?.includes(Number(number)) ? '<b class="void-text">채점 제외 (모두 정답)</b>' : `정답: <b>${region.answer || "미입력"}</b>${region.aliases ? ` · 허용: ${region.aliases}` : ""}`}</small></article>`).join("");
@@ -536,7 +549,7 @@ document.querySelectorAll("[data-close-upload]").forEach((button) => button.addE
  * @returns {void}
  */
 function saveUploadedPaper() {
-  myPapers.unshift({ id:Date.now(), title:"산화 환원 미니테스트", category:"화학 I · 산화 환원", uploaded:"방금 전", date:"2026-06-01", status:"업로드 완료" });
+  myPapers.unshift({ id:Date.now(), title:"산화 환원 미니테스트", category:"과학 · 산화 환원", uploaded:"방금 전", date:"2026-06-01", status:"업로드 완료" });
   updateHistoryPeriodOptions();
   stopCamera();
   uploadModal.classList.add("hidden");
@@ -588,9 +601,9 @@ function createBlankTemplate() {
   if (inlineEditing) { sysToast("편집 중입니다. 저장하거나 취소해주세요.", true); return; }
   const id=Date.now();
   const name="새 쪽지시험";
-  const category="화학 I · 산화 환원";
-  const subject="화학 I";
-  draftTemplate={ id,name,category,subject,count:1 };
+  const category="과학 · 산화 환원";
+  const subject="과학";
+  draftTemplate={ id,name,category,subject,count:1,judgeRule:suggestJudgeRule(subject) };
   selectedTemplateId=id;
   Object.keys(templateRegions).forEach((key) => delete templateRegions[key]);
   templateRegions[1]={ question:"문항 질문을 입력하세요.", answer:"", aliases:"", x:72, y:189, w:420, h:54 };
@@ -602,6 +615,17 @@ function createBlankTemplate() {
   openTemplateEditor(true);
 }
 document.querySelector("[data-new-template]").addEventListener("click", createBlankTemplate);
+document.addEventListener("change", (event) => {
+  const template = draftTemplate?.id === selectedTemplateId ? draftTemplate : currentSaTemplate();
+  if (!template) return;
+  const rule = event.target.closest("[data-paper-rule]");
+  if (rule) { template.judgeRule = rule.value; template.judgeRuleManual = true; return; }
+  const subject = event.target.closest("[data-paper-subject]");
+  if (!subject || template.judgeRuleManual) return;
+  template.judgeRule = suggestJudgeRule(subject.value);
+  const select = subject.closest(".paper-classification")?.querySelector("[data-paper-rule]");
+  if (select) select.value = template.judgeRule;
+});
 document.querySelectorAll("[data-template-tab]").forEach((button) => button.addEventListener("click", () => {
   document.querySelectorAll("[data-template-tab]").forEach((item) => item.classList.toggle("active",item === button));
   document.querySelectorAll("[data-template-panel]").forEach((panel) => panel.classList.toggle("hidden",panel.dataset.templatePanel !== button.dataset.templateTab));
@@ -683,6 +707,8 @@ function loadTemplate(id) {
   const subjectSelect = document.querySelector("#printableTemplate [data-paper-subject]");
   if (template && categorySelect) categorySelect.value = template.category;
   if (template && subjectSelect) subjectSelect.value = template.subject;
+  const ruleSelect = document.querySelector("#printableTemplate [data-paper-rule]");
+  if (template && ruleSelect) ruleSelect.value = template.judgeRule;
   syncOuterTemplatePreview();
   savePersistedTemplate();
   selectRegion(document.querySelector('#printableTemplate [data-region="1"]'));
@@ -709,8 +735,9 @@ function openTemplateEditor(isNew=false) {
   document.querySelector("#largeTemplatePreview").replaceChildren(preview);
   const selectedTemplate=isNew ? draftTemplate : templates.find((item) => item.id === selectedTemplateId);
   document.querySelector("#templatePreviewTitle").value=selectedTemplate?.name || "새 쪽지시험";
-  preview.querySelector("[data-paper-category]").value=selectedTemplate?.category || "화학 I · 산화 환원";
-  preview.querySelector("[data-paper-subject]").value=selectedTemplate?.subject || "화학 I";
+  preview.querySelector("[data-paper-category]").value=selectedTemplate?.category || "과학 · 산화 환원";
+  preview.querySelector("[data-paper-subject]").value=selectedTemplate?.subject || "과학";
+  preview.querySelector("[data-paper-rule]").value=selectedTemplate?.judgeRule || suggestJudgeRule(selectedTemplate?.subject || "");
   bindModalTemplateEditor();
   selectModalRegion(document.querySelector("#largeTemplatePreview [data-region]"));
   document.querySelector("[data-save-new-template]").classList.toggle("hidden",!isNew);
@@ -795,9 +822,16 @@ document.querySelector("#regionAliases").addEventListener("input", (event) => { 
 document.querySelector("#printableTemplate").addEventListener("click", (event) => { const region=event.target.closest("[data-region]"); if (region) selectRegion(region); });
 document.querySelector("[data-close-result]").addEventListener("click", () => document.querySelector("#resultModal").classList.add("hidden"));
 const examAnswerBank = {
-  "화학 I · 산화 환원": [["전자를 잃는 반응을 무엇이라고 하는가?","산화"],["전자를 얻는 반응을 무엇이라고 하는가?","환원"],["원소의 산화 상태를 나타내는 값은?","산화수"],["산화와 환원이 동시에 일어나는 반응은?","산화 환원 반응"],["산소를 잃는 반응을 쓰시오.","환원"]],
-  "중등 화학 · 이온": [["+전하를 띤 이온을 무엇이라 하는가?","양이온"],["−전하를 띤 이온을 무엇이라 하는가?","음이온"],["두 용액을 섞을 때 생기는 침전물은?","앙금"],["수용액에서 전류가 흐르는 물질은?","전해질"],["Na⁺ 이온의 이름은?","나트륨 이온"]],
-  "통합과학 · 물질": [["우주 초기에 만들어진 원소는?","수소"],["별 내부에서 일어나는 반응은?","핵융합"],["지각에 가장 많은 원소는?","산소"],["주기율표의 세로줄을 무엇이라 하는가?","족"],["주기율표의 가로줄을 무엇이라 하는가?","주기"]]
+  "과학 · 산화 환원": [["전자를 잃는 반응을 무엇이라고 하는가?","산화"],["전자를 얻는 반응을 무엇이라고 하는가?","환원"],["원소의 산화 상태를 나타내는 값을 쓰시오.","산화수"],["산화와 환원이 동시에 일어나는 반응은?","산화 환원 반응"],["산소를 잃는 반응을 쓰시오.","환원"]],
+  "중3 수학 · 일차방정식": [["2x + 3 = 11일 때 x의 값은?","4"],["3x − 5 = 10일 때 x의 값은?","5"],["x ÷ 2 = 3일 때 x의 값은?","6"],["4x = 2일 때 x의 값은?","1/2"],["5x + 2 = 3x + 8일 때 x의 값은?","3"]],
+  "고1 영어 · 단어": [["'사과'를 영어로 쓰시오.","apple"],["'도서관'을 영어로 쓰시오.","library"],["'환경'을 영어로 쓰시오.","environment"],["'중요한'을 영어로 쓰시오.","important"],["'아이스크림'을 영어로 쓰시오.","ice cream"]],
+  "국어 · 맞춤법": [["'몇 일'을 바르게 고쳐 쓰시오.","며칠"],["'어떻해'를 바르게 고쳐 쓰시오.","어떡해"],["'되요'를 바르게 고쳐 쓰시오.","돼요"],["'금새'를 바르게 고쳐 쓰시오.","금세"],["'설겆이'를 바르게 고쳐 쓰시오.","설거지"]],
+  "사회 · 우리나라 지리": [["우리나라의 수도는?","서울"],["남한에서 가장 높은 산은?","한라산"],["남한에서 가장 긴 강은?","낙동강"],["우리나라에서 가장 큰 섬은?","제주도"],["울릉도 동남쪽에 있는 우리나라 섬은?","독도"]],
+  "한국사 · 조선 시대": [["조선을 세운 왕은?","태조"],["훈민정음을 만든 왕은?","세종"],["1592년 일본이 조선을 침략한 전쟁은?","임진왜란"],["거북선을 만든 장군은?","이순신"],["조선의 기본 법전은?","경국대전"]],
+  "수학 · 분수와 소수": [["1/2 + 1/4 = ?","3/4"],["0.3 × 4 = ?","1.2"],["3/5를 소수로 나타내시오.","0.6"],["2.5 ÷ 0.5 = ?","5"],["1/3 × 6 = ?","2"]],
+  "과학 · 물질의 상태": [["액체가 기체로 변하는 현상은?","기화"],["기체가 액체로 변하는 현상은?","액화"],["고체가 액체로 변하는 현상은?","융해"],["물의 화학식을 쓰시오.","H₂O"],["고체가 바로 기체로 변하는 현상은?","승화"]],
+  "고1 영어 · 숙어": [["'포기하다'를 뜻하는 숙어는?","give up"],["'찾다'를 뜻하는 숙어는?","look for"],["'돌보다'를 뜻하는 숙어는?","take care of"],["'~에 관심이 있다'를 뜻하는 숙어는?","be interested in"],["'(잠에서) 일어나다'를 뜻하는 숙어는?","get up"]],
+  "국어 · 고전 문학": [["'춘향전'의 남자 주인공은?","이몽룡"],["허균이 쓴 것으로 알려진 한글 소설은?","홍길동전"],["'심청전'에서 심청이 몸을 던진 곳은?","인당수"],["'흥부전'에서 제비가 물어다 준 것은?","박씨"],["김만중이 쓴 소설로, 성진이 주인공인 작품은?","구운몽"]]
 };
 /**
  * 채점된 시험지 이미지(목업)를 만든다. photo=true면 학생 업로드 사진처럼 보이게 한다.
@@ -806,7 +840,7 @@ const examAnswerBank = {
  * @returns {string} 시험지 이미지 HTML
  */
 function buildScanPaper(record, photo) {
-  const set = examAnswerBank[record.category] || examAnswerBank["화학 I · 산화 환원"];
+  const set = examAnswerBank[record.category] || examAnswerBank["과학 · 산화 환원"];
   const total = set.length;
   const correct = Math.max(0,Math.min(total,Math.round(record.score / 100 * total)));
   const lines = set.map(([question,answer],index) => { const ok = index < correct; return `<div class="scan-line"><span class="scan-q">${index + 1}. ${question}</span><span class="scan-ans">${answer}</span><b class="scan-mark ${ok ? "ok" : "no"}">${ok ? "○" : "×"}</b></div>`; }).join("");
@@ -818,7 +852,7 @@ function buildScanPaper(record, photo) {
  * @returns {object} 채점 관리 형태 객체
  */
 function paperToRecord(paper) {
-  return { student: document.querySelector("#profileName").textContent || "학생", grade:"-", academy:"라온 과학학원", className:"-", category: paper.category, paper: paper.title, date: paper.uploaded, score: paper.score ?? 0, status: paper.status };
+  return { student: document.querySelector("#profileName").textContent || "학생", grade:"-", academy:"라온 학원", className:"-", category: paper.category, paper: paper.title, date: paper.uploaded, score: paper.score ?? 0, status: paper.status };
 }
 /**
  * 학생 업로드 사진(실제 시험지) 기준 채점 결과 모달을 채워 표시한다.
@@ -854,7 +888,7 @@ const wrongAnswers = ["미정","해당없음","오답 표기","판독 불가"];
  */
 function ensureGrading(record) {
   if (record.grading) return record.grading;
-  const set = examAnswerBank[record.category] || examAnswerBank["화학 I · 산화 환원"];
+  const set = examAnswerBank[record.category] || examAnswerBank["과학 · 산화 환원"];
   const correctCount = Math.max(0,Math.min(set.length,Math.round((record.score || 0) / 100 * set.length)));
   const done = record.status === "채점 완료";
   record.grading = set.map(([question,answer],index) => {
@@ -1023,13 +1057,14 @@ printPreviewModal.addEventListener("click", (event) => {
   if (event.target === printPreviewModal) { printPreviewModal.classList.add("hidden"); return; }
   const option = event.target.closest("[data-print-option]");
   if (option) { printSelectedIndex = Number(option.dataset.printOption); renderPrintPreview(); return; }
-  if (event.target.closest("[data-do-print]")) { const variant = gradeVariants(printRecordRef)[printSelectedIndex]; printPreviewModal.classList.add("hidden"); printVariant(printRecordRef, variant.marks, variant.score); return; }
+  // 인쇄 창을 닫거나 취소해도 선택 인쇄 창은 그대로 둔다. (인쇄할 때는 인쇄용 시험지만 찍힌다)
+  if (event.target.closest("[data-do-print]")) { const variant = gradeVariants(printRecordRef)[printSelectedIndex]; printVariant(printRecordRef, variant.marks, variant.score); return; }
 });
 document.querySelector("#studentCards").addEventListener("click", (event) => {
   const button = event.target.closest("[data-student-detail]");
   if (!button) return;
   const name = button.dataset.studentDetail;
-  openExamDetail(records.find((record) => record.student === name) || { student:name, grade:"-", academy:"라온 과학학원", className:"-", category:"화학 I · 산화 환원", paper:"최근 시험지", date:"-", score:0, status:"검토 필요" });
+  openExamDetail(records.find((record) => record.student === name) || { student:name, grade:"-", academy:"라온 학원", className:"-", category:"과학 · 산화 환원", paper:"최근 시험지", date:"-", score:0, status:"검토 필요" });
 });
 const mobileQuery = globalThis.matchMedia("(max-width: 600px)");
 let desktopRole = "admin";
@@ -1073,36 +1108,36 @@ document.querySelector("[data-sidebar-toggle]").addEventListener("click", (event
   event.currentTarget.setAttribute("aria-label",collapsed ? "사이드바 펼치기" : "사이드바 접기");
 });
 const mcTemplates = [
-  { id:1, name:"산화 환원 객관식 미니테스트", category:"화학 I · 산화 환원", subject:"화학 I", choiceCount:4, status:"published", voided:[] },
-  { id:2, name:"이온과 앙금 객관식", category:"중등 화학 · 이온", subject:"중등 화학", choiceCount:4, status:"published", voided:[] },
-  { id:3, name:"물질의 규칙성 객관식", category:"통합과학 · 물질", subject:"통합과학", choiceCount:5, status:"draft", voided:[] }
+  { id:1, name:"산화 환원 객관식 미니테스트", category:"과학 · 산화 환원", subject:"과학", choiceCount:4, status:"published", voided:[] },
+  { id:2, name:"영어 문법 객관식", category:"고1 영어 · 문법", subject:"영어", choiceCount:4, status:"published", voided:[] },
+  { id:3, name:"수학 개념 객관식", category:"중3 수학 · 함수", subject:"수학", choiceCount:5, status:"draft", voided:[] }
 ];
 /** 문항별 질문·보기·정답(보기 순번, 여러 개 가능) */
 const mcQuestions = {
   1: [
-    { q:"전자를 잃는 반응을 무엇이라 하는가?", choices:["환원","산화","중화","연소"], answers:[1] },
-    { q:"전자를 얻는 반응을 무엇이라 하는가?", choices:["산화","환원","분해","치환"], answers:[1] },
-    { q:"원소의 산화 상태를 나타내는 값은?", choices:["원자량","산화수","몰수","질량수"], answers:[1] },
-    { q:"산화와 환원이 동시에 일어나는 반응은?", choices:["중화 반응","산화 환원 반응","분해 반응","앙금 생성"], answers:[1] },
-    { q:"산화 반응을 모두 고르시오.", choices:["철이 녹스는 반응","구리가 산소와 결합","산화 구리가 구리로","메테인이 연소"], answers:[0,1,3] }
+    { q:"전자를 잃는 반응을 무엇이라 하는가?", choices:["환원", "산화", "중화", "연소"], answers:[1] },
+    { q:"전자를 얻는 반응을 무엇이라 하는가?", choices:["산화", "환원", "분해", "치환"], answers:[1] },
+    { q:"원소의 산화 상태를 나타내는 값은?", choices:["원자량", "산화수", "몰수", "질량수"], answers:[1] },
+    { q:"산화와 환원이 동시에 일어나는 반응은?", choices:["중화 반응", "산화 환원 반응", "분해 반응", "앙금 생성"], answers:[1] },
+    { q:"산화 반응을 모두 고르시오.", choices:["철이 녹스는 반응", "구리가 산소와 결합", "산화 구리가 구리로", "메테인이 연소"], answers:[0, 1, 3] }
   ],
   2: [
-    { q:"+전하를 띤 이온을 무엇이라 하는가?", choices:["음이온","양이온","중성자","분자"], answers:[1] },
-    { q:"−전하를 띤 이온을 무엇이라 하는가?", choices:["양이온","음이온","원자핵","전자쌍"], answers:[1] },
-    { q:"두 용액을 섞을 때 생기는 침전물은?", choices:["기체","앙금","용매","결정"], answers:[1] },
-    { q:"수용액에서 전류가 흐르는 물질은?", choices:["비전해질","전해질","절연체","촉매"], answers:[1] },
-    { q:"Na⁺의 이름은?", choices:["칼륨 이온","나트륨 이온","칼슘 이온","수소 이온"], answers:[1] }
+    { q:"She ___ to school every day. 빈칸에 알맞은 것은?", choices:["go", "goes", "going", "gone"], answers:[1] },
+    { q:"동사의 과거형이 바르게 짝지어진 것은?", choices:["eat - eated", "go - went", "see - seed", "run - runned"], answers:[1] },
+    { q:"He is taller ___ me. 빈칸에 알맞은 것은?", choices:["then", "than", "that", "as"], answers:[1] },
+    { q:"child의 복수형은?", choices:["childs", "children", "childrens", "childes"], answers:[1] },
+    { q:"I have ___ apple. 빈칸에 알맞은 것은?", choices:["a", "an", "many", "two"], answers:[1] }
   ],
   3: [
-    { q:"우주 초기에 만들어진 원소를 모두 고르시오.", choices:["산소","수소","헬륨","철","규소"], answers:[1,2] },
-    { q:"별 내부에서 일어나는 반응은?", choices:["핵분열","핵융합","연소","산화","중화"], answers:[1] },
-    { q:"지각에 가장 많은 원소는?", choices:["규소","산소","알루미늄","철","칼슘"], answers:[1] },
-    { q:"주기율표의 세로줄을 무엇이라 하는가?", choices:["주기","족","계열","군","블록"], answers:[1] },
-    { q:"주기율표의 가로줄을 무엇이라 하는가?", choices:["족","주기","구역","블록","계열"], answers:[1] }
+    { q:"소수를 모두 고르시오.", choices:["4", "2", "3", "9", "1"], answers:[1, 2] },
+    { q:"y = 2x + 1의 기울기는?", choices:["1", "2", "3", "-2", "1/2"], answers:[1] },
+    { q:"정삼각형의 한 내각의 크기는?", choices:["45°", "60°", "90°", "120°", "30°"], answers:[1] },
+    { q:"원의 넓이를 구하는 식은?", choices:["2πr", "πr²", "πd", "r²", "2r"], answers:[1] },
+    { q:"(−3)²의 값은?", choices:["−9", "9", "6", "−6", "3"], answers:[1] }
   ]
 };
 const mcChoiceMarks = ["①","②","③","④","⑤"];
-const mcCategories = ["화학 I · 산화 환원","화학 I · 몰","화학 I · 중화 반응","중등 화학 · 이온","중등 화학 · 산과 염기","통합과학 · 물질"];
+const mcCategories = ["국어 · 맞춤법","국어 · 고전 문학","고1 영어 · 단어","고1 영어 · 숙어","고1 영어 · 문법","중3 수학 · 일차방정식","수학 · 분수와 소수","중3 수학 · 함수","과학 · 산화 환원","과학 · 물질의 상태","사회 · 우리나라 지리","한국사 · 조선 시대"];
 let mcSelectedId = 1;
 let mcSelectedQ = 0;
 /** 편집 중인 시험지 사본 (편집 중이 아니면 null). 저장해야 원본에 반영된다. */
@@ -1420,7 +1455,7 @@ document.querySelector("#sheetConfirmOk").addEventListener("click", () => { cons
 document.querySelectorAll("[data-sheet-confirm-close]").forEach((button) => button.addEventListener("click", closeSheetConfirm));
 /* ── 대시보드: 이번 주 현황·검토 대기·최근 기록·클래스별 평균 ── */
 const weeklyGrading = [["월",18,2],["화",22,4],["수",15,1],["목",27,3],["금",21,2],["토",9,1],["일",24,3]];
-const classAverages = [["고2 화학 I",84,46],["중3 화학 심화",79,38],["고1 통합과학 A",88,41],["고1 통합과학 B",72,29]];
+const classAverages = [["고2 과학",84,46],["중3 수학 심화",79,38],["고1 영어 A",88,41],["고1 영어 B",72,29]];
 /** 대시보드 하단 카드들을 그린다. @returns {void} */
 function renderDashboard() {
   const max = Math.max(...weeklyGrading.map(([, done, review]) => done + review));
@@ -1496,8 +1531,37 @@ function sysValidate(setting, value) {
   if (setting.type === "NUM" && !/^-?\d+(\.\d+)?$/.test(value)) return "숫자만 입력할 수 있습니다. (예: 10, 0.85)";
   if ((setting.type === "RADIO" || setting.type === "SEL") && !options.includes(value)) return `${options.join(", ")} 중 하나여야 합니다.`;
   if (setting.type === "CHECK" && !value.split(",").every((item) => options.includes(item))) return `${options.join(", ")} 안에서만 고를 수 있습니다.`;
+  if (setting.type === "CHIPS") {
+    const chips = sysSplitChips(value);
+    if (chips.some((chip) => !chip.trim())) return "빈 값은 쓸 수 없습니다.";
+    if (new Set(chips).size !== chips.length) return "같은 값이 두 번 있습니다.";
+  }
   return null;
 }
+/** 칩 값 구분자 (Chips 유형: 칩마다 한 줄이라 칩 안에 쉼표를 써도 된다) */
+const SYS_CHIP_SEPARATOR = "\n";
+/** @param {string} value - 저장 값 @returns {string[]} 칩 목록 */
+function sysSplitChips(value) { return value ? value.split(SYS_CHIP_SEPARATOR) : []; }
+/**
+ * 칩 하나를 더한 저장 값. 비거나 이미 있으면 오류 문구를 돌려준다.
+ * @param {string} value - 지금 저장 값
+ * @param {string} chip - 추가할 칩
+ * @returns {{value?: string, error?: string}}
+ */
+function sysAddChip(value, chip) {
+  const chips = sysSplitChips(value);
+  const text = chip.trim();
+  if (!text) return { error:"값을 입력하고 엔터를 누르세요." };
+  if (chips.includes(text)) return { error:"이미 있는 값입니다." };
+  return { value:[...chips, text].join(SYS_CHIP_SEPARATOR) };
+}
+/**
+ * 칩 하나를 뺀 저장 값
+ * @param {string} value - 지금 저장 값
+ * @param {number} index - 뺄 칩 위치
+ * @returns {string}
+ */
+function sysRemoveChip(value, index) { return sysSplitChips(value).filter((_, i) => i !== index).join(SYS_CHIP_SEPARATOR); }
 /**
  * 변경 이력을 남긴다. (DB 트리거와 같은 규칙, 그룹은 최상위 그룹)
  * @param {string} action - I/U/D
@@ -1519,7 +1583,8 @@ function sysToast(message, error = false) {
 }
 /**
  * 유형에 맞는 입력 요소 HTML. 목록과 추가·수정 창이 같은 모양으로 쓴다.
- * String 텍스트 / Number 숫자 / Boolean 토글 / Radio 라디오 / Select 선택 상자 / Checkbox 체크박스(여러 개)
+ * String 텍스트 / Textarea 여러 줄 글 / Number 숫자 / Boolean 토글 / Radio 라디오 / Select 선택 상자 / Checkbox 체크박스(여러 개)
+ * Chips 칩 목록 (엔터로 하나씩 추가, ×로 삭제, 필터링 등 다른 기능의 설정값)
  * @param {object} setting - 유형·선택지
  * @param {string} value - 현재 값
  * @param {{key: string, label: string, disabled?: boolean, id?: string, placeholder?: string}} opts - 대상 키·이름 등
@@ -1538,6 +1603,12 @@ function sysValueInput(setting, value, opts) {
     const radio = setting.type === "RADIO";
     const selected = value ? value.split(",") : [];
     return `<div class="sys-choices" role="${radio ? "radiogroup" : "group"}" aria-label="${label}"${id}>${options.map((option) => `<label><input type="${radio ? "radio" : "checkbox"}" name="sysv-${key}" value="${esc(option)}" ${radio ? `data-sys-value="${key}"` : `data-sys-check="${key}"`}${(radio ? value === option : selected.includes(option)) ? " checked" : ""}${disabled} />${esc(option)}</label>`).join("") || '<span class="sys-muted">선택지가 없습니다.</span>'}</div>${message}`;
+  }
+  if (setting.type === "TEXT") return `<textarea class="sys-input sys-textarea${error ? " invalid" : ""}" rows="3" data-sys-value="${key}" aria-label="${label}"${id}${opts.placeholder ? ` placeholder="${esc(opts.placeholder)}"` : ""}${disabled}>${esc(value)}</textarea>${message}`;
+  if (setting.type === "CHIPS") {
+    const chips = sysSplitChips(value).map((chip, index) => `<span class="sys-chip">${esc(chip)}${opts.disabled ? "" : `<button type="button" data-sys-chip-remove="${key}" data-chip-index="${index}" aria-label="${esc(chip)} 지우기">×</button>`}</span>`).join("");
+    const input = opts.disabled ? (chips ? "" : '<span class="sys-muted">값 없음</span>') : `<textarea class="sys-chip-input" rows="1" data-sys-chip-input="${key}" placeholder="입력 후 엔터" aria-label="${label} 추가"${id}></textarea>`;
+    return `<div class="sys-chips${opts.disabled ? " disabled" : ""}">${chips}${input}</div><small class="sys-invalid" data-sys-chip-error="${key}"${error ? "" : " hidden"}>${esc(error || "")}</small>`;
   }
   if (setting.type === "SEL") return `<select class="sys-input${error ? " invalid" : ""}" data-sys-value="${key}" aria-label="${label}"${id}${disabled}><option value="">선택</option>${options.map((option) => `<option${option === value ? " selected" : ""}>${esc(option)}</option>`).join("")}</select>${message}`;
   return `<input class="sys-input${error ? " invalid" : ""}" type="${setting.type === "NUM" ? "number" : "text"}"${setting.type === "NUM" ? ' step="any"' : ""} value="${esc(value)}" data-sys-value="${key}" aria-label="${label}"${id}${opts.placeholder ? ` placeholder="${esc(opts.placeholder)}"` : ""}${disabled} />${message}`;
@@ -1721,7 +1792,25 @@ sysFormValue.addEventListener("change", (event) => {
   else return;
   renderSysSettingForm();
 });
-sysFormValue.addEventListener("input", (event) => { if (event.target.matches("input[type=text], input[type=number]")) sysView.modal.form.value = event.target.value; });
+sysFormValue.addEventListener("input", (event) => { if (event.target.matches("input[type=text], input[type=number], textarea[data-sys-value]")) sysView.modal.form.value = event.target.value; });
+sysFormValue.addEventListener("keydown", (event) => {
+  if (!event.target.matches("[data-sys-chip-input]") || event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  const form = sysView.modal.form;
+  const result = sysAddChip(form.value, event.target.value);
+  if (result.error) { const error = sysFormValue.querySelector("[data-sys-chip-error]"); error.textContent = result.error; error.hidden = false; return; }
+  form.value = result.value;
+  renderSysSettingForm();
+  sysFormValue.querySelector("[data-sys-chip-input]")?.focus();
+});
+sysFormValue.addEventListener("click", (event) => {
+  const remove = event.target.closest("[data-sys-chip-remove]");
+  if (!remove) return;
+  const form = sysView.modal.form;
+  form.value = sysRemoveChip(form.value, Number(remove.dataset.chipIndex));
+  renderSysSettingForm();
+  sysFormValue.querySelector("[data-sys-chip-input]")?.focus();
+});
 /** 입력한 선택지를 추가한다. (비거나 쉼표·중복이면 안내) @returns {void} */
 function addSysOption() {
   const input = document.querySelector("#sysFormOptionInput");
@@ -1827,6 +1916,15 @@ sysSections.addEventListener("click", (event) => {
   if (remove) { openSysConfirm("setting", sysStore.settings.find((setting) => setting.key === remove.dataset.sysDelete)); return; }
   const revert = event.target.closest("[data-sys-revert]");
   if (revert) { delete sysView.drafts[revert.dataset.sysRevert]; renderSysSections(); return; }
+  const chipRemove = event.target.closest("[data-sys-chip-remove]");
+  if (chipRemove) {
+    const key = chipRemove.dataset.sysChipRemove;
+    const current = sysView.drafts[key] ?? sysStore.settings.find((setting) => setting.key === key).value ?? "";
+    sysView.drafts[key] = sysRemoveChip(current, Number(chipRemove.dataset.chipIndex));
+    renderSysSections();
+    sysSections.querySelector(`[data-sys-chip-input="${CSS.escape(key)}"]`)?.focus();
+    return;
+  }
   const toggleValue = event.target.closest("[data-sys-bool]");
   if (toggleValue) { const key = toggleValue.dataset.sysBool; const current = sysView.drafts[key] ?? sysStore.settings.find((setting) => setting.key === key).value ?? "false"; sysView.drafts[key] = current === "true" ? "false" : "true"; renderSysSections(); }
 });
@@ -1839,7 +1937,7 @@ sysSections.addEventListener("change", (event) => {
   renderSysSections();
 });
 sysSections.addEventListener("input", (event) => {
-  const input = event.target.closest("input[type=text][data-sys-value], input[type=number][data-sys-value]");
+  const input = event.target.closest("input[type=text][data-sys-value], input[type=number][data-sys-value], textarea[data-sys-value]");
   if (!input) return;
   sysView.drafts[input.dataset.sysValue] = input.value;
   // 입력 중 포커스를 잃지 않도록 해당 행 표시만 갱신한다.
@@ -1850,6 +1948,19 @@ sysSections.addEventListener("input", (event) => {
   if (error) input.insertAdjacentHTML("afterend", `<small class="sys-invalid">${esc(error)}</small>`);
   syncSysRowDirty(input.closest(".sys-row"), setting, input.value !== (setting.value ?? ""));
   renderSysSaveButton();
+});
+sysSections.addEventListener("keydown", (event) => {
+  const input = event.target.closest("[data-sys-chip-input]");
+  if (!input || event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  const key = input.dataset.sysChipInput;
+  const current = sysView.drafts[key] ?? sysStore.settings.find((setting) => setting.key === key).value ?? "";
+  const result = sysAddChip(current, input.value);
+  const error = sysSections.querySelector(`[data-sys-chip-error="${CSS.escape(key)}"]`);
+  if (result.error) { error.textContent = result.error; error.hidden = false; return; }
+  sysView.drafts[key] = result.value;
+  renderSysSections();
+  sysSections.querySelector(`[data-sys-chip-input="${CSS.escape(key)}"]`)?.focus();
 });
 document.querySelector("#sysSave").addEventListener("click", () => {
   const changes = sysChanges();
@@ -1886,8 +1997,8 @@ renderSys();
 /* ───────── 회원가입 · 가입 승인 · 내 정보 (화면 기획용 목업: 실제 인증·발송·저장 없음) ───────── */
 const ACCOUNT_STORE_KEY = "prototype-account-v2";
 /** 데모 학원 코드 → 학원명 */
-const ACADEMY_CODES = { RAON:"라온 과학학원", BRIDGE:"브릿지 사이언스" };
-const CLASS_OPTIONS = ["중3 화학 심화","고1 통합과학 A","고2 화학 I"];
+const ACADEMY_CODES = { RAON:"라온 학원", BRIDGE:"브릿지 학원" };
+const CLASS_OPTIONS = ["중3 수학 심화","고1 영어 A","고2 과학"];
 /** 알림 받는 방법. paid: 학원이 유료 발송을 연결해야 실제로 받을 수 있음 */
 const NOTIFY_METHODS = [
   { id:"email", icon:"✉", name:"이메일", desc:"채점 결과·공지를 메일로 받아요", chip:"무료" },
@@ -1899,8 +2010,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^01[016789]-?\d{3,4}-?\d{4}$/;
 /** 역할별 내 정보 데모 계정 */
 const ACCOUNT_PROFILES = {
-  student:{ name:"유재혁", role:"학생", academy:"라온 과학학원", email:"jaehyuk@student.kr", phone:"01012345678", classLabel:"클래스", className:"고2 화학 I", joined:"2026-03-02" },
-  admin:{ name:"전선생", role:"선생님 · 학원 관리자", academy:"라온 과학학원", email:"jeon@raon.kr", phone:"01098765432", classLabel:"담당 클래스", className:"고2 화학 I 외 2개", joined:"2025-12-15" }
+  student:{ name:"유재혁", role:"학생", academy:"라온 학원", email:"jaehyuk@student.kr", phone:"01012345678", classLabel:"클래스", className:"고2 과학", joined:"2026-03-02" },
+  admin:{ name:"전선생", role:"선생님 · 학원 관리자", academy:"라온 학원", email:"jeon@raon.kr", phone:"01098765432", classLabel:"담당 클래스", className:"고2 과학 외 2개", joined:"2025-12-15" }
 };
 
 /**
@@ -1917,10 +2028,10 @@ function defaultNotify() {
 function readAccountStore() {
   const seed = {
     signups:[
-      { id:1, type:"student", name:"이서연", grade:"중3", academy:"라온 과학학원", email:"seoyeon@student.kr", phone:"01023456789", requestedAt:"2026-11-20 18:42", status:"pending" },
-      { id:2, type:"student", name:"최민준", grade:"고1", academy:"라온 과학학원", email:"minjun@student.kr", phone:"01034567890", requestedAt:"2026-11-21 09:15", status:"pending" },
-      { id:3, type:"student", name:"정하은", grade:"고2", academy:"라온 과학학원", email:"haeun@student.kr", phone:"01045678901", requestedAt:"2026-11-21 10:03", status:"pending" },
-      { id:4, type:"teacher", name:"박선생", grade:"", academy:"라온 과학학원", email:"park@teacher.kr", phone:"01056789012", requestedAt:"2026-11-22 11:30", status:"pending" }
+      { id:1, type:"student", name:"이서연", grade:"중3", academy:"라온 학원", email:"seoyeon@student.kr", phone:"01023456789", requestedAt:"2026-11-20 18:42", status:"pending" },
+      { id:2, type:"student", name:"최민준", grade:"고1", academy:"라온 학원", email:"minjun@student.kr", phone:"01034567890", requestedAt:"2026-11-21 09:15", status:"pending" },
+      { id:3, type:"student", name:"정하은", grade:"고2", academy:"라온 학원", email:"haeun@student.kr", phone:"01045678901", requestedAt:"2026-11-21 10:03", status:"pending" },
+      { id:4, type:"teacher", name:"박선생", grade:"", academy:"라온 학원", email:"park@teacher.kr", phone:"01056789012", requestedAt:"2026-11-22 11:30", status:"pending" }
     ],
     users:[],
     locks:{},
@@ -2498,7 +2609,7 @@ document.querySelector("#passwordForm").addEventListener("submit", (event) => {
 syncSignupType();
 renderUsers();
 
-renderRecords(); renderStaticCards(); renderTemplateList(); renderAnswerOverview(); updateHistoryPeriodOptions(); syncOuterTemplatePreview(); setInlineEditMode(false); selectRegion(document.querySelector('#printableTemplate [data-region="1"]'));
+renderRecords(); renderStaticCards(); renderTemplateList(); renderAnswerOverview(); updateHistoryPeriodOptions(); syncOuterTemplatePreview(); setInlineEditMode(false); loadTemplate(selectedTemplateId);
 renderMc();
 applyRole(mobileQuery.matches ? "student" : desktopRole);
 // 기획 확인용: 주소 끝에 #login, #signup을 붙이면 해당 화면이 바로 열린다.
