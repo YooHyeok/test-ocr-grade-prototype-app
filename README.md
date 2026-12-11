@@ -1,6 +1,6 @@
 # 쪽지시험
 
-한국 중고등학생 화학 쪽지시험지를 OCR(주관식) / OMR(객관식)로 인식하여 채점하고 기록하는 웹앱입니다.
+한국 중고등학생 쪽지시험지(국어·영어·수학·과학·사회 등 과목 무관)를 OCR(주관식) / OMR(객관식)로 인식하여 채점하고 기록하는 웹앱입니다.
 
 - 제품 기획: [docs/PRODUCT_PLAN.md](docs/PRODUCT_PLAN.md)
 - 정적 UI 기획 프로토타입: [`public/prototype/`](public/prototype/index.html) — 개발 서버에서 `/prototype/index.html`로 확인
@@ -60,7 +60,7 @@ npm run type-gen            # src/database.types.ts 재생성 (package.json의 p
 - 가입한 계정은 항상 `student` 권한으로 시작합니다. 선생님 지정과 학원 배정은 SQL Editor에서 직접 합니다.
 
 ```sql
-insert into public.academies (name) values ('라온 과학학원') returning id;
+insert into public.academies (name) values ('라온 학원') returning id;
 
 update public.profiles
 set role = 'teacher', academy_id = '<학원 id>'

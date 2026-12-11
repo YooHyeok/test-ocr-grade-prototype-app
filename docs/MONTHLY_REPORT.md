@@ -45,7 +45,7 @@ pg_cron (매일 00:05 UTC = 09:05 KST)
 | --- | --- |
 | 받는 사람 | 학원의 `teacher` 권한 계정 전원 |
 | 기간 | 한국 시간 기준 (위 주기 표). 예: 매월이면 지난달 1일 0시 ~ 이번 달 1일 0시 |
-| 제목 | `[쪽지시험] 라온 과학학원 2026년 10월 채점 결과` (매주: `2026년 10월 26일 ~ 11월 1일`, 매일: `2026년 11월 13일`) |
+| 제목 | `[쪽지시험] 라온 학원 2026년 10월 채점 결과` (매주: `2026년 10월 26일 ~ 11월 1일`, 매일: `2026년 11월 13일`) |
 | 본문 | 전체·채점 완료·검토 필요 건수, 평균 점수 |
 | 첨부 | `grading-report-<기간>.csv` (예: `2026-10`, `2026-10-26_2026-11-01`, `2026-11-13`). UTF-8 BOM으로 엑셀에서 한글 정상 표시 |
 | CSV 열 | 업로드 시각, 학생, 클래스, 시험지, 유형, 상태, 점수, 정답 수, 문항 수, 검토 필요 문항, 문항별 결과(`1:O 2:X 3:?`) |
@@ -167,7 +167,7 @@ curl -X POST https://<project-ref>.supabase.co/functions/v1/monthly-report \
   "dryRun": false,
   "storageConfigured": false,
   "results": [
-    { "academyName": "라온 과학학원", "status": "sent", "recipientCount": 2, "jobCount": 40, "purgedImageCount": 0 }
+    { "academyName": "라온 학원", "status": "sent", "recipientCount": 2, "jobCount": 40, "purgedImageCount": 0 }
   ]
 }
 ```
