@@ -13,7 +13,7 @@ const NOW = new Date("2026-11-01T00:05:00Z");
 const ROW: ReportRow = {
   createdAt: "2026-10-05T01:30:00.000Z",
   studentName: "김학생",
-  className: "고2 화학 I",
+  className: "고2 과학",
   sheetTitle: "산화 환원",
   sheetType: "subjective",
   status: "completed",

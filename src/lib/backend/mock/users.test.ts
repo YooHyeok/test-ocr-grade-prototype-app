@@ -48,7 +48,7 @@ describe("mock 사용자 관리: 계정 직접 추가·첫 로그인 비밀번�
     const roster = await backend.academy.listStudents();
     expect(roster[0]).toMatchObject({
       name: "강민서",
-      className: "고2 화학 I",
+      className: "고2 과학",
       email: "minseo@student.kr",
       status: "active",
     });

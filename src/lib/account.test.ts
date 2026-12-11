@@ -14,7 +14,7 @@ import {
 
 const INFO: SignupInfo = {
   type: "student",
-  academy: "라온 과학학원",
+  academy: "라온 학원",
   name: "홍길동",
   grade: "고1",
   email: "gildong@student.kr",
@@ -84,7 +84,7 @@ describe("회원가입 입력 검사", () => {
 describe("클래스 추천", () => {
   it("학년에 맞는 클래스를 고른다 (학년 일치 또는 이름이 학년으로 시작)", () => {
     const classes = [
-      { id: "c1", name: "고2 화학 I", grade: "" },
+      { id: "c1", name: "고2 과학", grade: "" },
       { id: "c2", name: "심화반", grade: "중3" },
     ];
     expect(suggestClass("고2", classes)).toBe("c1");

@@ -50,7 +50,7 @@ const PROFILE = {
   role: "student",
   name: "김학생",
   academyId: "a-1",
-  academyName: "라온 과학학원",
+  academyName: "라온 학원",
   isAdmin: false,
 };
 

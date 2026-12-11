@@ -73,27 +73,27 @@ const STORAGE_KEY = "mock-accounts-v1";
 const DEMO_PASSWORD = "demo1234";
 
 export const MOCK_ACADEMIES = [
-  { id: "mock-academy", name: "라온 과학학원", code: "RAON" },
-  { id: "mock-academy-2", name: "브릿지 사이언스", code: "BRIDGE" },
+  { id: "mock-academy", name: "라온 학원", code: "RAON" },
+  { id: "mock-academy-2", name: "브릿지 학원", code: "BRIDGE" },
 ];
 
 export const MOCK_CLASSES: (ClassInfo & { academyId: string })[] = [
   {
     id: "mock-class-1",
     academyId: "mock-academy",
-    name: "고1 통합과학 A",
+    name: "고1 영어 A",
     grade: "고1",
   },
   {
     id: "mock-class-2",
     academyId: "mock-academy",
-    name: "고2 화학 I",
+    name: "고2 과학",
     grade: "고2",
   },
   {
     id: "mock-class-3",
     academyId: "mock-academy",
-    name: "중3 화학 심화",
+    name: "중3 수학 심화",
     grade: "중3",
   },
 ];

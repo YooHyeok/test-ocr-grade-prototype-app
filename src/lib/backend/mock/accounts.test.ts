@@ -32,7 +32,7 @@ describe("mock 계정: 회원가입·가입 승인·알림 설정", () => {
   });
 
   it("학원 코드 확인은 대소문자·공백을 무시하고, 없으면 null", async () => {
-    expect(await backend.academy.findByCode(" raon ")).toBe("라온 과학학원");
+    expect(await backend.academy.findByCode(" raon ")).toBe("라온 학원");
     expect(await backend.academy.findByCode("NOPE")).toBeNull();
   });
 
@@ -44,7 +44,7 @@ describe("mock 계정: 회원가입·가입 승인·알림 설정", () => {
       academyId: null,
       role: "student",
       phone: "010-5555-6666",
-      requestedAcademyName: "라온 과학학원",
+      requestedAcademyName: "라온 학원",
     });
     expect(await backend.academy.listClasses()).toEqual([]);
   });
@@ -88,7 +88,7 @@ describe("mock 계정: 회원가입·가입 승인·알림 설정", () => {
     const approved = await signIn(backend, "gildong@student.kr", "abcd1234");
     expect(approved).toMatchObject({
       status: "active",
-      academyName: "라온 과학학원",
+      academyName: "라온 학원",
       className: go1.name,
     });
   });

@@ -18,7 +18,7 @@ import {
 const ROW: ReportRow = {
   createdAt: "2026-10-05T01:30:00.000Z", // KST 10:30
   studentName: "김학생",
-  className: "고2 화학 I",
+  className: "고2 과학",
   sheetTitle: "산화 환원, 미니테스트",
   sheetType: "subjective",
   status: "completed",
@@ -162,7 +162,7 @@ describe("CSV", () => {
     expect(csv.startsWith("\uFEFF업로드 시각,학생,")).toBe(true);
     const line = csv.trim().split("\r\n")[1];
     expect(line).toBe(
-      '2026-10-05 10:30,김학생,고2 화학 I,"산화 환원, 미니테스트",주관식,채점 완료,80,2,3,2,1:O 2:O 3:?',
+      '2026-10-05 10:30,김학생,고2 과학,"산화 환원, 미니테스트",주관식,채점 완료,80,2,3,2,1:O 2:O 3:?',
     );
   });
 });
