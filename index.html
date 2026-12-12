@@ -6,7 +6,7 @@
     <title>쪽지시험 | 단답형 채점 관리</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=69" />
+    <link rel="stylesheet" href="./styles.css?v=70" />
   </head>
   <body>
     <aside class="sidebar">
@@ -40,7 +40,7 @@
         <button class="nav-link student-only" type="button" data-open-upload data-tooltip="시험지 첨부"><span>＋</span>시험지 첨부</button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="academy-mini"><span class="mini-label">현재 학원</span><strong>라온 과학학원</strong><span>전체 권한</span></div>
+        <div class="academy-mini"><span class="mini-label">현재 학원</span><strong>라온 학원</strong><span>전체 권한</span></div>
         <div class="profile-row">
           <button class="profile-button" type="button" data-page="my-info" data-tooltip="내 정보"><span class="avatar">전</span><span><strong id="profileName">전선생</strong><small id="profileRole">academy admin</small></span></button>
           <button class="profile-more" type="button" id="profileMenuToggle" aria-haspopup="menu" aria-expanded="false" aria-controls="profileMenu" aria-label="계정 메뉴">⋯</button>
@@ -92,9 +92,9 @@
         <div class="section-heading"><div><p class="eyebrow">GRADING ARCHIVE</p><h2>채점 관리</h2><p>학원, 클래스, 카테고리, 학생별로 시험지 원본과 결과를 관리합니다.</p></div></div>
         <div class="filter-panel">
           <label class="search-box"><span>⌕</span><input id="recordSearch" type="search" placeholder="학생 이름 또는 시험지 검색" /></label>
-          <select id="academyFilter"><option value="all">전체 학원</option><option>라온 과학학원</option><option>브릿지 사이언스</option></select>
-          <select id="classFilter"><option value="all">전체 클래스</option><option>중3 화학 심화</option><option>고1 통합과학 A</option><option>고2 화학 I</option></select>
-          <select id="categoryFilter"><option value="all">전체 카테고리</option><option>화학 I · 산화 환원</option><option>중등 화학 · 이온</option><option>통합과학 · 물질</option></select>
+          <select id="academyFilter"><option value="all">전체 학원</option><option>라온 학원</option><option>브릿지 학원</option></select>
+          <select id="classFilter"><option value="all">전체 클래스</option><option>중3 수학 심화</option><option>고1 영어 A</option><option>고2 과학</option></select>
+          <select id="categoryFilter"><option value="all">전체 카테고리</option><option>과학 · 산화 환원</option><option>중3 수학 · 일차방정식</option><option>고1 영어 · 단어</option></select>
           <select id="statusFilter"><option value="all">전체 상태</option><option>검토 필요</option><option>채점 완료</option></select>
           <label class="date-range"><span>채점일</span><input type="date" id="recordDateFrom" aria-label="시작일" /><span>~</span><input type="date" id="recordDateTo" aria-label="종료일" /></label>
           <button class="filter-reset" type="button" id="recordReset">초기화</button>
@@ -145,8 +145,9 @@
               <div class="fiducials"><i></i><i></i><i></i><i></i></div>
               <div class="paper-heading">
                 <div class="paper-classification">
-                  <label>시험 카테고리<select data-paper-category><option>화학 I · 산화 환원</option><option>화학 I · 몰</option><option>화학 I · 중화 반응</option><option>중등 화학 · 이온</option><option>중등 화학 · 산과 염기</option><option>통합과학 · 물질</option></select></label>
-                  <label>과목<select data-paper-subject><option>화학 I</option><option>통합과학</option><option>중등 화학</option></select></label>
+                  <label>시험 카테고리<select data-paper-category><option>국어 · 맞춤법</option><option>국어 · 고전 문학</option><option>고1 영어 · 단어</option><option>고1 영어 · 숙어</option><option>고1 영어 · 문법</option><option>중3 수학 · 일차방정식</option><option>수학 · 분수와 소수</option><option>중3 수학 · 함수</option><option>과학 · 산화 환원</option><option>과학 · 물질의 상태</option><option>사회 · 우리나라 지리</option><option>한국사 · 조선 시대</option></select></label>
+                  <label>과목<select data-paper-subject><option>국어</option><option>영어</option><option>수학</option><option>과학</option><option>사회</option><option>한국사</option></select></label>
+                  <label>판정 규칙<select data-paper-rule title="과목에 맞춰 자동으로 고르고, 직접 바꿀 수 있습니다."><option value="general">일반 (국어·사회 등)</option><option value="english">영어</option><option value="math">수학</option><option value="science">과학 (화학식·반응식)</option></select></label>
                 </div>
                 <label class="student-name-region" data-name-region>이름 <input /><span class="resize-handle" data-resize-name title="드래그하여 이름 OCR 영역 크기 조절"></span></label>
               </div>
@@ -200,16 +201,16 @@
         <section class="teacher-assignment-card">
           <div class="assignment-heading"><div><h3>클래스별 담당 선생님</h3><p>시험 카테고리와 클래스를 기준으로 담당 선생님을 지정합니다.</p></div><button class="secondary-button" type="button">＋ 담당 연결</button></div>
           <div class="assignment-table-wrap"><table class="assignment-table"><thead><tr><th>시험 카테고리</th><th>클래스</th><th>담당 선생님</th><th>역할</th><th></th></tr></thead><tbody>
-            <tr><td>화학 I · 산화 환원</td><td>고2 화학 I</td><td><select><option>전선생</option><option>이선생</option><option>박선생</option></select></td><td><span class="status done">주 담당</span></td><td><button class="detail-button">⋯</button></td></tr>
-            <tr><td>중등 화학 · 이온</td><td>중3 화학 심화</td><td><select><option>이선생</option><option>전선생</option><option>박선생</option></select></td><td><span class="status done">주 담당</span></td><td><button class="detail-button">⋯</button></td></tr>
-            <tr><td>통합과학 · 물질</td><td>고1 통합과학 A</td><td><select><option>박선생</option><option>전선생</option><option>이선생</option></select></td><td><span class="status review">보조</span></td><td><button class="detail-button">⋯</button></td></tr>
+            <tr><td>과학 · 산화 환원</td><td>고2 과학</td><td><select><option>전선생</option><option>이선생</option><option>박선생</option></select></td><td><span class="status done">주 담당</span></td><td><button class="detail-button">⋯</button></td></tr>
+            <tr><td>중3 수학 · 일차방정식</td><td>중3 수학 심화</td><td><select><option>이선생</option><option>전선생</option><option>박선생</option></select></td><td><span class="status done">주 담당</span></td><td><button class="detail-button">⋯</button></td></tr>
+            <tr><td>고1 영어 · 단어</td><td>고1 영어 A</td><td><select><option>박선생</option><option>전선생</option><option>이선생</option></select></td><td><span class="status review">보조</span></td><td><button class="detail-button">⋯</button></td></tr>
           </tbody></table></div>
         </section>
       </section>
 
       <section class="app-page" data-page-panel="settings">
         <div class="section-heading"><div><p class="eyebrow">SETTINGS</p><h2>설정</h2><p>학원 정보와 채점 정책을 관리합니다.</p></div></div>
-        <div class="settings-card"><h3>채점 정책</h3><label><input type="checkbox" checked /> OCR 결과는 학생이 `채점하기` 버튼을 누른 뒤에만 처리</label><label><input type="checkbox" checked /> 채점 완료된 시험지는 이미지 교체 금지</label><label><input type="checkbox" checked /> 낮은 신뢰도의 화학식은 선생님 검토 대상으로 이동</label></div>
+        <div class="settings-card"><h3>채점 정책</h3><label><input type="checkbox" checked /> OCR 결과는 학생이 `채점하기` 버튼을 누른 뒤에만 처리</label><label><input type="checkbox" checked /> 채점 완료된 시험지는 이미지 교체 금지</label><label><input type="checkbox" checked /> 인식 신뢰도가 낮은 답은 선생님 검토 대상으로 이동</label></div>
       </section>
 
       <section class="app-page" data-page-panel="system-settings">
@@ -260,7 +261,7 @@
         <div class="myinfo-layout">
           <div class="myinfo-col">
             <article class="myinfo-card">
-              <div class="myinfo-head"><span class="avatar myinfo-avatar" id="myInfoAvatar">유</span><div><h3 id="myInfoName">유재혁</h3><p><span class="status done" id="myInfoRole">학생</span><span id="myInfoAcademy">라온 과학학원</span></p></div></div>
+              <div class="myinfo-head"><span class="avatar myinfo-avatar" id="myInfoAvatar">유</span><div><h3 id="myInfoName">유재혁</h3><p><span class="status done" id="myInfoRole">학생</span><span id="myInfoAcademy">라온 학원</span></p></div></div>
               <dl class="myinfo-list">
                 <div><dt>아이디 (이메일)</dt><dd id="myInfoEmail"></dd></div>
                 <div><dt>휴대폰</dt><dd><span id="myInfoPhone"></span><button class="text-button" type="button" id="myInfoPhoneChange">번호 변경</button></dd></div>
@@ -299,7 +300,7 @@
       <section class="upload-modal" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
         <button class="modal-close" type="button" data-close-upload aria-label="닫기">×</button>
         <p class="eyebrow mint">NEW TEST PAPER</p><h2 id="uploadTitle">시험지 첨부</h2><p>시험지 사진과 카테고리를 저장합니다. 채점은 저장 후 별도로 시작합니다.</p>
-        <div class="modal-grid"><label>시험 카테고리<select><option>화학 I · 산화 환원</option><option>중등 화학 · 이온</option><option>통합과학 · 물질</option></select></label><label>시험지<select><option>산화 환원 미니테스트</option><option>이온과 앙금 생성 반응</option></select></label></div>
+        <div class="modal-grid"><label>시험 카테고리<select><option>과학 · 산화 환원</option><option>중3 수학 · 일차방정식</option><option>고1 영어 · 단어</option></select></label><label>시험지<select><option>산화 환원 미니테스트</option><option>일차방정식 단답 점검</option><option>영어 단어 주간 테스트</option></select></label></div>
         <div class="capture-tabs" role="tablist"><button class="active" type="button" role="tab" data-capture-tab="upload">사진 첨부</button><button type="button" role="tab" data-capture-tab="camera">실시간 촬영</button></div>
         <section data-capture-panel="upload"><input class="sr-only" id="paperFiles" type="file" accept="image/*,.heic" /><label class="upload-zone" for="paperFiles"><span class="upload-icon">↑</span><strong>시험지 사진을 올려주세요</strong><small>첨부한 이미지는 시험지 앵글에 맞게 자동 보정합니다.</small></label></section>
         <section class="camera-panel hidden" data-capture-panel="camera">
@@ -362,7 +363,7 @@
           <label>상위그룹 <b>*</b></label><div><select id="sysFormOwner"></select></div>
           <label>키 <b>*</b></label><div><input id="sysFormKey" class="mono" placeholder="키 입력 (영문 대문자)" /><small id="sysFormKeyHint"></small></div>
           <label>속성명 <b>*</b></label><div><input id="sysFormName" placeholder="속성명 입력" /></div>
-          <label>유형 <b>*</b></label><div><select id="sysFormType"><option value="">타입 선택</option><option value="STR">String</option><option value="NUM">Number</option><option value="BOOL">Boolean</option><option value="RADIO">Radio</option><option value="SEL">Select</option><option value="CHECK">Checkbox</option></select></div>
+          <label>유형 <b>*</b></label><div><select id="sysFormType"><option value="">타입 선택</option><option value="STR">String</option><option value="TEXT">Textarea</option><option value="NUM">Number</option><option value="BOOL">Boolean</option><option value="RADIO">Radio</option><option value="SEL">Select</option><option value="CHECK">Checkbox</option><option value="CHIPS">Chips</option></select></div>
           <label class="sys-option-field hidden">선택지 <b>*</b></label><div class="sys-option-field hidden"><div class="sys-option-add"><input id="sysFormOptionInput" placeholder="선택지 입력" aria-label="추가할 선택지" /><button class="outline-button" type="button" id="sysFormOptionAdd">＋ 추가</button></div><small class="sys-invalid" id="sysFormOptionError"></small><ul class="sys-option-list" id="sysFormOptionList" aria-label="선택지 목록"></ul></div>
           <label>값 입력</label><div id="sysFormValue"></div>
           <label>설명</label><div><input id="sysFormDesc" maxlength="200" placeholder="설명 입력" /></div>
@@ -517,6 +518,6 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=69"></script>
+    <script src="./app.js?v=70"></script>
   </body>
 </html>

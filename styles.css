@@ -901,3 +901,12 @@ body:not(.student-mode) .myinfo-student { display: none; }
 .void-note { margin: 12px 0 0; padding: 9px 11px; border-radius: 9px; color: #c96651; background: #fbeae6; font-size: 11px; font-weight: 700; line-height: 1.5; }
 .void-text { color: #c96651; }
 #sheetConfirmText { white-space: pre-line; }
+
+/* 시스템 설정 값 유형: Textarea(여러 줄 글) · Chips(칩 목록) */
+.sys-textarea { height: auto; min-height: 72px; padding: 8px 10px; resize: vertical; line-height: 1.5; }
+.sys-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 36px; padding: 5px 8px; border: 1px solid #d9dfdc; border-radius: 6px; background: var(--white); }
+.sys-chips:focus-within { border-color: var(--green); }.sys-chips.disabled { background: #f3f5f3; }
+.sys-chip { display: inline-flex; gap: 4px; align-items: center; max-width: 100%; padding: 2px 4px 2px 10px; border-radius: 999px; color: var(--green); background: #e6f3ec; font-size: 12px; font-weight: 600; }
+.sys-chip button { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: var(--green); background: transparent; font-size: 13px; line-height: 1; }.sys-chip button:hover { background: rgba(255,255,255,.7); }
+.sys-chip-input { flex: 1; min-width: 120px; height: 24px; padding: 2px 0; border: 0; outline: none; resize: none; color: #2f3b36; background: transparent; font: inherit; font-size: 13px; line-height: 20px; }
+#sysHistBody td { white-space: pre-line; }
