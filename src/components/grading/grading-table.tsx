@@ -4,6 +4,7 @@ import GradingRow from "./grading-row";
 
 type Props = {
   records: GradingRecord[];
+  onSelect: (record: GradingRecord) => void;
 };
 
 const COLUMNS = [
@@ -21,7 +22,7 @@ const COLUMNS = [
  * @param {Props} props
  * @returns {JSX.Element}
  */
-export default function GradingTable({ records }: Readonly<Props>) {
+export default function GradingTable({ records, onSelect }: Readonly<Props>) {
   return (
     <>
       <div className="text-muted-foreground mx-0.5 mt-4 mb-2 flex items-center justify-between text-xs">
@@ -42,6 +43,7 @@ export default function GradingTable({ records }: Readonly<Props>) {
               <GradingRow
                 key={`${record.date}-${record.student}`}
                 record={record}
+                onSelect={onSelect}
               />
             ))}
           </tbody>
