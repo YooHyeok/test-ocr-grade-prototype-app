@@ -6,7 +6,7 @@
     <title>쪽지시험 | 단답형 채점 관리</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=70" />
+    <link rel="stylesheet" href="./styles.css?v=71" />
   </head>
   <body>
     <aside class="sidebar">
@@ -21,6 +21,7 @@
           </div>
         </div>
         <button class="nav-link teacher-only" type="button" data-page="records" data-tooltip="채점 관리"><span>▤</span>채점 관리</button>
+        <button class="nav-link teacher-only" type="button" data-page="counsel" data-tooltip="상담 요청"><span>✉</span>상담 요청<b class="nav-count" id="counselBadge" hidden></b></button>
         <div class="nav-group teacher-only" data-nav-group="users">
           <button class="nav-link nav-parent" type="button" data-accordion-toggle="users" data-tooltip="사용자 관리"><span>♧</span>사용자 관리<i class="nav-caret"></i></button>
           <div class="nav-children" data-accordion="users">
@@ -37,6 +38,7 @@
           </div>
         </div>
         <button class="nav-link student-only" type="button" data-page="my-papers" data-tooltip="내 시험지"><span>▤</span>내 시험지</button>
+        <button class="nav-link student-only" type="button" data-page="my-counsel" data-tooltip="내 상담"><span>✉</span>내 상담</button>
         <button class="nav-link student-only" type="button" data-open-upload data-tooltip="시험지 첨부"><span>＋</span>시험지 첨부</button>
       </nav>
       <div class="sidebar-bottom">
@@ -196,7 +198,17 @@
 
 
       <section class="app-page" data-page-panel="categories">
-        <div class="section-heading"><div><p class="eyebrow">EXAM CATEGORIES</p><h2>그룹 관리</h2><p>학교급, 과목, 단원을 기준으로 시험지를 체계적으로 분류합니다.</p></div><button class="primary-button">＋ 카테고리 추가</button></div>
+        <div class="section-heading"><div><p class="eyebrow">GROUPS</p><h2>그룹 관리</h2><p>클래스와 수업 시간표, 시험 카테고리, 선생님 출강 일정을 관리합니다.</p></div><button class="primary-button" type="button" id="groupAddButton">＋ 클래스 추가</button></div>
+        <div class="view-tabs cs-group-tabs" role="tablist" aria-label="그룹 관리">
+          <button type="button" role="tab" aria-selected="true" data-group-tab="classes">클래스</button>
+          <button type="button" role="tab" aria-selected="false" data-group-tab="categories">카테고리</button>
+          <button type="button" role="tab" aria-selected="false" data-group-tab="schedule">선생님 일정</button>
+        </div>
+        <div data-group-panel="classes">
+          <div class="cs-toolbar"><select id="classYear" aria-label="년도"><option value="2025">2025년</option><option value="2026" selected>2026년</option><option value="2027">2027년</option></select><select id="classTerm" aria-label="학기"><option value="all">전체 학기</option><option value="1">1학기</option><option value="2" selected>2학기</option></select><p>총 <strong id="classCount">0</strong>개 클래스</p></div>
+          <div class="table-wrap"><table class="cs-table"><thead><tr><th>클래스</th><th>년도 · 학기</th><th>학년</th><th>담당 선생님</th><th>수업 시간</th><th class="num">학생</th><th></th></tr></thead><tbody id="classBody"></tbody></table></div>
+        </div>
+        <div data-group-panel="categories" hidden>
         <div class="category-board" id="categoryCards"></div>
         <section class="teacher-assignment-card">
           <div class="assignment-heading"><div><h3>클래스별 담당 선생님</h3><p>시험 카테고리와 클래스를 기준으로 담당 선생님을 지정합니다.</p></div><button class="secondary-button" type="button">＋ 담당 연결</button></div>
@@ -206,6 +218,31 @@
             <tr><td>고1 영어 · 단어</td><td>고1 영어 A</td><td><select><option>박선생</option><option>전선생</option><option>이선생</option></select></td><td><span class="status review">보조</span></td><td><button class="detail-button">⋯</button></td></tr>
           </tbody></table></div>
         </section>
+        </div>
+        <div data-group-panel="schedule" hidden>
+          <div class="cs-toolbar"><label class="cs-inline">선생님<select id="scheduleTeacher" aria-label="선생님"></select></label><p>출강일 중 수업이 없는 시간이 학생 면담 가능 시간이 됩니다.</p></div>
+          <div class="cs-schedule-grid">
+            <article class="dash-card"><div><h3>출강 요일·시간</h3><p class="cs-muted">학원에 나오는 요일과 시간</p></div><div id="scheduleDays" class="cs-days"></div></article>
+            <article class="dash-card"><div><h3>휴무일</h3><p class="cs-muted">이 날은 면담을 받지 않아요</p></div><div class="cs-holiday-add"><input type="date" id="holidayInput" aria-label="휴무일" /><button class="outline-button small" type="button" id="holidayAdd">추가</button></div><div id="holidayList" class="cs-chip-list"></div></article>
+            <article class="dash-card cs-span-2"><div><h3>앞으로 2주 면담 가능 시간</h3><p class="cs-muted">출강 시간 − 수업 시간 − 휴무일</p></div><ul id="freePreview" class="cs-free-list"></ul></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="app-page" data-page-panel="counsel">
+        <div class="section-heading"><div><p class="eyebrow">COUNSEL</p><h2>상담 요청</h2><p>학생이 채점 결과에서 보낸 피드백 요청과 면담 신청을 확인합니다.</p></div></div>
+        <div class="view-tabs" role="tablist" aria-label="상담 요청">
+          <button type="button" role="tab" aria-selected="true" data-cs-tab="feedback">피드백 요청 <span class="tab-count" id="csFeedbackCount">0</span></button>
+          <button type="button" role="tab" aria-selected="false" data-cs-tab="meeting">면담 신청 <span class="tab-count" id="csMeetingCount">0</span></button>
+        </div>
+        <div id="csTeacherBody" class="cs-list"></div>
+      </section>
+
+      <section class="app-page" data-page-panel="my-counsel">
+        <div class="section-heading"><div><p class="eyebrow">MY COUNSEL</p><h2>내 상담</h2><p>선생님 피드백과 내가 보낸 피드백 요청·면담 신청을 확인합니다. 새 요청은 내 시험지 › 채점 결과에서 보낼 수 있어요.</p></div></div>
+        <section class="cs-my-section"><h3>학기별 선생님 피드백</h3><div id="myTermFeedback" class="cs-list"></div></section>
+        <section class="cs-my-section"><h3>면담 신청</h3><div id="myMeetings" class="cs-list"></div></section>
+        <section class="cs-my-section"><h3>피드백 요청</h3><div id="myFeedbackRequests" class="cs-list"></div></section>
       </section>
 
       <section class="app-page" data-page-panel="settings">
@@ -293,7 +330,7 @@
     </main>
 
     <nav class="mobile-nav" id="mobileNav">
-      <button class="active teacher-only" type="button" data-page="dashboard"><span>⌂</span>홈</button><button class="teacher-only" type="button" data-page="records"><span>▤</span>기록</button><button type="button" data-open-upload><span>＋</span><strong>시험지 첨부</strong></button><button class="teacher-only" type="button" data-page="students"><span>♧</span>사용자</button><button class="teacher-only" type="button" data-page="settings"><span>⚙</span>설정</button><button class="student-only" type="button" data-page="my-papers"><span>▤</span>내 시험지</button><button class="student-only mobile-myinfo" type="button" data-page="my-info"><span>☺</span>내 정보</button>
+      <button class="active teacher-only" type="button" data-page="dashboard"><span>⌂</span>홈</button><button class="teacher-only" type="button" data-page="records"><span>▤</span>기록</button><button type="button" data-open-upload><span>＋</span><strong>시험지 첨부</strong></button><button class="teacher-only" type="button" data-page="students"><span>♧</span>사용자</button><button class="teacher-only" type="button" data-page="settings"><span>⚙</span>설정</button><button class="student-only" type="button" data-page="my-papers"><span>▤</span>내 시험지</button><button class="student-only" type="button" data-page="my-counsel"><span>✉</span>내 상담</button><button class="student-only mobile-myinfo" type="button" data-page="my-info"><span>☺</span>내 정보</button>
     </nav>
 
     <div class="modal-backdrop hidden" id="uploadModal">
@@ -314,7 +351,7 @@
       </section>
     </div>
 
-    <div class="modal-backdrop hidden" id="resultModal"><section class="result-modal"><button class="modal-close" type="button" data-close-result>×</button><p class="eyebrow mint">GRADING RESULT</p><h2>채점 결과</h2><div id="resultScan"></div><p class="capture-help">학생이 업로드한 사진을 원근 보정한 뒤, 등록된 좌표 기준으로 정답·오답을 겹쳐 표시합니다.</p></section></div>
+    <div class="modal-backdrop hidden" id="resultModal"><section class="result-modal"><button class="modal-close" type="button" data-close-result>×</button><p class="eyebrow mint">GRADING RESULT</p><h2>채점 결과</h2><div id="resultScan"></div><div id="resultExtras"></div><p class="capture-help">학생이 업로드한 사진을 원근 보정한 뒤, 등록된 좌표 기준으로 정답·오답을 겹쳐 표시합니다.</p></section></div>
     <div class="modal-backdrop hidden" id="examDetailModal">
       <section class="result-modal exam-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
         <button class="modal-close" type="button" data-close-detail aria-label="닫기">×</button>
@@ -326,6 +363,7 @@
           <section class="grade-col"><h4 class="grade-h">수동채점 결과</h4><div class="grade-col-body" id="manualResult"></div></section>
         </div>
         <div class="grade-footer" id="gradeFooter"></div>
+        <div id="gradeFeedback"></div>
         <p class="capture-help">원본 시험지 이미지는 유지하고, 정답·오답 표시는 별도 좌표 데이터로 화면 위에 겹쳐 표시합니다.</p>
       </section>
     </div>
@@ -518,6 +556,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=70"></script>
+    <script src="./app.js?v=71"></script>
+    <script src="./counsel.js?v=71"></script>
   </body>
 </html>

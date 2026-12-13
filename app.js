@@ -864,6 +864,7 @@ function showResultScan(paper) {
   ensureGrading(record);
   document.querySelector("#resultModal h2").textContent = "채점 결과";
   document.querySelector("#resultScan").innerHTML = buildPrintSheet(record, record.grading.map((item) => item.mark), gradedScore(record), true);
+  if (typeof csRenderResultExtras === "function") csRenderResultExtras(record);
   document.querySelector("#resultModal").classList.remove("hidden");
 }
 /**
@@ -876,6 +877,7 @@ function showOriginalScan(paper) {
   ensureGrading(record);
   document.querySelector("#resultModal h2").textContent = "원본 시험지";
   document.querySelector("#resultScan").innerHTML = buildPrintSheet(record, record.grading.map(() => null), null, true);
+  if (typeof csRenderResultExtras === "function") csRenderResultExtras(null);
   document.querySelector("#resultModal").classList.remove("hidden");
 }
 let gradingRecord = null;
@@ -944,6 +946,7 @@ function renderGrading() {
   document.querySelector("#manualControl").innerHTML = `<div class="manual-box"><div class="grade-list">${rows}</div></div>`;
   document.querySelector("#manualResult").innerHTML = buildPrintSheet(record, list.map((item) => item.mark), manualScore);
   const done = record.status === "채점 완료";
+  if (typeof csRenderGradeFeedback === "function") csRenderGradeFeedback(record);
   document.querySelector("#gradeFooter").innerHTML = `<span class="grade-note">${done ? "채점 완료됨 · 언제든 수정 가능" : "평가자가 완료를 눌러야 채점 완료됩니다"}</span><div class="grade-actions-end"><button type="button" class="secondary-button" data-open-print>🖨 인쇄</button><button type="button" class="primary-button" data-complete>${done ? "다시 완료" : "채점 완료"}</button></div>`;
 }
 /**
@@ -1063,8 +1066,7 @@ printPreviewModal.addEventListener("click", (event) => {
 document.querySelector("#studentCards").addEventListener("click", (event) => {
   const button = event.target.closest("[data-student-detail]");
   if (!button) return;
-  const name = button.dataset.studentDetail;
-  openExamDetail(records.find((record) => record.student === name) || { student:name, grade:"-", academy:"라온 학원", className:"-", category:"과학 · 산화 환원", paper:"최근 시험지", date:"-", score:0, status:"검토 필요" });
+  csOpenStudentDetail(button.dataset.studentDetail);
 });
 const mobileQuery = globalThis.matchMedia("(max-width: 600px)");
 let desktopRole = "admin";
