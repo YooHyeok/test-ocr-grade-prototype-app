@@ -920,7 +920,10 @@ body:not(.student-mode) .myinfo-student { display: none; }
 .cs-modal.wide { width: min(1080px, 98vw); }
 .cs-sub { margin: 6px 0 14px; color: var(--muted); font-size: 13px; }
 .cs-muted { color: var(--muted); font-size: 12px; }
-.cs-group-tabs { margin: 18px 0 14px; }
+.cs-group-bar { margin-bottom: 14px; }
+[data-group-panel] { display: flow-root; }
+[data-group-panel] > :first-child { margin-top: 0; }
+[data-group-panel] .cs-toolbar { min-height: 38px; }
 .cs-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 .cs-toolbar select { width: auto; height: 36px; padding: 0 10px; }
 .cs-toolbar p { margin: 0; color: var(--muted); font-size: 12px; }

@@ -198,11 +198,14 @@
 
 
       <section class="app-page" data-page-panel="categories">
-        <div class="section-heading"><div><p class="eyebrow">GROUPS</p><h2>그룹 관리</h2><p>클래스와 수업 시간표, 시험 카테고리, 선생님 출강 일정을 관리합니다.</p></div><button class="primary-button" type="button" id="groupAddButton">＋ 클래스 추가</button></div>
-        <div class="view-tabs cs-group-tabs" role="tablist" aria-label="그룹 관리">
-          <button type="button" role="tab" aria-selected="true" data-group-tab="classes">클래스</button>
-          <button type="button" role="tab" aria-selected="false" data-group-tab="categories">카테고리</button>
-          <button type="button" role="tab" aria-selected="false" data-group-tab="schedule">선생님 일정</button>
+        <div class="section-heading"><div><p class="eyebrow">GROUPS</p><h2>그룹 관리</h2><p>클래스와 수업 시간표, 시험 카테고리, 선생님 출강 일정을 관리합니다.</p></div></div>
+        <div class="user-toolbar cs-group-bar">
+          <div class="view-tabs" role="tablist" aria-label="그룹 관리">
+            <button type="button" role="tab" aria-selected="true" data-group-tab="classes">클래스</button>
+            <button type="button" role="tab" aria-selected="false" data-group-tab="categories">카테고리</button>
+            <button type="button" role="tab" aria-selected="false" data-group-tab="schedule">선생님 일정</button>
+          </div>
+          <button class="primary-button" type="button" id="groupAddButton">＋ 클래스 추가</button>
         </div>
         <div data-group-panel="classes">
           <div class="cs-toolbar"><select id="classYear" aria-label="년도"><option value="2025">2025년</option><option value="2026" selected>2026년</option><option value="2027">2027년</option></select><select id="classTerm" aria-label="학기"><option value="all">전체 학기</option><option value="1">1학기</option><option value="2" selected>2학기</option></select><p>총 <strong id="classCount">0</strong>개 클래스</p></div>

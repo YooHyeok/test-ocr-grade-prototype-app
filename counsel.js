@@ -308,7 +308,8 @@ function csRenderGroupTabs() {
   document.querySelectorAll("[data-group-panel]").forEach((panel) => { panel.hidden = panel.dataset.groupPanel !== csView.groupTab; });
   const addButton = document.querySelector("#groupAddButton");
   addButton.textContent = csView.groupTab === "classes" ? "＋ 클래스 추가" : "＋ 카테고리 추가";
-  addButton.hidden = csView.groupTab === "schedule";
+  // 선생님 일정 탭에는 추가 버튼이 없지만, 탭 줄 높이가 바뀌지 않게 자리는 남긴다.
+  addButton.style.visibility = csView.groupTab === "schedule" ? "hidden" : "";
   if (csView.groupTab === "classes") csRenderClasses();
   if (csView.groupTab === "schedule") csRenderSchedule();
 }
