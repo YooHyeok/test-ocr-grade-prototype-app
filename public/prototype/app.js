@@ -864,6 +864,7 @@ function showResultScan(paper) {
   ensureGrading(record);
   document.querySelector("#resultModal h2").textContent = "채점 결과";
   document.querySelector("#resultScan").innerHTML = buildPrintSheet(record, record.grading.map((item) => item.mark), gradedScore(record), true);
+  if (typeof csRenderResultExtras === "function") csRenderResultExtras(record);
   document.querySelector("#resultModal").classList.remove("hidden");
 }
 /**
@@ -876,6 +877,7 @@ function showOriginalScan(paper) {
   ensureGrading(record);
   document.querySelector("#resultModal h2").textContent = "원본 시험지";
   document.querySelector("#resultScan").innerHTML = buildPrintSheet(record, record.grading.map(() => null), null, true);
+  if (typeof csRenderResultExtras === "function") csRenderResultExtras(null);
   document.querySelector("#resultModal").classList.remove("hidden");
 }
 let gradingRecord = null;
@@ -944,6 +946,7 @@ function renderGrading() {
   document.querySelector("#manualControl").innerHTML = `<div class="manual-box"><div class="grade-list">${rows}</div></div>`;
   document.querySelector("#manualResult").innerHTML = buildPrintSheet(record, list.map((item) => item.mark), manualScore);
   const done = record.status === "채점 완료";
+  if (typeof csRenderGradeFeedback === "function") csRenderGradeFeedback(record);
   document.querySelector("#gradeFooter").innerHTML = `<span class="grade-note">${done ? "채점 완료됨 · 언제든 수정 가능" : "평가자가 완료를 눌러야 채점 완료됩니다"}</span><div class="grade-actions-end"><button type="button" class="secondary-button" data-open-print>🖨 인쇄</button><button type="button" class="primary-button" data-complete>${done ? "다시 완료" : "채점 완료"}</button></div>`;
 }
 /**
@@ -1063,8 +1066,7 @@ printPreviewModal.addEventListener("click", (event) => {
 document.querySelector("#studentCards").addEventListener("click", (event) => {
   const button = event.target.closest("[data-student-detail]");
   if (!button) return;
-  const name = button.dataset.studentDetail;
-  openExamDetail(records.find((record) => record.student === name) || { student:name, grade:"-", academy:"라온 학원", className:"-", category:"과학 · 산화 환원", paper:"최근 시험지", date:"-", score:0, status:"검토 필요" });
+  csOpenStudentDetail(button.dataset.studentDetail);
 });
 const mobileQuery = globalThis.matchMedia("(max-width: 600px)");
 let desktopRole = "admin";
@@ -1073,7 +1075,7 @@ let desktopRole = "admin";
  * @param {string} nextRole - 적용할 역할("admin" 또는 "student")
  * @returns {void}
  */
-function applyRole(nextRole) {
+function applyRole(nextRole, keepPage = false) {
   if (!mobileQuery.matches) desktopRole=nextRole;
   role=mobileQuery.matches ? "student" : nextRole; const student=role === "student";
   document.body.classList.toggle("student-mode", student);
@@ -1085,7 +1087,11 @@ function applyRole(nextRole) {
   const tooltip=student ? "선생님 모드로 전환" : "학생 모드로 전환";
   collapsedToggle.dataset.tooltip=tooltip;
   collapsedToggle.setAttribute("aria-label",tooltip);
-  showPage(student ? "my-papers" : "dashboard");
+  // 뷰포트 변화로 역할이 되돌아온 경우(keepPage)에는 보던 화면을 유지한다. 그 역할에서 볼 수 없는 화면이면 기본 화면으로.
+  const current = document.body.dataset.currentPage;
+  const panel = current && document.querySelector(`[data-page="${current}"]`);
+  const allowed = panel && !panel.classList.contains(student ? "teacher-only" : "student-only");
+  showPage(keepPage && allowed ? current : (student ? "my-papers" : "dashboard"));
 }
 document.querySelectorAll("[data-role]").forEach((button) => button.addEventListener("click", () => applyRole(button.dataset.role)));
 document.querySelector("[data-collapsed-role-toggle]").addEventListener("click", () => applyRole(role === "student" ? "admin" : "student"));
@@ -1098,7 +1104,7 @@ document.querySelector("[data-collapsed-role-toggle]").addEventListener("click",
 function syncRoleToViewport() {
   if (document.body.classList.contains("print-record")) return;
   const next = mobileQuery.matches ? "student" : desktopRole;
-  if (next !== role) applyRole(next);
+  if (next !== role) applyRole(next, true);
 }
 if (mobileQuery.addEventListener) mobileQuery.addEventListener("change", syncRoleToViewport);
 else mobileQuery.addListener(syncRoleToViewport);
@@ -2614,3 +2620,61 @@ renderMc();
 applyRole(mobileQuery.matches ? "student" : desktopRole);
 // 기획 확인용: 주소 끝에 #login, #signup을 붙이면 해당 화면이 바로 열린다.
 if (["#login","#signup"].includes(location.hash)) openAuth(location.hash.slice(1));
+
+/**
+ * 화면 제목 "시험지 관리 · 주관식"을 경로처럼 그린다: 앞 단계는 흐리게, 사이는 꺾쇠 선, 현재 위치는 진하게.
+ * showPage가 textContent로 제목을 넣은 뒤 다시 그린다.
+ */
+(() => {
+  const CHEVRON = '<span class="crumb-sep" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none"><path d="M1.5 1.5 5.5 5.5 1.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+  const title = document.querySelector("#pageTitle");
+  if (!title) return;
+  /**
+   * 제목 글을 경로 마크업으로 바꾼다.
+   * @returns {void}
+   */
+  function render() {
+    const parts = title.textContent.split(" · ").map((part) => part.trim()).filter(Boolean);
+    if (parts.length < 2 || title.querySelector(".crumb-sep")) return;
+    title.innerHTML = parts.map((part, index) => (index === parts.length - 1 ? `<span class="crumb-current">${part}</span>` : `<span class="crumb">${part}</span>${CHEVRON}`)).join("");
+  }
+  new MutationObserver(render).observe(title, { childList: true, characterData: true, subtree: true });
+  render();
+})();
+
+/**
+ * 접힌 사이드바 플라이아웃: 그룹에 마우스가 들어오면 열고, 나가면 닫는다.
+ * 하위 메뉴를 클릭하면 화면이 바뀌면서 바로 닫히고, 마우스가 다시 들어와야 다시 열린다.
+ */
+(() => {
+  const OPEN = "flyout-open";
+  const collapsed = () => document.body.classList.contains("sidebar-collapsed");
+  document.querySelectorAll("#desktopNav .nav-group").forEach((group) => {
+    group.addEventListener("mouseenter", () => { if (collapsed()) group.classList.add(OPEN); });
+    group.addEventListener("mouseleave", () => group.classList.remove(OPEN));
+    group.addEventListener("click", (event) => {
+      if (!collapsed()) return;
+      // 하위 메뉴를 고르면 닫는다. (상위 버튼 클릭은 아코디언 토글이라 그대로 둔다)
+      if (event.target.closest(".nav-child")) group.classList.remove(OPEN);
+    });
+  });
+  // 사이드바를 펼치면 열려 있던 플라이아웃은 모두 닫는다.
+  document.querySelector("[data-sidebar-toggle]")?.addEventListener("click", () => {
+    document.querySelectorAll(`#desktopNav .nav-group.${OPEN}`).forEach((group) => group.classList.remove(OPEN));
+  });
+})();
+
+/**
+ * 사이드바 접힘 상태를 저장해 새로고침해도 유지한다. (복원은 <head>의 인라인 스크립트가 먼저 한다)
+ */
+(() => {
+  const KEY = "prototype-sidebar-collapsed";
+  const toggle = document.querySelector("[data-sidebar-toggle]");
+  if (!toggle) return;
+  const collapsed = document.body.classList.contains("sidebar-collapsed");
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  toggle.setAttribute("aria-label", collapsed ? "사이드바 펼치기" : "사이드바 접기");
+  toggle.addEventListener("click", () => {
+    try { localStorage.setItem(KEY, document.body.classList.contains("sidebar-collapsed") ? "1" : "0"); } catch { /* 저장 못 해도 동작은 한다 */ }
+  });
+})();
