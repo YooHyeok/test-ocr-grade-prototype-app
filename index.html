@@ -6,40 +6,45 @@
     <title>쪽지시험 | 단답형 채점 관리</title>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-    <link rel="stylesheet" href="./styles.css?v=71" />
+    <script>
+      // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
+      try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
+    </script>
+    <link rel="stylesheet" href="./styles.css?v=73" />
   </head>
   <body>
+    <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
     <aside class="sidebar">
       <div class="sidebar-head"><div class="brand"><div><strong>쪽지시험</strong><span>단답형 채점 관리</span></div></div><button class="sidebar-toggle" type="button" aria-label="사이드바 접기" aria-expanded="true" data-sidebar-toggle><i></i><i></i><i></i></button></div>
       <nav class="main-nav" id="desktopNav">
-        <button class="nav-link active teacher-only" type="button" data-page="dashboard" data-tooltip="대시보드"><span>⌂</span>대시보드</button>
+        <button class="nav-link active teacher-only" type="button" data-page="dashboard" data-tooltip="대시보드"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></svg></span>대시보드</button>
         <div class="nav-group teacher-only" data-nav-group="templates">
-          <button class="nav-link nav-parent" type="button" data-accordion-toggle="templates" data-tooltip="시험지 관리"><span>▧</span>시험지 관리<i class="nav-caret"></i></button>
-          <div class="nav-children" data-accordion="templates">
+          <button class="nav-link nav-parent" type="button" data-accordion-toggle="templates" data-tooltip="시험지 관리"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg></span>시험지 관리<i class="nav-caret"></i></button>
+          <div class="nav-children" data-accordion="templates" data-flyout-title="시험지 관리">
             <button class="nav-link nav-child" type="button" data-page="templates" data-tooltip="주관식">주관식</button>
             <button class="nav-link nav-child" type="button" data-page="templates-mc" data-tooltip="객관식">객관식</button>
           </div>
         </div>
-        <button class="nav-link teacher-only" type="button" data-page="records" data-tooltip="채점 관리"><span>▤</span>채점 관리</button>
-        <button class="nav-link teacher-only" type="button" data-page="counsel" data-tooltip="상담 요청"><span>✉</span>상담 요청<b class="nav-count" id="counselBadge" hidden></b></button>
+        <button class="nav-link teacher-only" type="button" data-page="records" data-tooltip="채점 관리"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></svg></span>채점 관리</button>
+        <button class="nav-link teacher-only" type="button" data-page="counsel" data-tooltip="상담 요청"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></svg><b class="nav-count" id="counselBadge" hidden></b></span>상담 요청</button>
         <div class="nav-group teacher-only" data-nav-group="users">
-          <button class="nav-link nav-parent" type="button" data-accordion-toggle="users" data-tooltip="사용자 관리"><span>♧</span>사용자 관리<i class="nav-caret"></i></button>
-          <div class="nav-children" data-accordion="users">
+          <button class="nav-link nav-parent" type="button" data-accordion-toggle="users" data-tooltip="사용자 관리"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg></span>사용자 관리<i class="nav-caret"></i></button>
+          <div class="nav-children" data-accordion="users" data-flyout-title="사용자 관리">
             <button class="nav-link nav-child" type="button" data-page="students" data-tooltip="학생 관리">학생 관리</button>
             <button class="nav-link nav-child" type="button" data-page="teachers" data-tooltip="선생님 관리">선생님 관리</button>
           </div>
         </div>
-        <button class="nav-link teacher-only" type="button" data-page="categories" data-tooltip="그룹 관리"><span>▦</span>그룹 관리</button>
+        <button class="nav-link teacher-only" type="button" data-page="categories" data-tooltip="그룹 관리"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /><path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /><path d="M3 5a2 2 0 0 0 2 2h3" /><path d="M3 3v13a2 2 0 0 0 2 2h3" /></svg></span>그룹 관리</button>
         <div class="nav-group teacher-only" data-nav-group="settings">
-          <button class="nav-link nav-parent" type="button" data-accordion-toggle="settings" data-tooltip="설정"><span>⚙</span>설정<i class="nav-caret"></i></button>
-          <div class="nav-children" data-accordion="settings">
+          <button class="nav-link nav-parent" type="button" data-accordion-toggle="settings" data-tooltip="설정"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg></span>설정<i class="nav-caret"></i></button>
+          <div class="nav-children" data-accordion="settings" data-flyout-title="설정">
             <button class="nav-link nav-child" type="button" data-page="system-settings" data-tooltip="시스템">시스템</button>
             <button class="nav-link nav-child" type="button" data-page="settings" data-tooltip="채점 정책">채점 정책</button>
           </div>
         </div>
-        <button class="nav-link student-only" type="button" data-page="my-papers" data-tooltip="내 시험지"><span>▤</span>내 시험지</button>
-        <button class="nav-link student-only" type="button" data-page="my-counsel" data-tooltip="내 상담"><span>✉</span>내 상담</button>
-        <button class="nav-link student-only" type="button" data-open-upload data-tooltip="시험지 첨부"><span>＋</span>시험지 첨부</button>
+        <button class="nav-link student-only" type="button" data-page="my-papers" data-tooltip="내 시험지"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg></span>내 시험지</button>
+        <button class="nav-link student-only" type="button" data-page="my-counsel" data-tooltip="내 상담"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></svg></span>내 상담</button>
+        <button class="nav-link student-only" type="button" data-open-upload data-tooltip="시험지 첨부"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /><circle cx="12" cy="13" r="3" /></svg></span>시험지 첨부</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="academy-mini"><span class="mini-label">현재 학원</span><strong>라온 학원</strong><span>전체 권한</span></div>
@@ -75,10 +80,10 @@
           </div>
         </section>
         <section class="quick-grid">
-          <button class="quick-card" type="button" data-page="templates"><span>▧</span><div><strong>시험지 관리</strong><small>양식 이미지와 OCR 영역 설정</small></div></button>
-          <button class="quick-card" type="button" data-page="records"><span>▤</span><div><strong>채점 관리</strong><small>전체 시험지 이력 확인</small></div></button>
-          <button class="quick-card" type="button" data-page="students"><span>♧</span><div><strong>사용자 관리</strong><small>학생·선생님 계정과 가입 승인</small></div></button>
-          <button class="quick-card" type="button" data-page="categories"><span>▦</span><div><strong>그룹 관리</strong><small>학교급 · 과목 · 단원 분류</small></div></button>
+          <button class="quick-card" type="button" data-page="templates"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg></span><div><strong>시험지 관리</strong><small>양식 이미지와 OCR 영역 설정</small></div></button>
+          <button class="quick-card" type="button" data-page="records"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></svg></span><div><strong>채점 관리</strong><small>전체 시험지 이력 확인</small></div></button>
+          <button class="quick-card" type="button" data-page="students"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg></span><div><strong>사용자 관리</strong><small>학생·선생님 계정과 가입 승인</small></div></button>
+          <button class="quick-card" type="button" data-page="categories"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /><path d="M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z" /><path d="M3 5a2 2 0 0 0 2 2h3" /><path d="M3 3v13a2 2 0 0 0 2 2h3" /></svg></span><div><strong>그룹 관리</strong><small>학교급 · 과목 · 단원 분류</small></div></button>
         </section>
         <section class="dash-row">
           <article class="dash-card"><div class="dash-head"><div><p class="eyebrow mint">THIS WEEK</p><h3>이번 주 채점 현황</h3></div><p class="dash-total">총 <strong id="weeklyTotal">0</strong>장</p></div><div class="weekly-chart" id="weeklyChart"></div><div class="chart-legend"><span><i class="done"></i>채점 완료</span><span><i class="review"></i>검토 필요</span></div></article>
@@ -333,7 +338,7 @@
     </main>
 
     <nav class="mobile-nav" id="mobileNav">
-      <button class="active teacher-only" type="button" data-page="dashboard"><span>⌂</span>홈</button><button class="teacher-only" type="button" data-page="records"><span>▤</span>기록</button><button type="button" data-open-upload><span>＋</span><strong>시험지 첨부</strong></button><button class="teacher-only" type="button" data-page="students"><span>♧</span>사용자</button><button class="teacher-only" type="button" data-page="settings"><span>⚙</span>설정</button><button class="student-only" type="button" data-page="my-papers"><span>▤</span>내 시험지</button><button class="student-only" type="button" data-page="my-counsel"><span>✉</span>내 상담</button><button class="student-only mobile-myinfo" type="button" data-page="my-info"><span>☺</span>내 정보</button>
+      <button class="active teacher-only" type="button" data-page="dashboard"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></svg></span>홈</button><button class="teacher-only" type="button" data-page="records"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="m9 14 2 2 4-4" /></svg></span>기록</button><button type="button" data-open-upload><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z" /><circle cx="12" cy="13" r="3" /></svg></span><strong>시험지 첨부</strong></button><button class="teacher-only" type="button" data-page="students"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" /></svg></span>사용자</button><button class="teacher-only" type="button" data-page="settings"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /><circle cx="12" cy="12" r="3" /></svg></span>설정</button><button class="student-only" type="button" data-page="my-papers"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" /></svg></span>내 시험지</button><button class="student-only" type="button" data-page="my-counsel"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></svg></span>내 상담</button><button class="student-only mobile-myinfo" type="button" data-page="my-info"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" /></svg></span>내 정보</button>
     </nav>
 
     <div class="modal-backdrop hidden" id="uploadModal">
@@ -528,7 +533,7 @@
       </section>
     </div>
     <div class="profile-menu" id="profileMenu" role="menu" aria-label="계정 메뉴" hidden>
-      <button type="button" role="menuitem" data-page="my-info"><span>☺</span>내 정보</button>
+      <button type="button" role="menuitem" data-page="my-info"><span class="nav-icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ><circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" /></svg></span>내 정보</button>
       <button type="button" role="menuitem" data-logout><span>⎋</span>로그아웃</button>
     </div>
     <div class="modal-backdrop hidden" id="termsModal">
@@ -559,7 +564,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=71"></script>
-    <script src="./counsel.js?v=71"></script>
+    <script src="./app.js?v=73"></script>
+    <script src="./counsel.js?v=73"></script>
   </body>
 </html>
