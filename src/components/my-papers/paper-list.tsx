@@ -6,6 +6,10 @@ type Props = {
   papers: MyPaper[];
   /** 필터 조건에 맞는 전체 건수 */
   total: number;
+  onOriginal: (paper: MyPaper) => void;
+  onResult: (paper: MyPaper) => void;
+  onGrade: (paper: MyPaper) => void;
+  onDelete: (paper: MyPaper) => void;
 };
 
 /**
@@ -13,7 +17,14 @@ type Props = {
  * @param {Props} props
  * @returns {JSX.Element}
  */
-export default function PaperList({ papers, total }: Readonly<Props>) {
+export default function PaperList({
+  papers,
+  total,
+  onOriginal,
+  onResult,
+  onGrade,
+  onDelete,
+}: Readonly<Props>) {
   return (
     <>
       <p className="text-muted-foreground mx-0.5 mt-4 text-xs">
@@ -26,7 +37,14 @@ export default function PaperList({ papers, total }: Readonly<Props>) {
           </p>
         )}
         {papers.map((paper) => (
-          <PaperCard key={paper.id} paper={paper} />
+          <PaperCard
+            key={paper.id}
+            paper={paper}
+            onOriginal={onOriginal}
+            onResult={onResult}
+            onGrade={onGrade}
+            onDelete={onDelete}
+          />
         ))}
       </div>
     </>
