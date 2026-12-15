@@ -2665,6 +2665,22 @@ if (["#login","#signup"].includes(location.hash)) openAuth(location.hash.slice(1
 })();
 
 /**
+ * 좁은 화면(820px 이하)에서는 사이드바를 항상 접는다. 넓어지면 사용자가 저장해 둔 접힘 상태로 돌아간다.
+ * 접힘 모양은 토글로 접었을 때와 같은 .sidebar-collapsed 규칙 한 벌을 쓴다.
+ */
+(() => {
+  const narrow = globalThis.matchMedia("(max-width: 820px)");
+  const KEY = "prototype-sidebar-collapsed";
+  const apply = () => {
+    let saved = false;
+    try { saved = localStorage.getItem(KEY) === "1"; } catch { /* 저장소 없음 */ }
+    document.body.classList.toggle("sidebar-collapsed", narrow.matches || saved);
+  };
+  if (narrow.addEventListener) narrow.addEventListener("change", apply); else narrow.addListener(apply);
+  apply();
+})();
+
+/**
  * 사이드바 접힘 상태를 저장해 새로고침해도 유지한다. (복원은 <head>의 인라인 스크립트가 먼저 한다)
  */
 (() => {
