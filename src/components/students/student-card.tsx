@@ -6,20 +6,26 @@ type Props = {
   student: Student;
   /** 잠긴 계정의 잠금 해제 (없으면 버튼을 보여주지 않는다) */
   onUnlock?: (student: Student) => void;
+  /** 상세 보기: 학생의 채점 이력·점수 추이·학기별 피드백 창을 연다 */
+  onDetail?: (student: Student) => void;
   busy?: boolean;
 };
 
 /**
  * 학생 카드 하나 (아바타, 이름, 클래스, 안내 문구). 막 가입 승인한 학생은 신규 가입 배지,
  * 계정 상태(잠김·계정 없음) 배지를 단다. 잠긴 계정은 잠금 해제 버튼을 보여준다.
- * TODO: 상세 보기 연결
+ * 상세 보기는 학생의 채점 이력·점수 추이·학기별 피드백 창을 연다.
  * @param {Props} props
  * @returns {JSX.Element}
  */
-function StudentCard({ student, onUnlock, busy }: Readonly<Props>) {
+function StudentCard({ student, onUnlock, onDetail, busy }: Readonly<Props>) {
   const handleUnlock = useCallback(
     () => onUnlock?.(student),
     [onUnlock, student],
+  );
+  const handleDetail = useCallback(
+    () => onDetail?.(student),
+    [onDetail, student],
   );
   return (
     <article className="surface flex items-center gap-3 p-4">
@@ -56,7 +62,12 @@ function StudentCard({ student, onUnlock, busy }: Readonly<Props>) {
           잠금 해제
         </button>
       ) : (
-        <button type="button" className="text-primary text-xs font-bold">
+        <button
+          type="button"
+          onClick={handleDetail}
+          aria-label={`${student.name} 상세 보기`}
+          className="text-primary text-xs font-bold hover:underline"
+        >
           상세 보기
         </button>
       )}

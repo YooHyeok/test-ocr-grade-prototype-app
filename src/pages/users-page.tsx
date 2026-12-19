@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import SegmentedTabs, { type TabOption } from "@/components/segmented-tabs";
 import RejectSignupDialog from "@/components/students/reject-signup-dialog";
 import SignupApprovalTable from "@/components/students/signup-approval-table";
+import StudentDetailDialog from "@/components/students/student-detail-dialog";
 import StudentList from "@/components/students/student-list";
 import AddAccountDialog from "@/components/users/add-account-dialog";
 import TeacherCard from "@/components/users/teacher-card";
@@ -73,6 +74,8 @@ export default function UsersPage({ role }: Readonly<Props>) {
   const [view, setView] = useState<View>("list");
   const [rejecting, setRejecting] = useState<SignupRequest | null>(null);
   const [adding, setAdding] = useState<AppRole | null>(null);
+  /** 상세 보기로 연 학생 이름 */
+  const [detailStudent, setDetailStudent] = useState<string | null>(null);
   const teacherTab = role === "teacher";
   const { data: roster = [], isLoading: loadingRoster } =
     useStudentsData(!teacherTab);
@@ -185,6 +188,11 @@ export default function UsersPage({ role }: Readonly<Props>) {
     },
     [handleUnlock],
   );
+  const handleStudentDetail = useCallback(
+    (student: Student) => setDetailStudent(student.name),
+    [],
+  );
+  const handleDetailClose = useCallback(() => setDetailStudent(null), []);
   const handleTeacherUnlock = useCallback(
     (teacher: UserSummary) => handleUnlock(teacher, teacher.id),
     [handleUnlock],
@@ -235,6 +243,7 @@ export default function UsersPage({ role }: Readonly<Props>) {
             <StudentList
               students={students}
               onUnlock={handleStudentUnlock}
+              onDetail={handleStudentDetail}
               busy={unlocking}
             />
           )}
@@ -263,6 +272,10 @@ export default function UsersPage({ role }: Readonly<Props>) {
         role={adding}
         classes={classes}
         onClose={handleAddClose}
+      />
+      <StudentDetailDialog
+        student={detailStudent}
+        onClose={handleDetailClose}
       />
     </>
   );

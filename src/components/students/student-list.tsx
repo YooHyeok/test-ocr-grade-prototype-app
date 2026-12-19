@@ -4,6 +4,7 @@ import StudentCard from "./student-card";
 type Props = {
   students: Student[];
   onUnlock?: (student: Student) => void;
+  onDetail?: (student: Student) => void;
   busy?: boolean;
 };
 
@@ -15,6 +16,7 @@ type Props = {
 export default function StudentList({
   students,
   onUnlock,
+  onDetail,
   busy,
 }: Readonly<Props>) {
   return (
@@ -24,6 +26,7 @@ export default function StudentList({
           key={student.id ?? student.name}
           student={student}
           onUnlock={onUnlock}
+          onDetail={onDetail}
           busy={busy}
         />
       ))}
