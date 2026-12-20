@@ -2,6 +2,7 @@
  * Supabase 연동 전까지 화면에서 사용하는 임시 데이터.
  * 기획 프로토타입(public/prototype/app.js)의 예시 데이터를 그대로 옮겼다.
  */
+import type { ClassInfo, TeacherSchedule } from "@/lib/counsel";
 import type {
   CategoryGroup,
   GradingRecord,
@@ -234,6 +235,95 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
 ];
 
 export const TEACHERS = ["전선생", "이선생", "박선생"];
+
+/** 데모 학생 계정(student@demo.com) 이름. 상담 데모 데이터에 쓴다 */
+export const DEMO_STUDENT = "김학생";
+
+/** 클래스 (년도·학기·학년·담당 선생님·수업 시간표·학생) */
+export const CLASSES: ClassInfo[] = [
+  {
+    id: 1,
+    name: "고2 과학",
+    year: 2026,
+    term: 2,
+    grade: "고2",
+    teacher: "전선생",
+    times: [
+      { day: 1, start: "18:00", end: "19:30" },
+      { day: 3, start: "18:00", end: "19:30" },
+    ],
+    students: ["유재혁", "허재녕", DEMO_STUDENT],
+  },
+  {
+    id: 2,
+    name: "중3 수학 심화",
+    year: 2026,
+    term: 2,
+    grade: "중3",
+    teacher: "이선생",
+    times: [
+      { day: 2, start: "17:00", end: "18:30" },
+      { day: 4, start: "17:00", end: "18:30" },
+    ],
+    students: ["박지효", "황진미"],
+  },
+  {
+    id: 3,
+    name: "고1 영어 A",
+    year: 2026,
+    term: 2,
+    grade: "고1",
+    teacher: "박선생",
+    times: [{ day: 5, start: "16:00", end: "17:30" }],
+    students: ["김의수"],
+  },
+  {
+    id: 4,
+    name: "고1 과학",
+    year: 2026,
+    term: 2,
+    grade: "고1",
+    teacher: "전선생",
+    times: [{ day: 5, start: "15:00", end: "16:30" }],
+    students: [],
+  },
+  {
+    id: 5,
+    name: "고2 과학",
+    year: 2026,
+    term: 1,
+    grade: "고2",
+    teacher: "전선생",
+    times: [{ day: 2, start: "18:00", end: "19:30" }],
+    students: ["유재혁", "허재녕"],
+  },
+];
+
+/** 선생님 출강 일정(요일별 시간)·휴무일 */
+export const TEACHER_SCHEDULES: Record<string, TeacherSchedule> = {
+  전선생: {
+    days: {
+      1: { start: "14:00", end: "21:00" },
+      3: { start: "14:00", end: "21:00" },
+      5: { start: "13:00", end: "19:00" },
+    },
+    holidays: [],
+  },
+  이선생: {
+    days: {
+      2: { start: "14:00", end: "21:00" },
+      4: { start: "14:00", end: "21:00" },
+    },
+    holidays: [],
+  },
+  박선생: {
+    days: {
+      5: { start: "13:00", end: "20:00" },
+      6: { start: "10:00", end: "15:00" },
+    },
+    holidays: [],
+  },
+};
 
 export const TEACHER_ASSIGNMENTS: TeacherAssignment[] = [
   {

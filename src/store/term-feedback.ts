@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { combine, devtools } from "zustand/middleware";
+import { DEMO_STUDENT } from "@/lib/mock-data";
 
 /**
  * 학기별 선생님 피드백 (학생 상세 › 학기별 피드백). 학생 본인과 선생님만 보고, 수정은 선생님만.
@@ -15,6 +16,10 @@ const initialState: State = {
     유재혁: {
       "2026-1":
         "개념 이해가 빠르고 질문을 잘 해요. 시험 막바지에 시간이 부족해 마지막 문항을 비우는 경우가 있으니, 어려운 문항은 표시해 두고 넘어가는 연습을 해 보세요.",
+    },
+    [DEMO_STUDENT]: {
+      "2026-1":
+        "단어 시험은 꾸준히 좋아지고 있어요. 서술형에서 맞춤법 실수로 점수를 잃는 일이 있으니, 답을 쓴 뒤 한 번 소리 내어 읽어 보는 습관을 들여 보세요.",
     },
   },
 };
