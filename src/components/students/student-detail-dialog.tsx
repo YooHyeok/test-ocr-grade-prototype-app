@@ -20,7 +20,9 @@ import {
   type HistoryFilter,
 } from "@/lib/student-history";
 import { useGradingActions, useGradingRecords } from "@/store/grading";
+import { useExamFeedbacks } from "@/store/counsel";
 import { useTermFeedback, useTermFeedbackActions } from "@/store/term-feedback";
+import { useTeacherOf } from "@/hooks/use-counsel-people";
 import ScoreTrend from "./score-trend";
 
 type Props = {
@@ -151,6 +153,8 @@ function StudentDetailBody({ student }: Readonly<BodyProps>) {
   const records = useGradingRecords();
   const { open } = useGradingActions();
   const notes = useTermFeedback(student);
+  const examFeedback = useExamFeedbacks();
+  const teacher = useTeacherOf(student);
   const [filter, setFilter] = useState<HistoryFilter>(ALL_HISTORY_FILTER);
   const [gradingKey, setGradingKey] = useState<string | null>(null);
 
@@ -188,7 +192,7 @@ function StudentDetailBody({ student }: Readonly<BodyProps>) {
           <p className="eyebrow">STUDENT</p>
           <DialogTitle className="text-xl">{student}</DialogTitle>
           <DialogDescription className="mt-1 text-[13px]">
-            {info?.grade ?? "-"} · {info?.className ?? "-"}
+            {info?.grade ?? "-"} · {info?.className ?? "-"} · 담당 {teacher}
           </DialogDescription>
         </div>
       </div>
@@ -263,7 +267,7 @@ function StudentDetailBody({ student }: Readonly<BodyProps>) {
                 <HistoryRow
                   key={recordKey(entry.record)}
                   entry={entry}
-                  hasFeedback={false}
+                  hasFeedback={Boolean(examFeedback[recordKey(entry.record)])}
                   onOpen={handleOpen}
                 />
               ))}

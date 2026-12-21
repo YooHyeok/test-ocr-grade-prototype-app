@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Printer } from "lucide-react";
+import ExamFeedbackBox from "@/components/counsel/exam-feedback-box";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -161,6 +162,8 @@ function GradingBody({ recordKey, record, items }: Readonly<BodyProps>) {
         </GradeColumn>
       </div>
 
+      <ExamFeedbackBox key={recordKey} record={record} />
+
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-t pt-3">
         <span className="text-muted-foreground text-[11px]">
           {done
@@ -196,6 +199,7 @@ function GradingBody({ recordKey, record, items }: Readonly<BodyProps>) {
  * 채점 모달 (프로토타입 examDetailModal). 채점 관리 행·학생 상세 보기에서 연다.
  * 자동채점(명확히 인식한 정답만 ○)을 보고 가운데에서 ○/×로 수동채점한 뒤 채점 완료를 누른다.
  * 완료 후에도 고칠 수 있고, 고치면 점수가 바로 바뀐다. 인쇄는 선택 인쇄 창으로 연다.
+ * 아래에 시험별 선생님 피드백(선택)을 쓸 수 있다.
  * @param {Props} props
  * @returns {JSX.Element}
  */
