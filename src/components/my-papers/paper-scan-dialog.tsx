@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import ResultCounsel from "@/components/counsel/result-counsel";
 import GradedSheet from "@/components/grading/graded-sheet";
 import {
   Dialog,
@@ -78,6 +79,7 @@ function PaperScanBody({ paper, mode, studentName }: Readonly<BodyProps>) {
         size="panel"
         photo
       />
+      {mode === "result" && <ResultCounsel record={record} items={items} />}
       <DialogDescription className="text-[11px] leading-[1.55] text-[#87938f]">
         {COPY[mode].help}
       </DialogDescription>
@@ -87,6 +89,7 @@ function PaperScanBody({ paper, mode, studentName }: Readonly<BodyProps>) {
 
 /**
  * 내 시험지의 원본 보기 / 채점 결과 창 (프로토타입 resultModal)
+ * 채점 결과에서는 선생님 피드백을 보고 피드백 요청·면담 신청을 보낼 수 있다.
  * @param {Props} props
  * @returns {JSX.Element}
  */
@@ -105,7 +108,7 @@ export default function PaperScanDialog({
   return (
     <Dialog open={paper !== null} onOpenChange={handleOpenChange}>
       <DialogContent
-        className="max-h-[92vh] overflow-y-auto sm:max-w-[min(820px,96vw)]"
+        className="grid max-h-[92vh] gap-4 overflow-y-auto sm:max-w-[min(820px,96vw)]"
         data-testid="paper-scan-dialog"
       >
         {paper && (
