@@ -23,6 +23,7 @@ const UsersPage = lazy(() => import("@/pages/users-page"));
 const GroupsPage = lazy(() => import("@/pages/groups-page"));
 const SettingsPage = lazy(() => import("@/pages/settings-page"));
 const MyPapersPage = lazy(() => import("@/pages/my-papers-page"));
+const MyCounselPage = lazy(() => import("@/pages/my-counsel-page"));
 const UploadPage = lazy(() => import("@/pages/upload-page"));
 const SystemSettingsPage = lazy(() => import("@/pages/system-settings-page"));
 const MyInfoPage = lazy(() => import("@/pages/my-info-page"));
@@ -102,6 +103,7 @@ export default function RootRoute() {
 
           <Route element={<RoleOnlyLayout mode="student" />}>
             <Route path="/my-papers" element={<MyPapersPage />} />
+            <Route path="/my-counsel" element={<MyCounselPage />} />
             <Route path="/upload" element={<UploadPage />} />
           </Route>
         </Route>

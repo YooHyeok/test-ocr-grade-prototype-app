@@ -144,6 +144,13 @@ export const MENU: MenuEntry[] = [
   },
   {
     mode: "student",
+    to: "/my-counsel",
+    label: "내 상담",
+    icon: MessageCircle,
+    subtitle: "선생님 피드백과 내가 보낸 피드백 요청·면담 신청을 확인합니다.",
+  },
+  {
+    mode: "student",
     to: "/upload",
     label: "시험지 첨부",
     icon: Plus,
