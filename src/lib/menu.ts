@@ -4,6 +4,7 @@ import {
   FileText,
   FolderTree,
   LayoutDashboard,
+  MessageCircle,
   Plus,
   Settings,
   UserRound,
@@ -23,6 +24,8 @@ export type MenuItem = {
   primary?: boolean;
   /** 시스템 관리자에게만 보이는 메뉴 */
   adminOnly?: boolean;
+  /** 메뉴 아이콘 위 건수 배지 (counsel: 처리 안 한 상담 요청) */
+  badge?: "counsel";
 };
 
 /** 하위 메뉴를 가진 아코디언 그룹 */
@@ -76,6 +79,14 @@ export const MENU: MenuEntry[] = [
     icon: ClipboardCheck,
     subtitle:
       "학원, 클래스, 카테고리, 학생별로 시험지 원본과 결과를 관리합니다.",
+  },
+  {
+    mode: "teacher",
+    to: "/counsel",
+    label: "상담 요청",
+    icon: MessageCircle,
+    badge: "counsel",
+    subtitle: "학생이 채점 결과에서 보낸 피드백 요청과 면담 신청을 확인합니다.",
   },
   {
     mode: "teacher",

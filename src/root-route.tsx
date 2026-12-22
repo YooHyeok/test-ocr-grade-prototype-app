@@ -18,6 +18,7 @@ const ExamSheetObjectivePage = lazy(
   () => import("@/pages/exam-sheet-objective-page"),
 );
 const GradingPage = lazy(() => import("@/pages/grading-page"));
+const CounselPage = lazy(() => import("@/pages/counsel-page"));
 const UsersPage = lazy(() => import("@/pages/users-page"));
 const GroupsPage = lazy(() => import("@/pages/groups-page"));
 const SettingsPage = lazy(() => import("@/pages/settings-page"));
@@ -71,6 +72,7 @@ export default function RootRoute() {
               element={<ExamSheetObjectivePage />}
             />
             <Route path="/grading" element={<GradingPage />} />
+            <Route path="/counsel" element={<CounselPage />} />
             <Route
               path="/users"
               element={<Navigate to="/users/students" replace />}
