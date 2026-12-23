@@ -6,6 +6,7 @@ import CategoryBoard from "@/components/groups/category-board";
 import ClassFormDialog from "@/components/groups/class-form-dialog";
 import ClassTable, { type ClassFilter } from "@/components/groups/class-table";
 import TeacherAssignment from "@/components/groups/teacher-assignment";
+import TeacherSchedulePanel from "@/components/groups/teacher-schedule-panel";
 import { useCounselTeacher } from "@/hooks/use-counsel-people";
 import type { ClassInfo } from "@/lib/counsel";
 import {
@@ -14,19 +15,21 @@ import {
   TEACHERS,
   TEACHER_ASSIGNMENTS,
 } from "@/lib/mock-data";
+import { cn } from "@/lib/utils";
 import { useClasses, useCounselActions } from "@/store/counsel";
 
-type Tab = "classes" | "categories";
+type Tab = "classes" | "categories" | "schedule";
 
 const TABS: TabOption<Tab>[] = [
   { value: "classes", label: "클래스" },
   { value: "categories", label: "카테고리" },
+  { value: "schedule", label: "선생님 일정" },
 ];
 
 /**
- * 그룹 관리 페이지: 클래스(수업 시간표·학생 배정) / 카테고리 탭.
- * 클래스 수업 시간은 학생 면담 가능 시간 계산에 쓰인다.
- * TODO: 클래스·카테고리 API 연동
+ * 그룹 관리 페이지: 클래스(수업 시간표·학생 배정) / 카테고리 / 선생님 일정(출강·휴무일) 탭.
+ * 클래스 수업 시간과 선생님 일정은 학생 면담 가능 시간 계산에 쓰인다.
+ * TODO: 클래스·카테고리·일정 API 연동
  * @returns {JSX.Element}
  */
 export default function GroupsPage() {
@@ -87,7 +90,13 @@ export default function GroupsPage() {
           onChange={setTab}
           ariaLabel="그룹 관리"
         />
-        <Button onClick={handleAdd}>
+        {/* 선생님 일정 탭에는 추가 버튼이 없지만, 탭 줄 높이가 바뀌지 않게 자리는 남긴다 */}
+        <Button
+          onClick={handleAdd}
+          className={cn(tab === "schedule" && "invisible")}
+          aria-hidden={tab === "schedule"}
+          tabIndex={tab === "schedule" ? -1 : undefined}
+        >
           <Plus />
           {tab === "classes" ? "클래스 추가" : "카테고리 추가"}
         </Button>
@@ -109,6 +118,7 @@ export default function GroupsPage() {
           />
         </>
       )}
+      {tab === "schedule" && <TeacherSchedulePanel />}
       <ClassFormDialog
         draft={draft}
         students={students}

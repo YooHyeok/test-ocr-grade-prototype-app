@@ -113,7 +113,8 @@ export const MENU: MenuEntry[] = [
     to: "/groups",
     label: "그룹 관리",
     icon: FolderTree,
-    subtitle: "학교급, 과목, 단원을 기준으로 시험지를 체계적으로 분류합니다.",
+    subtitle:
+      "클래스와 수업 시간표, 시험 카테고리, 선생님 출강 일정을 관리합니다.",
   },
   {
     mode: "teacher",
