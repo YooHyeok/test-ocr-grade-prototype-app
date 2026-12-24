@@ -227,11 +227,11 @@ export const EXAM_ANSWER_BANK: Record<string, [string, string][]> = {
 };
 
 export const CATEGORY_GROUPS: CategoryGroup[] = [
-  { title: "국어", units: "맞춤법 · 고전 문학" },
-  { title: "영어", units: "단어 · 숙어 · 문법" },
-  { title: "수학", units: "일차방정식 · 분수와 소수 · 함수" },
-  { title: "과학", units: "산화 환원 · 물질의 상태" },
-  { title: "사회", units: "우리나라 지리 · 조선 시대" },
+  { title: "국어", units: ["맞춤법", "고전 문학"] },
+  { title: "영어", units: ["단어", "숙어", "문법"] },
+  { title: "수학", units: ["일차방정식", "분수와 소수", "함수"] },
+  { title: "과학", units: ["산화 환원", "물질의 상태"] },
+  { title: "사회", units: ["우리나라 지리", "조선 시대"] },
 ];
 
 export const TEACHERS = ["전선생", "이선생", "박선생"];
@@ -327,18 +327,21 @@ export const TEACHER_SCHEDULES: Record<string, TeacherSchedule> = {
 
 export const TEACHER_ASSIGNMENTS: TeacherAssignment[] = [
   {
+    id: 1,
     category: "과학 · 산화 환원",
     className: "고2 과학",
     teacher: "전선생",
     role: "주 담당",
   },
   {
+    id: 2,
     category: "중3 수학 · 일차방정식",
     className: "중3 수학 심화",
     teacher: "이선생",
     role: "주 담당",
   },
   {
+    id: 3,
     category: "고1 영어 · 단어",
     className: "고1 영어 A",
     teacher: "박선생",

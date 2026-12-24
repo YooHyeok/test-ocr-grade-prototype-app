@@ -94,12 +94,15 @@ export type MyPaper = {
 
 /** 시험 카테고리 그룹 */
 export type CategoryGroup = {
+  /** 과목 (예: 과학) */
   title: string;
-  units: string;
+  /** 단원 (예: 산화 환원) */
+  units: string[];
 };
 
 /** 클래스별 담당 선생님 */
 export type TeacherAssignment = {
+  id: number;
   category: string;
   className: string;
   teacher: string;

@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { FolderTree } from "lucide-react";
+import { CATEGORY_SEPARATOR } from "@/lib/groups";
 import type { CategoryGroup } from "@/type";
 
 type Props = {
@@ -17,7 +18,9 @@ function CategoryCard({ group }: Readonly<Props>) {
     <article className="surface p-4.5">
       <FolderTree className="text-primary mb-2 size-6" />
       <h3 className="mb-1 text-[15px] font-bold">{group.title}</h3>
-      <p className="text-muted-foreground text-xs">{group.units}</p>
+      <p className="text-muted-foreground text-xs">
+        {group.units.join(CATEGORY_SEPARATOR)}
+      </p>
       <button type="button" className="text-primary mt-2.5 text-xs font-bold">
         카테고리 관리
       </button>
