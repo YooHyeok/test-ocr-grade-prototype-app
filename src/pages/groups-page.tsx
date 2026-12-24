@@ -14,7 +14,7 @@ import TeacherSchedulePanel from "@/components/groups/teacher-schedule-panel";
 import { useCounselTeacher } from "@/hooks/use-counsel-people";
 import type { ClassInfo } from "@/lib/counsel";
 import { CATEGORY_SEPARATOR } from "@/lib/groups";
-import { GRADING_RECORDS, TEACHERS } from "@/lib/mock-data";
+import { GRADING_RECORDS } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import { useClasses, useCounselActions } from "@/store/counsel";
 import {
@@ -170,7 +170,7 @@ export default function GroupsPage() {
       {tab === "categories" && (
         <>
           <CategoryBoard groups={categories} onManage={handleManageCategory} />
-          <TeacherAssignment assignments={assignments} teachers={TEACHERS} />
+          <TeacherAssignment />
         </>
       )}
       {tab === "schedule" && <TeacherSchedulePanel />}
