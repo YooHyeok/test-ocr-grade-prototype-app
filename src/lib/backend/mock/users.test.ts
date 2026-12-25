@@ -172,3 +172,43 @@ describe("mock 로그인 잠금", () => {
     expect((await signIn(backend, "student@demo.com")).status).toBe("active");
   });
 });
+
+describe("mock 비밀번호 찾기 (임시 비밀번호 재발급)", () => {
+  let backend: Backend;
+  beforeEach(() => {
+    backend = createMockBackend();
+  });
+
+  it("잠긴 학생을 재설정하면 잠금이 풀리고, 새 임시 비밀번호로만 로그인되며 변경이 필요하다", async () => {
+    for (let i = 0; i < 5; i++) await failSignIn(backend, "student@demo.com");
+    await signIn(backend, "teacher@demo.com");
+    const { tempPassword } = await backend.users.resetPassword("mock-student");
+    expect(tempPassword).toHaveLength(12);
+    await backend.auth.signOut();
+
+    await expect(signIn(backend, "student@demo.com")).rejects.toMatchObject({
+      code: "invalid_credentials",
+    });
+    const profile = await signIn(backend, "student@demo.com", tempPassword);
+    expect(profile).toMatchObject({
+      status: "active",
+      mustChangePassword: true,
+    });
+  });
+
+  it("본인·학생 요청·다른 학원 계정은 막는다", async () => {
+    await signIn(backend, "teacher@demo.com");
+    await expect(
+      backend.users.resetPassword("mock-teacher"),
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(backend.users.resetPassword("nobody")).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await backend.auth.signOut();
+
+    await signIn(backend, "student@demo.com");
+    await expect(
+      backend.users.resetPassword("mock-teacher"),
+    ).rejects.toMatchObject({ code: "forbidden" });
+  });
+});

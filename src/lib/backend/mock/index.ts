@@ -138,6 +138,9 @@ export function createMockBackend(): Backend {
       async unlock(profileId) {
         accounts.unlock(requireUser(), profileId);
       },
+      async resetPassword(profileId) {
+        return accounts.resetPassword(requireUser(), profileId);
+      },
     },
 
     notifications: {

@@ -79,6 +79,7 @@ const config = {
 | `GET` | `/api/users?role=teacher` | (관리자) | `200` `[{ "id", "name", "email", "role", "isAdmin", "phone", "status", "joinedAt": ISO, "mustChangePassword" }]` (소속 학원, 이름 순) |
 | `POST` | `/api/users` | `{ "role", "name", "email", "grade", "classId", "phone" }` | `200` `{ "tempPassword": "..." }` (관리자: 선생님·학생, 선생님: 학생. 학생은 학년·클래스 필수, 이미 가입한 이메일 `409 conflict`) |
 | `POST` | `/api/users/{id}/unlock` | | `204` (학생: 같은 학원 선생님·관리자, 선생님: 관리자) |
+| `POST` | `/api/users/{id}/reset-password` | | `200` `{ "tempPassword": "..." }` 비밀번호 찾기: 새 임시 비밀번호(응답에서만 한 번), 잠금 해제, `mustChangePassword: true` (권한은 unlock과 같음, 본인 계정 `403 forbidden`) |
 | `GET` | `/api/me/notification-preferences` | (본인) | `200` `NotifyPrefs` / 저장한 적 없으면 `204` |
 | `PUT` | `/api/me/notification-preferences` | `NotifyPrefs` | `204` |
 | `GET` | `/api/answer-sheets?type=subjective` | (소속 학원, 학생은 출제한 것만) | `200` `[ExamSheetSummary]` (최근 수정 순) |

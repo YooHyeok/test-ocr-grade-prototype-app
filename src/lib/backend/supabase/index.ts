@@ -650,6 +650,13 @@ export function createSupabaseBackend(
           profileId,
         });
       },
+
+      resetPassword(profileId) {
+        return invokeFunction<{ tempPassword: string }>("account-admin", {
+          action: "reset_password",
+          profileId,
+        });
+      },
     },
 
     // 본인 것만 읽고 쓴다. (RLS)

@@ -409,7 +409,7 @@ export interface SignupApi {
 }
 
 /**
- * 사용자 관리 기능 (계정 직접 추가·잠금 해제). 관리자는 같은 학원 선생님·학생, 선생님은 학생만.
+ * 사용자 관리 기능 (계정 직접 추가·잠금 해제·비밀번호 재설정). 관리자는 같은 학원 선생님·학생, 선생님은 학생만.
  * 권한이 없으면 forbidden, 이미 가입한 이메일은 conflict, 입력 오류는 invalid_value.
  */
 export interface UsersApi {
@@ -419,6 +419,11 @@ export interface UsersApi {
   create(input: CreateUserInput): Promise<{ tempPassword: string }>;
   /** 로그인 잠금을 푼다. (실패 횟수 초기화) */
   unlock(profileId: string): Promise<void>;
+  /**
+   * 비밀번호를 잊은 사용자에게 새 임시 비밀번호를 발급한다. 이 응답에서만 한 번 돌려준다.
+   * 잠금도 함께 풀고, 사용자는 다음 로그인 때 비밀번호를 바꾼다. 본인 계정은 forbidden.
+   */
+  resetPassword(profileId: string): Promise<{ tempPassword: string }>;
 }
 
 /** 알림 설정 기능 (본인 것만) */

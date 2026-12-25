@@ -422,6 +422,11 @@ export function createSpringBackend(settings: AppConfig["spring"]): Backend {
           `/api/users/${encodeURIComponent(profileId)}/unlock`,
           { method: "POST" },
         ),
+      resetPassword: (profileId) =>
+        settingsRequest<{ tempPassword: string }>(
+          `/api/users/${encodeURIComponent(profileId)}/reset-password`,
+          { method: "POST" },
+        ),
     },
 
     notifications: {

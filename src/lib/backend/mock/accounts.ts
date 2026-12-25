@@ -4,10 +4,11 @@
  *   - 가입 신청은 승인 전까지 학원이 없는 학생 계정으로 남는다.
  *   - 학생 신청은 같은 학원 선생님·관리자, 선생님 신청은 같은 학원 관리자만 처리한다.
  *   - 학생 승인은 클래스 필수, 승인하면 학생 명부에 추가한다.
- *   - 계정 직접 추가·잠금 해제·로그인 잠금은 서버 함수와 같은 규칙(@shared/account-rules)을 쓴다.
+ *   - 계정 직접 추가·잠금 해제·비밀번호 재설정·로그인 잠금은 서버 함수와 같은 규칙(@shared/account-rules)을 쓴다.
  */
 import {
   checkCanManage,
+  checkCanResetPassword,
   generateTempPassword,
   remainingAttempts,
   validateCreateAccount,
@@ -603,6 +604,38 @@ export function createMockAccounts() {
       target.lockedAt = null;
       target.failedCount = 0;
       save();
+    },
+
+    /**
+     * 비밀번호를 잊은 사용자에게 새 임시 비밀번호를 발급한다. 잠금도 풀고, 다음 로그인 때 바꾸게 한다.
+     * @param {Profile} user - 요청한 사람
+     * @param {string} profileId - 대상 계정 id
+     * @returns {{ tempPassword: string }}
+     */
+    resetPassword(user: Profile, profileId: string) {
+      const target = byId(profileId);
+      if (!target || target.academyId !== user.academyId)
+        throw new BackendError("not_found", "계정을 찾을 수 없습니다.");
+      const problem = checkCanResetPassword(
+        {
+          role: user.role,
+          isAdmin: user.isAdmin,
+          academyId: user.status === "active" ? user.academyId : null,
+          locked: user.status === "locked",
+        },
+        target.role,
+        target.id === user.id,
+      );
+      if (problem) throw new BackendError(problem.code, problem.message);
+      const tempPassword = generateTempPassword((max) =>
+        Math.floor(Math.random() * max),
+      );
+      target.password = tempPassword;
+      target.mustChangePassword = true;
+      target.lockedAt = null;
+      target.failedCount = 0;
+      save();
+      return { tempPassword };
     },
 
     listPending(user: Profile | null, type: SignupType): SignupRequest[] {
