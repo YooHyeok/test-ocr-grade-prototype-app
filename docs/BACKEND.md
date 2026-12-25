@@ -38,6 +38,10 @@ const config = {
 - 백엔드 선택은 `config.js`의 `backend`에서만 한다. 접속 정보 중 비워 둔 값은 `.env`(`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SPRING_API_URL`)를 사용한다.
 - 배포 후 이 파일만 바꾸면 다시 빌드하지 않고 백엔드를 전환할 수 있다. (Vercel은 `no-cache` 헤더 적용)
 - 브라우저에 공개되는 파일이므로 **공개 가능한 값만** 넣는다.
+- **보안 헤더(CSP)**: `vercel.json`이 스크립트는 이 사이트 파일만 실행하고, 통신은 이 사이트와 `*.supabase.co`로만 하도록 막는다.
+  (끼워 넣은 스크립트가 로그인 토큰을 훔쳐 가지 못하게 함, 프로토타입 `/prototype`은 제외)
+  Spring 백엔드를 쓰면 `Content-Security-Policy`의 `connect-src`에 API 주소(예: `https://api.example.com`)를 추가해야 한다.
+  외부 글꼴·이미지·스크립트를 새로 쓰면 해당 항목(`font-src`·`img-src`·`script-src`)에도 추가한다.
 
 ## 계정 설정 (Supabase)
 
