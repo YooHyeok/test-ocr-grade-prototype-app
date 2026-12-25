@@ -3,6 +3,7 @@
  * 설계: docs/superpowers/specs/2026-11-24-account-signup-design.md
  *   - 관리자는 같은 학원 선생님·학생, 선생님은 같은 학원 학생 계정만 만들고 잠금을 푼다.
  *   - 직접 만든 계정은 임시 비밀번호로 시작하고 첫 로그인 때 비밀번호를 바꾼다.
+ *   - 비밀번호를 잊으면 같은 권한의 관리자가 새 임시 비밀번호를 발급한다. (본인 계정 제외)
  *   - 비밀번호를 5회 연속 틀리면 잠근다. 관리자는 잠그지 않는다.
  */
 
@@ -91,6 +92,27 @@ export function checkCanManage(
       message: "선생님 계정은 관리자만 관리할 수 있습니다.",
     };
   return null;
+}
+
+/**
+ * 비밀번호를 재설정(새 임시 비밀번호 발급)할 수 있는지 본다.
+ * 권한은 잠금 해제와 같고, 본인 계정은 설정의 비밀번호 변경을 쓴다.
+ * @param {AccountActor} actor - 요청한 사람
+ * @param {AccountRole} targetRole - 대상 계정 권한
+ * @param {boolean} isSelf - 대상이 요청한 사람 본인인지
+ * @returns {RuleError | null} 문제가 없으면 null
+ */
+export function checkCanResetPassword(
+  actor: AccountActor,
+  targetRole: AccountRole,
+  isSelf: boolean,
+): RuleError | null {
+  if (isSelf)
+    return {
+      code: "forbidden",
+      message: "본인 비밀번호는 설정에서 바꿔주세요.",
+    };
+  return checkCanManage(actor, targetRole);
 }
 
 /**

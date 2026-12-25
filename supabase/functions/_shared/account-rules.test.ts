@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkCanManage,
+  checkCanResetPassword,
   generateTempPassword,
   remainingAttempts,
   validateCreateAccount,
@@ -59,6 +60,18 @@ describe("계정 관리 권한", () => {
     expect(checkCanManage({ ...ADMIN, academyId: null }, "student")?.code).toBe(
       "forbidden",
     );
+  });
+
+  it("비밀번호 재설정은 관리 권한과 같고, 본인 계정은 막는다", () => {
+    expect(checkCanResetPassword(ADMIN, "teacher", false)).toBeNull();
+    expect(checkCanResetPassword(TEACHER, "student", false)).toBeNull();
+    expect(checkCanResetPassword(TEACHER, "teacher", false)?.code).toBe(
+      "forbidden",
+    );
+    expect(checkCanResetPassword(ADMIN, "teacher", true)).toMatchObject({
+      code: "forbidden",
+      message: "본인 비밀번호는 설정에서 바꿔주세요.",
+    });
   });
 });
 
