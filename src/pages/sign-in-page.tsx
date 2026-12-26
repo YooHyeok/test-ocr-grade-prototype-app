@@ -29,13 +29,16 @@ function signInErrorMessage(error: Error) {
  * 로그인 페이지. 계정은 학원에서 발급한 이메일·비밀번호를 사용한다.
  * 계정이 없으면 회원가입(학원 코드·선생님 승인)으로 이동한다.
  * 비밀번호를 5회 연속 틀리면 계정이 잠긴다(관리자 제외). 잠금은 사용자 관리에서 푼다.
- * TODO: 비밀번호 찾기
+ * 비밀번호 찾기는 이메일 링크가 아니라 학원에서 임시 비밀번호를 다시 발급한다. (학생→선생님, 선생님→관리자)
  * @returns {JSX.Element}
  */
 export default function SignInPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  /** 비밀번호 찾기 안내 펼침 */
+  const [showForgot, setShowForgot] = useState(false);
+  const toggleForgot = useCallback(() => setShowForgot((open) => !open), []);
 
   const { mutate: signIn, isPending } = useSignInWithPassword({
     onError: (cause) => {
@@ -105,6 +108,38 @@ export default function SignInPage() {
             {isPending ? "로그인 중..." : "로그인"}
           </Button>
         </form>
+
+        <div className="mt-3 text-center">
+          <button
+            type="button"
+            onClick={toggleForgot}
+            aria-expanded={showForgot}
+            aria-controls="forgot-password-help"
+            className="text-muted-foreground text-[13px] hover:underline"
+          >
+            비밀번호를 잊으셨나요?
+          </button>
+        </div>
+        {showForgot && (
+          <div
+            id="forgot-password-help"
+            className="bg-muted mt-2 rounded-lg p-3 text-xs leading-normal"
+            data-testid="forgot-password-help"
+          >
+            <p className="text-foreground mb-1 font-bold">
+              비밀번호는 학원에서 다시 발급해 드려요.
+            </p>
+            <ul className="text-muted-foreground grid list-disc gap-0.5 pl-4">
+              <li>학생은 담당 선생님에게 요청하세요.</li>
+              <li>선생님은 학원 관리자에게 요청하세요.</li>
+              <li>학원 관리자는 서비스 운영자에게 문의하세요.</li>
+            </ul>
+            <p className="text-muted-foreground mt-1.5">
+              받은 임시 비밀번호로 로그인하면 바로 새 비밀번호를 정하게 됩니다.
+              잠긴 계정도 함께 풀립니다.
+            </p>
+          </div>
+        )}
 
         <p className="text-muted-foreground mt-4.5 text-center text-[13px]">
           아직 계정이 없나요?{" "}
