@@ -1,6 +1,4 @@
 import { useCallback, useState, type ChangeEvent, type FormEvent } from "react";
-import { Copy } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,6 +17,7 @@ import {
   type ClassInfo,
 } from "@/lib/backend/types";
 import { getErrorMessage } from "@/lib/error";
+import TempPasswordPanel from "./temp-password-panel";
 
 type Props = {
   /** 만들 계정 권한. null이면 닫힌 상태 */
@@ -111,22 +110,6 @@ export default function AddAccountDialog({
     },
     [role, name, email, grade, chosenClass, phone, student, createUser],
   );
-  const handleCopy = useCallback(() => {
-    if (!created) return;
-    void navigator.clipboard
-      ?.writeText(created.tempPassword)
-      .then(() =>
-        toast.success("임시 비밀번호를 복사했습니다.", {
-          position: "top-center",
-        }),
-      )
-      .catch(() =>
-        toast.error("복사하지 못했습니다. 직접 적어주세요.", {
-          position: "top-center",
-        }),
-      );
-  }, [created]);
-
   return (
     <Dialog open={role !== null} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[460px]">
@@ -142,40 +125,11 @@ export default function AddAccountDialog({
         </DialogHeader>
 
         {created ? (
-          <div className="grid gap-3" data-testid="temp-password-panel">
-            <dl className="bg-card rounded-[10px] border px-4 py-2 text-[13px]">
-              <div className="grid grid-cols-[90px_1fr] py-1.5">
-                <dt className="text-muted-foreground">아이디</dt>
-                <dd className="font-semibold break-all">{created.email}</dd>
-              </div>
-              <div className="grid grid-cols-[90px_1fr] items-center py-1.5">
-                <dt className="text-muted-foreground">임시 비밀번호</dt>
-                <dd className="flex items-center gap-2">
-                  <code
-                    className="rounded bg-[#f4f6f5] px-2 py-1 font-mono text-sm font-bold tracking-wider"
-                    data-testid="temp-password"
-                  >
-                    {created.tempPassword}
-                  </code>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleCopy}
-                  >
-                    <Copy />
-                    복사
-                  </Button>
-                </dd>
-              </div>
-            </dl>
-            <p className="bg-notice text-notice-foreground rounded-lg px-3 py-2 text-xs leading-normal">
-              이 비밀번호는 지금만 보여줍니다. 창을 닫으면 다시 볼 수 없습니다.
-            </p>
-            <DialogFooter>
-              <Button onClick={onClose}>확인</Button>
-            </DialogFooter>
-          </div>
+          <TempPasswordPanel
+            email={created.email}
+            tempPassword={created.tempPassword}
+            onClose={onClose}
+          />
         ) : (
           <form onSubmit={handleSubmit} noValidate className="grid gap-3">
             <div
