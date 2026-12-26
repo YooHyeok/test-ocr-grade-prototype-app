@@ -8,6 +8,9 @@ import SignupApprovalTable from "@/components/students/signup-approval-table";
 import StudentDetailDialog from "@/components/students/student-detail-dialog";
 import StudentList from "@/components/students/student-list";
 import AddAccountDialog from "@/components/users/add-account-dialog";
+import ResetPasswordDialog, {
+  type ResetTarget,
+} from "@/components/users/reset-password-dialog";
 import TeacherCard from "@/components/users/teacher-card";
 import {
   useApproveSignup,
@@ -18,6 +21,7 @@ import { useClassesData } from "@/hooks/queries/use-classes-data";
 import { usePendingSignupsData } from "@/hooks/queries/use-pending-signups-data";
 import { useStudentsData } from "@/hooks/queries/use-students-data";
 import { useTeachersData } from "@/hooks/queries/use-teachers-data";
+import { useCurrentProfile } from "@/hooks/use-current-profile";
 import type {
   AppRole,
   SignupRequest,
@@ -49,6 +53,7 @@ function toStudentCard(item: StudentSummary, now: number): Student {
     isNew: now - joined.getTime() < NEW_STUDENT_DAYS * 86_400_000,
     note: `${item.grade || "학년 미입력"} · ${item.joinedAt.slice(0, 10)} 등록`,
     profileId: item.profileId,
+    email: item.email,
     status: item.status,
   };
 }
@@ -67,6 +72,7 @@ type Props = {
  *   - 학생 관리: 학생 명부, 학생 가입 승인(클래스 배정), 학생 계정 추가, 잠금 해제
  *   - 선생님 관리: 선생님 계정, 선생님 가입 승인, 선생님 계정 추가, 잠금 해제 (관리자)
  * 계정 추가는 임시 비밀번호로 만들고, 사용자는 첫 로그인 때 비밀번호를 바꾼다.
+ * 비밀번호를 잊은 사용자는 카드의 비밀번호 재설정으로 새 임시 비밀번호를 받는다. (본인 카드 제외)
  * @param {Props} props
  * @returns {JSX.Element}
  */
@@ -76,6 +82,9 @@ export default function UsersPage({ role }: Readonly<Props>) {
   const [adding, setAdding] = useState<AppRole | null>(null);
   /** 상세 보기로 연 학생 이름 */
   const [detailStudent, setDetailStudent] = useState<string | null>(null);
+  /** 비밀번호 재설정 창을 연 계정 */
+  const [resetting, setResetting] = useState<ResetTarget | null>(null);
+  const me = useCurrentProfile();
   const teacherTab = role === "teacher";
   const { data: roster = [], isLoading: loadingRoster } =
     useStudentsData(!teacherTab);
@@ -197,6 +206,26 @@ export default function UsersPage({ role }: Readonly<Props>) {
     (teacher: UserSummary) => handleUnlock(teacher, teacher.id),
     [handleUnlock],
   );
+  const handleStudentReset = useCallback((student: Student) => {
+    if (!student.profileId) return;
+    setResetting({
+      profileId: student.profileId,
+      name: student.name,
+      email: student.email ?? null,
+      locked: student.status === "locked",
+    });
+  }, []);
+  const handleTeacherReset = useCallback(
+    (teacher: UserSummary) =>
+      setResetting({
+        profileId: teacher.id,
+        name: teacher.name,
+        email: teacher.email,
+        locked: teacher.status === "locked",
+      }),
+    [],
+  );
+  const handleResetClose = useCallback(() => setResetting(null), []);
 
   let listNotice = "";
   if (teacherTab) {
@@ -236,6 +265,9 @@ export default function UsersPage({ role }: Readonly<Props>) {
                   teacher={teacher}
                   busy={unlocking}
                   onUnlock={handleTeacherUnlock}
+                  onResetPassword={
+                    teacher.id === me?.id ? undefined : handleTeacherReset
+                  }
                 />
               ))}
             </div>
@@ -244,6 +276,7 @@ export default function UsersPage({ role }: Readonly<Props>) {
               students={students}
               onUnlock={handleStudentUnlock}
               onDetail={handleStudentDetail}
+              onResetPassword={handleStudentReset}
               busy={unlocking}
             />
           )}
@@ -276,6 +309,11 @@ export default function UsersPage({ role }: Readonly<Props>) {
       <StudentDetailDialog
         student={detailStudent}
         onClose={handleDetailClose}
+      />
+      <ResetPasswordDialog
+        key={`reset-${resetting?.profileId ?? "closed"}`}
+        target={resetting}
+        onClose={handleResetClose}
       />
     </>
   );

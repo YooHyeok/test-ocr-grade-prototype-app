@@ -2,7 +2,7 @@ import { backend } from "@/lib/backend";
 import type { CreateUserInput } from "@/lib/backend/types";
 
 /*
- * 사용자 관리 (계정 직접 추가·잠금 해제). 권한은 백엔드가 검사한다.
+ * 사용자 관리 (계정 직접 추가·잠금 해제·비밀번호 재설정). 권한은 백엔드가 검사한다.
  *   관리자: 같은 학원 선생님·학생 / 선생님: 같은 학원 학생
  */
 
@@ -30,4 +30,13 @@ export function createUser(input: CreateUserInput) {
  */
 export function unlockUser(profileId: string) {
   return backend.users.unlock(profileId);
+}
+
+/**
+ * 비밀번호를 잊은 사용자에게 새 임시 비밀번호를 발급한다. (잠금도 함께 풀림)
+ * @param {string} profileId - 계정 id
+ * @returns {Promise<{ tempPassword: string }>}
+ */
+export function resetUserPassword(profileId: string) {
+  return backend.users.resetPassword(profileId);
 }

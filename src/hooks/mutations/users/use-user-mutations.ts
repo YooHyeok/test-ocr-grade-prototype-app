@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createUser, unlockUser } from "@/api/users";
+import { createUser, resetUserPassword, unlockUser } from "@/api/users";
 import { QUERY_KEYS } from "@/lib/constants";
 
 /**
@@ -32,4 +32,13 @@ export function useCreateUser() {
 export function useUnlockUser() {
   const refresh = useRefreshUsers();
   return useMutation({ mutationFn: unlockUser, onSettled: refresh });
+}
+
+/**
+ * 비밀번호 재설정 mutation. 성공하면 새 임시 비밀번호를 돌려준다.
+ * @returns {import("@tanstack/react-query").UseMutationResult<{ tempPassword: string }, Error, string>}
+ */
+export function useResetUserPassword() {
+  const refresh = useRefreshUsers();
+  return useMutation({ mutationFn: resetUserPassword, onSettled: refresh });
 }

@@ -37,6 +37,8 @@ export type Student = {
   note?: string;
   /** 로그인 계정 id (계정이 없으면 null) */
   profileId?: string | null;
+  /** 로그인 아이디 (이메일, 계정이 없으면 null) */
+  email?: string | null;
   /** 계정 상태 (null: 계정 없음, undefined: 표시 안 함) */
   status?: import("@/lib/backend/types").AccountStatus | null;
 };

@@ -5,6 +5,7 @@ type Props = {
   students: Student[];
   onUnlock?: (student: Student) => void;
   onDetail?: (student: Student) => void;
+  onResetPassword?: (student: Student) => void;
   busy?: boolean;
 };
 
@@ -17,6 +18,7 @@ export default function StudentList({
   students,
   onUnlock,
   onDetail,
+  onResetPassword,
   busy,
 }: Readonly<Props>) {
   return (
@@ -27,6 +29,7 @@ export default function StudentList({
           student={student}
           onUnlock={onUnlock}
           onDetail={onDetail}
+          onResetPassword={onResetPassword}
           busy={busy}
         />
       ))}
