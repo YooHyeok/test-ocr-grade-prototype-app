@@ -1337,7 +1337,7 @@ function fitSheetPrintPreview() {
   const width = paper.offsetWidth, height = paper.offsetHeight;
   const roomW = innerWidth * 0.96 - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - side;
   const roomH = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const scale = Math.min(1.4, roomW / width, roomH / height);
+  const scale = Math.min(2, roomW / width, roomH / height);
   paper.style.transform = `scale(${scale})`;
   fit.style.width = `${Math.floor(width * scale)}px`;
   fit.style.height = `${Math.floor(height * scale)}px`;
@@ -1655,6 +1655,24 @@ const MC_LAYOUTS = [
 ];
 /** 인쇄 시험지에서 보기 줄 폭(A4 794 - 좌우 여백 34×2)과 보기 사이 간격 */
 const MC_PRINT_ROW = { width:726, gap:18 };
+/** 답 표시 칸: "답" 글자 + 동그라미(20px, 간격 5px), 보기 영역과의 간격 */
+const MC_BUBBLE = { label:18, size:20, gap:5, margin:16 };
+/**
+ * 보기를 놓을 수 있는 줄 폭. 오른쪽 답 표시 칸 자리를 뺀다.
+ * @param {number} count - 보기 수
+ * @returns {number} px
+ */
+function mcChoiceRowWidth(count) {
+  return MC_PRINT_ROW.width - MC_BUBBLE.margin - MC_BUBBLE.label - count * (MC_BUBBLE.size + MC_BUBBLE.gap);
+}
+/**
+ * 답 표시 칸 (학생이 칠하는 동그라미). 모든 문항에서 같은 열에 놓인다.
+ * @param {number} count - 보기 수
+ * @returns {string} HTML
+ */
+function mcAnswerBubbles(count) {
+  return `<div class="mc-answer-bubbles" title="학생이 답을 칠하는 칸 (인쇄됨)"><small>답</small>${Array.from({ length:count }, (_, i) => `<i>${i + 1}</i>`).join("")}</div>`;
+}
 /** 보기 글 폭을 재는 캔버스 (인쇄 글씨 기준) */
 let mcMeasureContext = null;
 /**
@@ -1687,7 +1705,7 @@ function mcAutoRows(item) {
   let current = [];
   widths.forEach((width) => {
     const next = [...current, width];
-    const cell = (MC_PRINT_ROW.width - MC_PRINT_ROW.gap * (next.length - 1)) / next.length;
+    const cell = (mcChoiceRowWidth(item.choices.length) - MC_PRINT_ROW.gap * (next.length - 1)) / next.length;
     if (current.length && Math.max(...next) > cell) { rows.push(current.length); current = [width]; }
     else current = next;
   });
@@ -1765,7 +1783,7 @@ function mcQuestionMarkup(item, index, editing) {
   // 자동이 아닌 문항만 고른 배치를 작게 표시한다. (바꾸기는 오른쪽 칸)
   const layout = MC_LAYOUTS.find((entry) => entry.id === (item.layout ?? "auto"));
   const tag = layout && layout.id !== "auto" ? `<em class="mc-layout-tag" title="보기 배치 (오른쪽에서 바꿈)">${layout.label}</em>` : "";
-  return `<div class="mc-question editing ${active}" data-mc-q="${index}"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${tag}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices">${mcRowsMarkup(choices, rows, mcFixedCols(item))}</div></div>`;
+  return `<div class="mc-question editing ${active}" data-mc-q="${index}"><div class="mc-q-main"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${tag}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices">${mcRowsMarkup(choices, rows, mcFixedCols(item))}</div></div>${mcAnswerBubbles(item.choices.length)}</div>`;
 }
 /**
  * 선택된 객관식 시험지 미리보기(문항 + 보기 + 정답)를 렌더링한다. 편집 중이면 입력 칸으로 그린다.
@@ -2027,7 +2045,7 @@ function printMc(printable) {
  * @returns {string} HTML
  */
 function mcSheetHtml(template, questions) {
-  const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${mcRowsMarkup(item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`), mcChoiceRows(item), mcFixedCols(item))}</div></div>`).join("");
+  const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-main"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${mcRowsMarkup(item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`), mcChoiceRows(item), mcFixedCols(item))}</div></div>${mcAnswerBubbles(item.choices.length)}</div>`).join("");
   return `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`;
 }
 /**

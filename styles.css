@@ -395,7 +395,15 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 .mc-answer-toggle:hover { color: var(--green); background: #e2f0e9; }
 .mc-choice.editing.correct .mc-answer-toggle { color: var(--white); background: #85b9a5; }
 .mc-choice.editing.correct .mc-choice-input { border-style: dashed; border-color: #85b9a5; color: #426c5d; background: rgba(216,239,228,.35); font-weight: 600; }
-.mc-print-q { padding: 11px 0; border-bottom: 1px solid #d8d8d8; }
+.mc-print-q { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; align-items: center; padding: 11px 0; border-bottom: 1px solid #d8d8d8; }
+.mc-print-main { min-width: 0; }
+/* 답 표시 칸: 문항 오른쪽 같은 열, 학생이 칠하는 동그라미 */
+.mc-answer-bubbles { display: flex; flex: none; gap: 5px; align-items: center; }
+.mc-answer-bubbles small { width: 13px; color: #555; font-size: 11px; font-weight: 700; }
+.mc-answer-bubbles i { display: grid; place-items: center; width: 20px; height: 20px; border: 1.3px solid #3a3a3a; border-radius: 50%; color: #3a3a3a; font-size: 10.5px; font-style: normal; font-weight: 600; }
+.mc-question.editing { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; }
+.mc-q-main { min-width: 0; }
+.mc-question.editing .mc-answer-bubbles i { border-color: #9aa39e; color: #68746f; }
 .mc-print-text { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
 .mc-print-choices { display: grid; gap: 6px; }.mc-print-choices .mc-choice-row { column-gap: 18px; }.mc-print-choice { overflow-wrap: anywhere; }.mc-print-choice { font-size: 14px; }
 :root { --sheet-page-h: calc(100vh - 140px); }
@@ -464,9 +472,10 @@ body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index
 .a4-probe { position: absolute; top: 0; left: -10000px; width: 794px; visibility: hidden; pointer-events: none; }
 .a4-probe .print-sheet { padding: 32px 34px; }
 /* 시험지 인쇄 미리보기: A4 종이(794×1123px) 모양으로 먼저 보여주고, 인쇄를 눌러야 실제 인쇄 */
-.sheet-print-modal { display: flex; width: fit-content; max-width: 96vw; height: calc(100vh - 40px); overflow: hidden; border-radius: 16px; background: #ecebe5; box-shadow: 0 24px 70px rgba(0,0,0,.2); }
+.sheet-print-modal { display: flex; width: fit-content; max-width: 96vw; height: 100vh; overflow: hidden; border-radius: 0; background: #ecebe5; box-shadow: 0 24px 70px rgba(0,0,0,.2); }
 /* 머리글 없이 시험지 + 오른쪽 버튼 칸(인쇄·닫기) */
-.sheet-print-stage { display: flex; flex: 1; gap: 16px; align-items: flex-start; min-height: 0; overflow: hidden; padding: 20px; }
+.sheet-print-stage { display: flex; flex: 1; gap: 14px; align-items: flex-start; min-height: 0; overflow: hidden; padding: 10px 14px; }
+#sheetPrintModal, #resultModal { padding: 0; }
 .sheet-print-fit { position: relative; flex: none; overflow: hidden; box-shadow: 0 8px 22px rgba(58,70,64,.16); }
 .sheet-print-actions { display: flex; flex: none; flex-direction: column; gap: 8px; width: 96px; }
 .sheet-print-actions button { height: 40px; }
@@ -696,8 +705,9 @@ button.void-chip { cursor: pointer; }button.void-chip:hover { background: #fbeae
 .print-photo { position: relative; margin: 6px; transform: rotate(-0.9deg); border: 1px solid #e2ddd2; border-radius: 8px; box-shadow: 0 14px 34px rgba(0,0,0,.18); }
 .print-photo::after { content: "학생 업로드 사진"; position: absolute; top: 12px; right: 14px; padding: 3px 9px; border-radius: 4px; background: rgba(29,118,88,.12); color: var(--green); font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 700; }
 /* 원본 시험지·채점 결과: 화면 높이에 시험지 한 장이 스크롤 없이. 채점 결과는 오른쪽 칸에 피드백·요청·면담 */
-#resultModal .result-modal { display: flex; flex-direction: column; width: fit-content; min-width: min(420px, 96vw); max-width: 96vw; height: calc(100vh - 40px); max-height: none; overflow: hidden; }
-#resultModal .result-modal h2 { margin-bottom: 14px; }
+#resultModal .result-modal { display: flex; flex-direction: column; width: fit-content; min-width: min(420px, 96vw); max-width: 96vw; height: 100vh; border-radius: 0; padding: 14px 22px 12px; max-height: none; overflow: hidden; }
+#resultModal .result-modal h2 { margin-bottom: 8px; }
+#resultModal .result-modal .eyebrow { margin-bottom: 2px; }
 .result-body { display: flex; flex: 1; gap: 22px; min-height: 0; }
 .result-stage { display: flex; flex: none; min-height: 0; align-items: flex-start; justify-content: center; }
 .result-fit { position: relative; flex: none; overflow: hidden; }
@@ -709,7 +719,7 @@ button.void-chip { cursor: pointer; }button.void-chip:hover { background: #fbeae
 #resultExtras .cs-result-actions { flex-direction: column; align-items: stretch; margin-top: 14px; }
 #resultExtras .cs-result-actions span { margin: 0 0 2px; }
 #resultExtras .cs-result-actions button { height: 40px; }
-#resultModal .capture-help { margin: 12px 0 0; }
+#resultModal .capture-help { margin: 6px 0 0; }
 @media (max-width: 600px) {
   #resultModal .result-modal { width: 96vw; height: auto; max-height: 92vh; overflow-y: auto; }
   .result-body { flex-direction: column; }
