@@ -857,8 +857,8 @@ document.querySelectorAll("[data-template-tab]").forEach((button) => button.addE
 document.querySelector("#saEdit").addEventListener("click", startSaEdit);
 document.querySelector("#saSave").addEventListener("click", saveSaEdit);
 document.querySelector("#saCancel").addEventListener("click", cancelSaEdit);
-document.querySelector("#saPrint").addEventListener("click", () => printTemplate());
-document.querySelector("#saEditorPrint").addEventListener("click", () => printTemplate());
+document.querySelector("#saPrint").addEventListener("click", () => printTemplate(true));
+document.querySelector("#saEditorPrint").addEventListener("click", () => printTemplate(false));
 document.querySelector("#saPublish").addEventListener("click", () => {
   const template=currentSaTemplate();
   if (!template || inlineEditing) return;
@@ -1138,31 +1138,54 @@ function printVariant(record, marks, score) {
 }
 window.addEventListener("afterprint", () => document.body.classList.remove("print-record"));
 /**
- * 현재 시험지 양식(문항 + 빈 답란 + 채점 영역)을 원본 시험지 모양으로 인쇄 미리보기에 띄운다. (미리보기에서 인쇄를 눌러야 실제로 인쇄)
+ * 현재 시험지 양식(문항 + 빈 답란 + 채점 영역)을 원본 시험지 모양으로 인쇄 미리보기에 띄운다.
+ * @param {boolean} printable - 미리보기에 인쇄 버튼을 둘지 (편집기의 '인쇄 미리보기'는 보기만)
  * @returns {void}
  */
-function printTemplate() {
+function printTemplate(printable) {
   const scope = "#printableTemplate";
   // 편집기에서는 고치는 중인 이름으로 인쇄한다.
   const title = document.querySelector(`${scope} [data-paper-title]`)?.value.trim() || saEditingTemplate()?.name || "시험지";
   const category = document.querySelector(`${scope} [data-paper-category]`)?.value || "";
   const subject = document.querySelector(`${scope} [data-paper-subject]`)?.value || "";
   const lines = Object.entries(templateRegions).map(([number,region]) => `<div class="print-line"><div class="print-q">${number}. ${region.question}</div><div class="print-answer-row"><span class="print-ans print-blank" style="width:${region.w}px;height:${region.h}px"></span><b class="print-mark"></b></div></div>`).join("");
-  openSheetPrintPreview(`<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${title}</strong><span>시험 카테고리: ${category}${subject ? ` · 과목: ${subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`);
+  openSheetPrintPreview(`<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${title}</strong><span>시험 카테고리: ${category}${subject ? ` · 과목: ${subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`, printable);
 }
 /** 인쇄 미리보기에 띄운 시험지 (인쇄를 누르면 이걸 그대로 인쇄한다) */
 let sheetPrintHtml = "";
 /**
  * 시험지를 바로 인쇄하지 않고, 종이에 찍힐 모양을 미리보기 창으로 먼저 보여준다.
  * @param {string} html - 인쇄할 시험지 마크업(.print-sheet)
+ * @param {boolean} printable - 인쇄 버튼을 둘지 (false면 보기만)
  * @returns {void}
  */
-function openSheetPrintPreview(html) {
+function openSheetPrintPreview(html, printable) {
   sheetPrintHtml = html;
   document.querySelector("#sheetPrintBody").innerHTML = html;
+  document.querySelector("#sheetPrintGo").hidden = !printable;
+  document.querySelector("#sheetPrintHelp").textContent = printable ? "종이에 이렇게 찍힙니다. 확인한 뒤 인쇄를 누르세요." : "종이에 이렇게 찍힙니다.";
   document.querySelector("#sheetPrintModal").classList.remove("hidden");
-  document.querySelector("#sheetPrintModal .sheet-print-stage").scrollTop = 0;
+  fitSheetPrintPreview();
 }
+/**
+ * 시험지 한 장 전체가 스크롤 없이 미리보기 창에 들어오도록 배율을 줄인다.
+ * @returns {void}
+ */
+function fitSheetPrintPreview() {
+  const stage = document.querySelector("#sheetPrintModal .sheet-print-stage");
+  const fit = stage.querySelector(".sheet-print-fit");
+  const paper = document.querySelector("#sheetPrintBody");
+  paper.style.transform = "none";
+  const width = paper.offsetWidth, height = paper.offsetHeight;
+  const style = getComputedStyle(stage);
+  const roomW = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const roomH = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  const scale = Math.min(1, roomW / width, roomH / height);
+  paper.style.transform = `scale(${scale})`;
+  fit.style.width = `${Math.floor(width * scale)}px`;
+  fit.style.height = `${Math.floor(height * scale)}px`;
+}
+window.addEventListener("resize", () => { if (!document.querySelector("#sheetPrintModal").classList.contains("hidden")) fitSheetPrintPreview(); });
 /** @returns {void} 인쇄 미리보기를 닫는다. */
 function closeSheetPrintPreview() {
   document.querySelector("#sheetPrintModal").classList.add("hidden");
@@ -1516,13 +1539,14 @@ function changeMcChoiceCount(count) {
 }
 /**
  * 객관식 시험지를 인쇄 미리보기에 띄운다(보기 포함, 정답 미표시). 정답이 여러 개인 문항에는 '모두 고르시오'를 붙인다.
+ * @param {boolean} printable - 미리보기에 인쇄 버튼을 둘지 (편집기의 '인쇄 미리보기'는 보기만)
  * @returns {void}
  */
-function printMc() {
+function printMc(printable) {
   // 편집기에서는 고치는 중인 내용으로 인쇄한다.
   const { template, questions } = mcCurrent();
   const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`).join("")}</div></div>`).join("");
-  openSheetPrintPreview(`<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`);
+  openSheetPrintPreview(`<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`, printable);
 }
 const mcPreview = document.querySelector("#mcPreview");
 document.querySelector("#mcListItems").addEventListener("click", (event) => { const button = event.target.closest("[data-mc-id]"); if (button) selectMcTemplate(Number(button.dataset.mcId)); });
@@ -1573,8 +1597,8 @@ mcPreview.addEventListener("focusin", (event) => {
   mcPreview.querySelectorAll("[data-mc-q]").forEach((el) => el.classList.toggle("active", el === question));
   renderMcSummary();
 });
-document.querySelector("#mcPrint").addEventListener("click", printMc);
-document.querySelector("#mcEditorPrint").addEventListener("click", printMc);
+document.querySelector("#mcPrint").addEventListener("click", () => printMc(true));
+document.querySelector("#mcEditorPrint").addEventListener("click", () => printMc(false));
 document.querySelector("#mcEdit").addEventListener("click", startMcEdit);
 document.querySelector("#mcCancel").addEventListener("click", cancelMcEdit);
 document.querySelector("#mcSave").addEventListener("click", saveMcEdit);

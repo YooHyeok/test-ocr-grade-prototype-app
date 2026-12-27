@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=80" />
+    <link rel="stylesheet" href="./styles.css?v=81" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -138,7 +138,7 @@
               <div id="templateListItems"></div>
             </aside>
             <aside class="region-editor" data-template-panel="editor">
-              <div class="editor-bar"><button class="secondary-button" type="button" id="saEditorPrint">인쇄</button><button class="outline-button" type="button" id="saCancel">취소</button><button class="primary-button" type="button" id="saSave">저장</button></div>
+              <div class="editor-bar"><button class="secondary-button" type="button" id="saEditorPrint">인쇄 미리보기</button><button class="outline-button" type="button" id="saCancel">취소</button><button class="primary-button" type="button" id="saSave">저장</button></div>
               <p class="eyebrow mint">OCR REGION SUMMARY</p><h3><span id="selectedQuestion">1</span>번 문항 요약</h3>
               <label class="region-field">허용 표기 변형<input id="regionAliases" type="text" placeholder="쉼표로 구분해 입력" /></label>
               <div class="coordinate-grid"><label>X<input value="72" /></label><label>Y<input value="186" /></label><label>W<input value="420" /></label><label>H<input value="54" /></label></div>
@@ -184,7 +184,7 @@
               <div id="mcListItems"></div>
             </aside>
             <aside class="region-editor mc-summary">
-              <div class="editor-bar"><button class="secondary-button" type="button" id="mcEditorPrint">인쇄</button><button class="outline-button" type="button" id="mcCancel">취소</button><button class="primary-button" type="button" id="mcSave">저장</button></div>
+              <div class="editor-bar"><button class="secondary-button" type="button" id="mcEditorPrint">인쇄 미리보기</button><button class="outline-button" type="button" id="mcCancel">취소</button><button class="primary-button" type="button" id="mcSave">저장</button></div>
               <label class="mc-count-field">보기 수<select id="mcChoiceCount"><option value="4">4지선다</option><option value="5">5지선다</option></select></label>
               <p class="eyebrow mint">QUESTION SUMMARY</p><h3><span id="mcSelectedQuestion">1</span>번 문항</h3>
               <div id="mcSummaryBody" class="mc-summary-body"></div>
@@ -426,8 +426,8 @@
     </div>
     <div class="modal-backdrop hidden" id="sheetPrintModal">
       <section class="sheet-print-modal" role="dialog" aria-modal="true" aria-labelledby="sheetPrintTitle">
-        <header><div><p class="eyebrow mint">PRINT PREVIEW</p><h2 id="sheetPrintTitle">인쇄 미리보기</h2><p class="capture-help">종이에 이렇게 찍힙니다. 확인한 뒤 인쇄를 누르세요.</p></div><div class="modal-actions"><button class="secondary-button" type="button" data-sheet-print-close>닫기</button><button class="primary-button" type="button" id="sheetPrintGo">인쇄</button></div></header>
-        <div class="sheet-print-stage"><div class="sheet-print-paper" id="sheetPrintBody"></div></div>
+        <header><div><p class="eyebrow mint">PRINT PREVIEW</p><h2 id="sheetPrintTitle">인쇄 미리보기</h2><p class="capture-help" id="sheetPrintHelp">종이에 이렇게 찍힙니다.</p></div><div class="modal-actions"><button class="secondary-button" type="button" data-sheet-print-close>닫기</button><button class="primary-button" type="button" id="sheetPrintGo">인쇄</button></div></header>
+        <div class="sheet-print-stage"><div class="sheet-print-fit"><div class="sheet-print-paper" id="sheetPrintBody"></div></div></div>
       </section>
     </div>
     <div class="modal-backdrop hidden" id="sheetConfirmModal">
@@ -572,7 +572,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=81"></script>
+    <script src="./app.js?v=82"></script>
     <script src="./counsel.js?v=80"></script>
   </body>
 </html>
