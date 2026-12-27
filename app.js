@@ -1318,7 +1318,6 @@ function openSheetPrintPreview(html, printable) {
   sheetPrintHtml = html;
   document.querySelector("#sheetPrintBody").innerHTML = html;
   document.querySelector("#sheetPrintGo").hidden = !printable;
-  document.querySelector("#sheetPrintHelp").textContent = printable ? "종이에 이렇게 찍힙니다. 확인한 뒤 인쇄를 누르세요." : "종이에 이렇게 찍힙니다.";
   document.querySelector("#sheetPrintModal").classList.remove("hidden");
   fitSheetPrintPreview();
 }
@@ -1328,7 +1327,20 @@ function openSheetPrintPreview(html, printable) {
  */
 function fitSheetPrintPreview() {
   const stage = document.querySelector("#sheetPrintModal .sheet-print-stage");
-  fitPaperInto(stage, stage.querySelector(".sheet-print-fit"), document.querySelector("#sheetPrintBody"));
+  const paper = document.querySelector("#sheetPrintBody");
+  const fit = stage.querySelector(".sheet-print-fit");
+  // 창 폭은 종이 + 오른쪽 버튼 칸에 맞춘다. 높이를 꽉 채우되 화면 폭을 넘지 않게.
+  const actions = stage.querySelector(".sheet-print-actions");
+  const style = getComputedStyle(stage);
+  const side = actions.offsetWidth + parseFloat(style.columnGap || 0);
+  paper.style.transform = "none";
+  const width = paper.offsetWidth, height = paper.offsetHeight;
+  const roomW = innerWidth * 0.96 - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - side;
+  const roomH = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  const scale = Math.min(1.4, roomW / width, roomH / height);
+  paper.style.transform = `scale(${scale})`;
+  fit.style.width = `${Math.floor(width * scale)}px`;
+  fit.style.height = `${Math.floor(height * scale)}px`;
 }
 /**
  * 종이(A4 폭 794px로 그린 시험지)를 자리(stage) 안에 스크롤 없이 들어오도록 줄인다. fit은 줄어든 크기만큼의 자리.
