@@ -378,7 +378,6 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 .mc-summary-meta { margin: 10px 0 0; color: var(--green); font-size: 11.5px; font-weight: 600; }.mc-summary-meta.warn { color: #c96651; }
 .mc-empty { color: #a7afab; font-weight: 400; }
 /* 객관식 편집 모드: 질문·보기 입력, 보기 번호로 정답 지정 */
-.mc-editing .canvas-footer { display: block; }
 .mc-count-field { display: flex; gap: 6px; align-items: center; color: #68746f; font-size: 12px; font-weight: 700; }.mc-count-field select { width: auto; height: 34px; }
 .mc-head-edit > div { display: grid; flex: 1; gap: 6px; max-width: 420px; }
 .mc-title-input { height: 38px; padding: 0 10px; border: 1px dashed #b9cfc6; border-radius: 6px; color: var(--ink); background: #fbfdfc; font-size: 17px; font-weight: 700; }
@@ -400,12 +399,33 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 .mc-print-choices { display: flex; flex-wrap: wrap; gap: 8px 22px; }.mc-print-choice { font-size: 14px; }
 .template-workspace { display: grid; grid-template-columns: 250px minmax(420px,1fr); gap: 13px; margin-top: 13px; }
 .template-workspace > .answer-overview { grid-column: 2 / -1; margin-top: 0; align-self: start; }
-/* 좌측 컬럼: 항상 전체 높이로 두고 목록은 위(컴팩트), 문항 요약은 항상 맨 아래 고정 → 모드 무관 일관 */
+/* 평소 화면: 목록 + 미리보기만. 문항 요약은 편집기(화면 전체)에서만 보인다. */
 .template-side { display: flex; flex-direction: column; gap: 13px; min-width: 0; align-self: stretch; min-height: 0; max-height: calc(100vh - 189px); overflow-y: auto; }
 .template-side > aside { align-self: stretch; }
-.template-side .template-list { flex: 0 1 auto; min-height: 176px; overflow-y: auto; }
-.template-side .region-editor { flex: none; margin-top: auto; }
-/* 문항 요약(region-editor)은 항상 표시. 입력은 편집 모드에서만 활성화(JS로 disabled 토글) */
+.template-side .template-list { flex: 1 1 auto; min-height: 176px; overflow-y: auto; }
+.template-side .region-editor { display: none; }
+.editor-bar { display: flex; gap: 6px; justify-content: flex-end; }
+/* 편집기: 새 양식·편집하기 공통. 브라우저 위아래를 꽉 채우고, 왼쪽 시험지 · 오른쪽 문항 요약(맨 위에 인쇄·취소·저장) */
+body.sheet-editor-open { overflow: hidden; }
+.sheet-editor-open .app-page.active .template-workspace { position: fixed; inset: 0; z-index: 8; display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 0; margin: 0; background: #ecebe5; }
+.sheet-editor-open .app-page.active .template-side { grid-column: 2; grid-row: 1; height: 100vh; max-height: none; gap: 0; overflow: hidden; }
+.sheet-editor-open .app-page.active .template-list { display: none; }
+.sheet-editor-open .app-page.active .region-editor { display: block; flex: 1; min-height: 0; margin: 0; padding: 0 17px 17px; overflow-y: auto; border: 0; border-left: 1px solid var(--line); border-radius: 0; }
+.sheet-editor-open .app-page.active .editor-bar { position: sticky; top: 0; z-index: 1; margin: 0 -17px 16px; padding: 14px 17px; border-bottom: 1px solid var(--line); background: var(--white); }
+.sheet-editor-open .app-page.active .template-canvas-card { grid-column: 1; grid-row: 1; height: 100vh; max-height: none; border: 0; border-radius: 0; background: transparent; }
+.sheet-editor-open .app-page.active .canvas-toolbar { display: none; }
+.sheet-editor-open .app-page.active .template-canvas-viewport { padding: 28px; }
+.sheet-editor-open .app-page.active .template-canvas { width: min(860px,100%); min-height: calc(100vh - 56px); margin: 0 auto; padding: 40px 52px; box-shadow: 0 8px 22px rgba(58,70,64,.13); }
+.template-canvas .add-question { margin-top: 22px; }
+/* 시험지 이름: 평소엔 제목 글씨, 편집기에선 입력 칸 */
+#printableTemplate .paper-title-input { display: block; width: calc(100% + 18px); height: 40px; margin: 0 -9px 12px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; color: var(--ink); background: transparent; font-size: 20px; font-weight: 700; }
+.inline-editing #printableTemplate .paper-title-input { border: 1px dashed #b9cfc6; background: #fbfdfc; }
+.inline-editing #printableTemplate .paper-title-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,118,88,.12); }
+.region-editor .mc-count-field { margin-bottom: 18px; }
+/* 출제한 시험지 미리보기: 문항 옆 채점 제외 */
+.void-inline { flex: none; margin-left: 8px; padding: 3px 10px; border: 1px solid #e6cdc6; border-radius: 999px; color: #c96651; background: var(--white); font-size: 11px; font-weight: 700; pointer-events: auto; cursor: pointer; }
+.void-inline:hover { background: #fbeae6; }
+.mc-q-text .void-inline { margin-left: auto; }
 .region-editor input:disabled { color: #9aa39e; background: #f3f5f3; box-shadow: none; cursor: not-allowed; }
 .template-list, .template-canvas-card, .region-editor { border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
 .template-list { align-self: start; overflow: hidden; }.template-list-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 14px; border-bottom: 1px solid var(--line); }.template-list-title small { flex: none; color: var(--muted); font-size: 11px; }
@@ -415,10 +435,6 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 .canvas-toolbar .canvas-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }.canvas-actions > strong { min-width: 42px; color: var(--green); font-size: 12px; text-align: center; }
 .template-canvas-card { display: flex; flex-direction: column; max-height: calc(100vh - 189px); }
 .template-canvas-viewport { flex: 1; min-height: 0; overflow: auto; padding: 17px; }
-.canvas-footer { display: none; flex: none; padding: 11px 15px; border-top: 1px solid var(--line); background: var(--white); border-radius: 0 0 12px 12px; }
-.inline-editing .canvas-footer { display: block; }
-/* 편집 중에는 객관식처럼 취소 · 저장 순서 */
-.inline-editing [data-inline-cancel] { order: -1; }
 .template-canvas { width: 100%; min-width: 520px; min-height: 630px; padding: 29px 34px; border: 1px solid #e6e0d4; color: #57534b; background: #fff; box-shadow: 0 4px 12px rgba(58,70,64,.05); font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; font-size: 13px; }
 #printableTemplate { pointer-events: none; }
 #printableTemplate .ocr-region { pointer-events: auto; cursor: pointer; }
@@ -491,15 +507,6 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 .desktop-camera-notice small { color: #9b8658; line-height: 1.5; }
 .mobile-camera-only { display: none; }
 .result-modal { position: relative; width: min(470px,100%); padding: 26px; border-radius: 16px; background: var(--white); }
-.preview-backdrop { padding: 16px; }
-.template-preview-modal { display: flex; width: min(1480px,100%); height: calc(100vh - 20px); flex-direction: column; overflow: hidden; border-radius: 16px; background: #f3f2ed; box-shadow: 0 24px 70px rgba(0,0,0,.2); }
-.template-preview-modal header { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 16px 19px; border-bottom: 1px solid var(--line); background: var(--white); }
-.template-preview-modal h2 { margin: 0; }.preview-actions { display: flex; gap: 8px; align-items: center; }.modal-close-inline { width: 36px; height: 36px; border-radius: 8px; color: #87938e; background: #edf0ed; font-size: 24px; }
-.template-editor-layout { display: grid; grid-template-columns: minmax(0,1fr) 286px; min-height: 0; flex: 1; }
-.preview-document-column { display: flex; min-height: 0; flex-direction: column; }
-.preview-paper-frame { overflow: auto; flex: 1; padding: 22px; }
-.preview-paper-frame .template-canvas { width: min(820px,100%); min-width: 0; min-height: 1050px; margin: 0 auto; padding: 48px 58px; background: #fff; box-shadow: 0 8px 22px rgba(58,70,64,.13); }
-.modal-region-editor { overflow-y: auto; padding: 17px; border-left: 1px solid var(--line); background: var(--white); }.modal-region-editor h3 { margin: 0 0 17px; }.modal-region-editor label { display: grid; gap: 5px; margin-top: 11px; color: #68746f; font-size: 11px; font-weight: 700; }.modal-region-editor input { height: 38px; padding: 0 10px; border: 1px solid #bdc8c4; border-radius: 6px; color: #394842; background: #fff; }.modal-region-editor input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,118,88,.14); }
 .delete-question { position: absolute; top: 4px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #c96651; background: #fce8e2; font-size: 13px; font-weight: 700; line-height: 1; }
 .resize-handle { position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border: 2px solid var(--green); border-top: 0; border-left: 0; cursor: nwse-resize; }
 [data-resize-name] { top: 50%; right: auto; bottom: auto; left: -5px; width: 8px; height: 19px; border: 0; border-left: 3px solid var(--green); cursor: ew-resize; transform: translateY(-50%); }
@@ -508,8 +515,6 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 #printableTemplate .delete-question { display: none; }
 .inline-editing #printableTemplate .delete-question { display: grid; }
 .add-question { display: block; width: 100%; padding: 11px; border: 1px dashed #82b7a3; border-radius: 6px; color: var(--green); background: #f5fbf8; font-size: 12px; font-weight: 700; }
-#largeTemplatePreview .add-question { margin-top: 20px; }
-.template-title-input { min-width: 280px; height: 38px; padding: 0 9px; border: 1px solid #bdc8c4; border-radius: 6px; color: var(--ink); background: #fff; font-size: 18px; font-weight: 700; }
 .graded-paper { position: relative; min-height: 430px; margin-top: 15px; padding: 38px 33px; border: 1px solid #ebe6da; color: #56524b; background: repeating-linear-gradient(#fffdf8 0 31px,#ebe7dc 32px); font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; }
 .paper-title { display: block; margin-bottom: 42px; font-size: 17px; font-weight: 700; }.answer-line { display: block; margin-top: 32px; }
 .red-mark, .red-score { position: absolute; color: #d83f36; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; transform: rotate(-9deg); }.red-mark { right: 70px; font-size: 44px; }.mark-a { top: 110px; }.mark-b { top: 171px; }.mark-c { top: 233px; }.red-score { right: 30px; bottom: 30px; border-bottom: 2px solid #d83f36; font-size: 35px; }
@@ -692,7 +697,6 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
   .quick-grid, .content-grid, .category-board, .paper-board { grid-template-columns: 1fr; }
   .template-page-tools { align-items: flex-start; flex-direction: column; gap: 10px; }
   .template-workspace { grid-template-columns: 1fr; }.region-editor { grid-column: auto; }.template-workspace > .answer-overview { grid-column: 1 / -1; }.template-canvas { min-height: 560px; min-width: 470px; padding: 20px 17px; }.template-canvas-viewport { padding: 10px; }.canvas-toolbar { align-items: flex-start; flex-direction: column; }.canvas-toolbar .canvas-actions { justify-content: flex-start; }.paper-heading { flex-direction: column; }
-  .template-editor-layout { grid-template-columns: 1fr; }.modal-region-editor { display: none; }.preview-meta-bar { flex-wrap: wrap; }
   .history-toolbar { display: grid; grid-template-columns: 1fr 1fr; }
   .period-tabs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3,1fr); }
   .history-toolbar select { width: 100%; min-width: 0; }
