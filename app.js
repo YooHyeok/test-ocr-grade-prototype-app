@@ -2848,16 +2848,23 @@ if (["#login","#signup"].includes(location.hash)) openAuth(location.hash.slice(1
 /**
  * 좁은 화면(820px 이하)에서는 사이드바를 항상 접는다. 넓어지면 사용자가 저장해 둔 접힘 상태로 돌아간다.
  * 접힘 모양은 토글로 접었을 때와 같은 .sidebar-collapsed 규칙 한 벌을 쓴다.
+ * 인쇄 중에는 브라우저가 종이 폭(A4 약 794px)으로 다시 배치해 좁은 화면으로 잡히므로, 그동안은 건드리지 않는다.
  */
 (() => {
   const narrow = globalThis.matchMedia("(max-width: 820px)");
+  const printMedia = globalThis.matchMedia("print");
   const KEY = "prototype-sidebar-collapsed";
+  let printing = false;
   const apply = () => {
+    if (printing || printMedia.matches) return;
     let saved = false;
     try { saved = localStorage.getItem(KEY) === "1"; } catch { /* 저장소 없음 */ }
     document.body.classList.toggle("sidebar-collapsed", narrow.matches || saved);
   };
   if (narrow.addEventListener) narrow.addEventListener("change", apply); else narrow.addListener(apply);
+  window.addEventListener("beforeprint", () => { printing = true; });
+  // 인쇄 창을 닫으면 실제 화면 폭 기준으로 다시 맞춘다.
+  window.addEventListener("afterprint", () => { printing = false; apply(); });
   apply();
 })();
 
