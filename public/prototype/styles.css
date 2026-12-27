@@ -1288,3 +1288,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--board); }
 .sidebar-collapsed .nav-group .nav-children { display: none; }
 .sidebar-collapsed .nav-group.flyout-open .nav-children { display: grid; }
 .sidebar-collapsed .nav-child.active { background: var(--chalk); color: var(--board-deep); }
+
+/* 비밀번호 재설정 (카드 버튼·확인 창·로그인 안내) */
+.manage-actions { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 6px; }
+.manage-card .reset-button { color: #6b7672; font-weight: 600; }
+.manage-card .reset-button:hover { color: var(--ink); text-decoration: underline; }
+.reset-notes { display: grid; gap: 4px; margin: 12px 0 0; padding: 12px 14px 12px 30px; border: 1px solid #e2e5df; border-radius: 10px; color: #5f6a66; font-size: 13px; line-height: 1.5; }
+.auth-forgot { display: block; margin: 12px auto 0; color: #6b7672; font-size: 12px; font-weight: 600; }
+.auth-forgot-help { margin-top: 10px; padding: 12px 14px; border: 1px solid #e2e5df; border-radius: 10px; color: #4f5a56; font-size: 12px; line-height: 1.6; }
+.auth-forgot-help p { margin: 0; }
+.auth-forgot-help ul { margin: 6px 0; padding-left: 18px; }

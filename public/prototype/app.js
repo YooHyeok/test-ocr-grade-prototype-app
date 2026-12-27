@@ -170,7 +170,9 @@ function renderStaticCards() {
   const joined = accountStore.signups.filter((item) => item.type === "student" && item.status === "approved").reverse();
   // 데모 학생 계정 student@demo.com = 유재혁 (로그인 잠금 표시용)
   const lockOf = (email) => (email && accountStore.locks[email]?.lockedAt ? '<span class="account-badge locked">잠김</span>' : "");
-  const action = (name, email) => (email && accountStore.locks[email]?.lockedAt ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(email)}">잠금 해제</button>` : `<button type="button" data-student-detail="${escapeHtml(name)}">상세 보기</button>`);
+  const mainAction = (name, email) => (email && accountStore.locks[email]?.lockedAt ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(email)}">잠금 해제</button>` : `<button type="button" data-student-detail="${escapeHtml(name)}">상세 보기</button>`);
+  // 계정(이메일)이 있는 학생만 비밀번호를 재설정할 수 있다.
+  const action = (name, email) => `<span class="manage-actions">${mainAction(name, email)}${email ? resetButton(name, email, "student") : ""}</span>`;
   const added = accountStore.users.filter((item) => item.role === "student").slice().reverse();
   document.querySelector("#studentCards").innerHTML = added.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.mustChange ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.joinedAt)} 계정 추가</small></div>${action(item.name, item.email)}</article>`).join("") + joined.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)} <span class="new-badge">신규 가입</span>${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.decidedAt)} 승인</small></div>${action(item.name, item.email)}</article>`).join("") + students.map((record) => { const email = record.student === "유재혁" ? "student@demo.com" : null; const note = record.status === "검토 필요" ? "검토 필요 1건" : "최근 채점 완료"; return `<article class="manage-card"><span class="avatar">${record.student[0]}</span><div><h3>${record.student}${lockOf(email)}</h3><p>${record.className}</p><small>${note}</small></div>${action(record.student, email)}</article>`; }).join("");
   document.querySelector("#categoryCards").innerHTML = ["국어|맞춤법 · 고전 문학","영어|단어 · 숙어 · 문법","수학|일차방정식 · 분수와 소수 · 함수","과학|산화 환원 · 물질의 상태","사회|우리나라 지리 · 조선 시대"].map((item) => { const [title,units]=item.split("|"); return `<article class="category-card"><span>▦</span><h3>${title}</h3><p>${units}</p><button>카테고리 관리</button></article>`; }).join("");
@@ -2041,11 +2043,13 @@ function readAccountStore() {
     ],
     users:[],
     locks:{},
+    // 비밀번호를 재설정한 데모·가입 승인 계정 (이메일 → { email, role, password, mustChange })
+    passwords:{},
     notify:defaultNotify()
   };
   try {
     const saved = JSON.parse(localStorage.getItem(ACCOUNT_STORE_KEY));
-    return saved && Array.isArray(saved.signups) ? { signups:saved.signups, users:saved.users ?? [], locks:saved.locks ?? {}, notify:{ ...seed.notify, ...saved.notify } } : seed;
+    return saved && Array.isArray(saved.signups) ? { signups:saved.signups, users:saved.users ?? [], locks:saved.locks ?? {}, passwords:saved.passwords ?? {}, notify:{ ...seed.notify, ...saved.notify } } : seed;
   } catch { return seed; }
 }
 const accountStore = readAccountStore();
@@ -2245,7 +2249,10 @@ document.querySelector("#loginForm").addEventListener("submit", (event) => {
   const error = document.querySelector("#loginError");
   if (!EMAIL_PATTERN.test(email) || !password) { error.textContent = "이메일과 비밀번호를 입력해주세요."; return; }
   const added = accountStore.users.find((item) => item.email === email);
-  const known = added ? { password:added.password, admin:false, role:added.role === "teacher" ? "admin" : "student" } : DEMO_LOGINS[email];
+  // 직접 추가 계정은 그 계정의 비밀번호, 재설정한 데모·가입 승인 계정은 재설정한 비밀번호로 확인한다.
+  const reset = added ? null : accountStore.passwords[email];
+  const account = added ?? reset;
+  const known = account ? { password:account.password, admin:false, role:account.role === "teacher" ? "admin" : "student" } : DEMO_LOGINS[email];
   if (known) {
     const lock = accountStore.locks[email] ?? { failed:0, lockedAt:null };
     if (lock.lockedAt && !known.admin) { error.textContent = "비밀번호를 5회 틀려 계정이 잠겼습니다. 선생님이나 관리자에게 잠금 해제를 요청해주세요."; return; }
@@ -2261,8 +2268,8 @@ document.querySelector("#loginForm").addEventListener("submit", (event) => {
     }
     delete accountStore.locks[email];
     writeAccountStore();
-    if (added?.mustChange) {
-      changingUser = added;
+    if (account?.mustChange) {
+      changingUser = account;
       error.textContent = "";
       openAuth("change-password");
       return;
@@ -2358,9 +2365,63 @@ document.querySelector("#addAccountForm").addEventListener("submit", (event) => 
   document.querySelector("#tempPasswordEmail").textContent = email;
   document.querySelector("#tempPasswordValue").textContent = password;
 });
-document.querySelector("#tempPasswordCopy").addEventListener("click", () => {
-  const value = document.querySelector("#tempPasswordValue").textContent;
+// 임시 비밀번호 복사 (계정 추가·비밀번호 재설정 창)
+document.querySelectorAll("[data-copy-temp]").forEach((button) => button.addEventListener("click", () => {
+  const value = button.closest("dd").querySelector("code").textContent;
   (navigator.clipboard?.writeText(value) ?? Promise.reject()).then(() => sysToast("임시 비밀번호를 복사했습니다."), () => sysToast("복사하지 못했습니다. 직접 적어주세요.", true));
+}));
+
+/* ── 사용자 관리 › 비밀번호 재설정 (선생님·관리자가 임시 비밀번호 재발급) ── */
+/** @type {{name:string,email:string,role:"student"|"teacher"}|null} 재설정할 계정 */
+let resetTarget = null;
+/**
+ * 비밀번호 재설정 확인 창을 연다.
+ * @param {{name:string,email:string,role:"student"|"teacher"}} target - 재설정할 계정
+ * @returns {void}
+ */
+function openResetPassword(target) {
+  resetTarget = target;
+  const locked = Boolean(accountStore.locks[target.email]?.lockedAt);
+  document.querySelector("#resetLead").textContent = `${target.name}에게 새 임시 비밀번호를 발급합니다.`;
+  const notes = ["지금 쓰는 비밀번호로는 더 이상 로그인할 수 없습니다.", "임시 비밀번호로 로그인하면 바로 새 비밀번호를 정하게 됩니다."];
+  if (locked) notes.push("잠긴 계정이라 잠금도 함께 풀립니다.");
+  const list = document.querySelector("#resetNotes");
+  list.innerHTML = notes.map((note) => `<li>${note}</li>`).join("");
+  list.hidden = false;
+  document.querySelector("#resetTempPanel").hidden = true;
+  document.querySelector("#resetSubmit").hidden = false;
+  document.querySelector("#resetCancel").textContent = "취소";
+  document.querySelector("#resetPasswordModal").classList.remove("hidden");
+  document.querySelector("#resetSubmit").focus();
+}
+/** @returns {void} 비밀번호 재설정 창을 닫는다. */
+function closeResetPassword() {
+  document.querySelector("#resetPasswordModal").classList.add("hidden");
+  resetTarget = null;
+}
+document.querySelectorAll("[data-reset-close]").forEach((button) => button.addEventListener("click", closeResetPassword));
+document.querySelector("#resetSubmit").addEventListener("click", () => {
+  if (!resetTarget) return;
+  const { name, email, role: accountRole } = resetTarget;
+  const password = makeTempPassword();
+  const added = accountStore.users.find((item) => item.email === email);
+  if (added) Object.assign(added, { password, mustChange:true });
+  else accountStore.passwords[email] = { email, role:accountRole, password, mustChange:true };
+  delete accountStore.locks[email];
+  writeAccountStore(); renderUsers();
+  document.querySelector("#resetLead").textContent = `${name}의 새 임시 비밀번호입니다. 본인에게 직접 전달해주세요.`;
+  document.querySelector("#resetNotes").hidden = true;
+  document.querySelector("#resetTempPanel").hidden = false;
+  document.querySelector("#resetTempEmail").textContent = email;
+  document.querySelector("#resetTempValue").textContent = password;
+  document.querySelector("#resetSubmit").hidden = true;
+  document.querySelector("#resetCancel").textContent = "확인";
+});
+// 로그인 화면 › 비밀번호 찾기 안내 (재설정은 선생님·관리자에게 요청)
+document.querySelector("#forgotToggle").addEventListener("click", (event) => {
+  const open = event.currentTarget.getAttribute("aria-expanded") !== "true";
+  event.currentTarget.setAttribute("aria-expanded", String(open));
+  document.querySelector("#forgotHelp").hidden = !open;
 });
 
 document.querySelector("#signupInfoForm").addEventListener("submit", (event) => {
@@ -2418,12 +2479,22 @@ function renderApprovals() {
   document.querySelector("#approvalEmpty").hidden = pending.length > 0;
   document.querySelector("#approvalBody").innerHTML = pending.map((item) => `<tr data-signup-id="${item.id}"><td class="nowrap">${escapeHtml(item.requestedAt)}</td><td><strong>${escapeHtml(item.name)}</strong></td>${student ? `<td>${escapeHtml(item.grade)}</td>` : ""}<td>${escapeHtml(item.email)}</td><td class="nowrap">${item.phone ? maskPhone(item.phone) : "-"}</td>${student ? `<td><select data-approval-class aria-label="${escapeHtml(item.name)} 클래스 배정"><option value="">클래스 선택</option>${CLASS_OPTIONS.map((name) => `<option${name.startsWith(item.grade) ? " selected" : ""}>${name}</option>`).join("")}</select></td>` : ""}<td class="nowrap"><button class="primary-button small" type="button" data-approve>승인</button> <button class="outline-button small" type="button" data-reject>거절</button></td></tr>`).join("");
 }
-/** @returns {void} 선생님 계정 카드 (관리자·첫 로그인 전·잠김 배지, 잠금 해제) */
+/**
+ * 카드의 "비밀번호 재설정" 버튼을 만든다.
+ * @param {string} name - 이름
+ * @param {string} email - 로그인 아이디
+ * @param {"student"|"teacher"} accountRole - 계정 종류
+ * @returns {string} 버튼 HTML
+ */
+function resetButton(name, email, accountRole) {
+  return `<button class="reset-button" type="button" data-reset-email="${escapeHtml(email)}" data-reset-name="${escapeHtml(name)}" data-reset-role="${accountRole}" aria-label="${escapeHtml(name)} 비밀번호 재설정">비밀번호 재설정</button>`;
+}
+/** @returns {void} 선생님 계정 카드 (관리자·첫 로그인 전·잠김 배지, 잠금 해제, 비밀번호 재설정. 본인 카드는 재설정 없음) */
 function renderTeacherCards() {
   const teachers = [{ name:"전선생", email:"teacher@demo.com", admin:true, note:"2025-12-15 등록" }]
     .concat(accountStore.signups.filter((item) => item.type === "teacher" && item.status === "approved").map((item) => ({ name:item.name, email:item.email, note:`${item.decidedAt} 승인` })))
     .concat(accountStore.users.filter((item) => item.role === "teacher").map((item) => ({ name:item.name, email:item.email, first:item.mustChange, note:`${item.joinedAt} 계정 추가` })));
-  document.querySelector("#teacherCards").innerHTML = teachers.map((item) => { const locked = accountStore.locks[item.email]?.lockedAt; return `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.admin ? '<span class="account-badge admin">관리자</span>' : ""}${item.first ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${locked ? '<span class="account-badge locked">잠김</span>' : ""}</h3><p>${escapeHtml(item.email)}</p><small>${escapeHtml(item.note)}</small></div>${locked ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(item.email)}">잠금 해제</button>` : ""}</article>`; }).join("");
+  document.querySelector("#teacherCards").innerHTML = teachers.map((item) => { const locked = accountStore.locks[item.email]?.lockedAt; return `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.admin ? '<span class="account-badge admin">관리자</span>' : ""}${item.first ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${locked ? '<span class="account-badge locked">잠김</span>' : ""}</h3><p>${escapeHtml(item.email)}</p><small>${escapeHtml(item.note)}</small></div><span class="manage-actions">${locked ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(item.email)}">잠금 해제</button>` : ""}${item.admin ? "" : resetButton(item.name, item.email, "teacher")}</span></article>`; }).join("");
 }
 /**
  * 사용자 종류(학생/선생님)를 바꾼다.
@@ -2441,8 +2512,10 @@ function showUserRole(type) {
 }
 /** @returns {void} 학생·선생님 목록을 다시 그린다. */
 function renderUsers() { renderStaticCards(); renderTeacherCards(); renderApprovals(); }
-// 잠금 해제 (학생·선생님 카드)
+// 잠금 해제·비밀번호 재설정 (학생·선생님 카드)
 document.querySelector('[data-page-panel="students"]').addEventListener("click", (event) => {
+  const reset = event.target.closest("[data-reset-email]");
+  if (reset) { openResetPassword({ name:reset.dataset.resetName, email:reset.dataset.resetEmail, role:reset.dataset.resetRole }); return; }
   const button = event.target.closest("[data-unlock-email]");
   if (!button) return;
   delete accountStore.locks[button.dataset.unlockEmail];
