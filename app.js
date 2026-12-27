@@ -1528,6 +1528,37 @@ function renderMcList() {
   const drafting = mcDraft?.isNew ? `<button class="template-item active" type="button" disabled><span class="template-icon">＋</span><span><strong>${mcEscape(mcDraft.template.name) || "새 객관식 양식"}</strong><small>작성 중 · ${mcDraft.questions.length}문항</small></span></button>` : "";
   document.querySelector("#mcListItems").innerHTML = drafting + mcTemplates.map((template) => `<button class="template-item ${!mcDraft?.isNew && template.id === mcSelectedId ? "active" : ""}" type="button" data-mc-id="${template.id}"><span class="template-icon">▤</span><span><strong>${mcEscape(template.name)}</strong><small>${template.category} · ${template.choiceCount}지선다 · ${(mcQuestions[template.id] || []).length}문항</small></span>${sheetStatusBadge(template.status)}</button>`).join("");
 }
+/** 객관식 보기 배치 (문항마다 고른다). cols: 한 줄에 놓을 보기 수, 0이면 보기 수만큼(한 줄) */
+const MC_LAYOUTS = [
+  { id:"row", label:"한 줄", cols:0 },
+  { id:"3", label:"3열", cols:3 },
+  { id:"2", label:"2열", cols:2 },
+  { id:"col", label:"세로", cols:1 },
+];
+/**
+ * 문항의 보기를 한 줄에 몇 개씩 놓을지. (4지선다 한 줄 = 4열, 5지선다 한 줄 = 5열)
+ * @param {object} item - 문항
+ * @returns {number}
+ */
+function mcChoiceCols(item) {
+  const layout = MC_LAYOUTS.find((entry) => entry.id === item.layout) ?? MC_LAYOUTS[0];
+  return layout.cols || item.choices.length;
+}
+/**
+ * 편집기 문항 줄의 보기 배치 버튼 4개. 지금 보기 수에 맞춰 "5열 1행"처럼 실제 모양을 알려준다.
+ * @param {object} item - 문항
+ * @param {number} index - 문항 순번(0부터)
+ * @returns {string} HTML
+ */
+function mcLayoutMarkup(item, index) {
+  const current = item.layout ?? "row";
+  const buttons = MC_LAYOUTS.map((layout) => {
+    const cols = layout.cols || item.choices.length;
+    const shape = `${cols}열 ${Math.ceil(item.choices.length / cols)}행`;
+    return `<button type="button" class="${layout.id === current ? "active" : ""}" data-mc-layout="${index}:${layout.id}" aria-pressed="${layout.id === current}" title="보기 ${shape}">${layout.label}</button>`;
+  }).join("");
+  return `<div class="mc-layout" role="group" aria-label="${index + 1}번 문항 보기 배치">${buttons}</div>`;
+}
 /**
  * 문항 하나 (보기 모드: 보기와 정답 표시 / 편집 모드: 질문·보기 입력, 보기 번호를 눌러 정답 지정).
  * @param {object} item - 문항
@@ -1541,12 +1572,12 @@ function mcQuestionMarkup(item, index, editing) {
   const template = mcCurrent().template;
   const voided = !editing && Boolean(template?.voided?.includes(index + 1));
   const voidMark = template?.status === "published" ? voidInlineMarkup(voided, `data-mc-void="${index + 1}"`) : "";
-  if (!editing) return `<div class="mc-question ${active} ${voided ? "voided" : ""}" data-mc-q="${index}"><div class="mc-q-text"><span class="mc-q-label">${index + 1}. ${mcEscape(item.q)}</span>${multi}${voidMark}</div><div class="mc-choices">${item.choices.map((choice,ci) => `<div class="mc-choice ${item.answers.includes(ci) ? "correct" : ""}"><span class="mc-num">${mcChoiceMarks[ci]}</span><span>${mcEscape(choice)}</span></div>`).join("")}</div></div>`;
+  if (!editing) return `<div class="mc-question ${active} ${voided ? "voided" : ""}" data-mc-q="${index}"><div class="mc-q-text"><span class="mc-q-label">${index + 1}. ${mcEscape(item.q)}</span>${multi}${voidMark}</div><div class="mc-choices" style="--choice-cols:${mcChoiceCols(item)}">${item.choices.map((choice,ci) => `<div class="mc-choice ${item.answers.includes(ci) ? "correct" : ""}"><span class="mc-num">${mcChoiceMarks[ci]}</span><span>${mcEscape(choice)}</span></div>`).join("")}</div></div>`;
   const choices = item.choices.map((choice,ci) => {
     const correct = item.answers.includes(ci);
     return `<div class="mc-choice editing ${correct ? "correct" : ""}"><button class="mc-num mc-answer-toggle" type="button" data-mc-answer="${index}:${ci}" aria-pressed="${correct}" title="${correct ? "정답 해제" : "정답으로 지정"}">${mcChoiceMarks[ci]}</button><input class="mc-choice-input" data-mc-choice="${index}:${ci}" value="${mcEscape(choice)}" placeholder="보기 ${ci + 1}" aria-label="${index + 1}번 문항 보기 ${ci + 1}" /></div>`;
   }).join("");
-  return `<div class="mc-question editing ${active}" data-mc-q="${index}"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices" style="--choice-cols:${item.choices.length}">${choices}</div></div>`;
+  return `<div class="mc-question editing ${active}" data-mc-q="${index}"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${mcLayoutMarkup(item, index)}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices" style="--choice-cols:${mcChoiceCols(item)}">${choices}</div></div>`;
 }
 /**
  * 선택된 객관식 시험지 미리보기(문항 + 보기 + 정답)를 렌더링한다. 편집 중이면 입력 칸으로 그린다.
@@ -1626,7 +1657,7 @@ function selectMcTemplate(id) {
  * @param {number} choiceCount - 보기 수 (4 또는 5)
  * @returns {object}
  */
-function mcBlankQuestion(choiceCount) { return { q:"", choices:Array(choiceCount).fill(""), answers:[] }; }
+function mcBlankQuestion(choiceCount) { return { q:"", choices:Array(choiceCount).fill(""), answers:[], layout:"row" }; }
 /** @returns {void} 선택된 시험지를 편집 모드로 연다. (사본을 고치고, 저장해야 반영) */
 function startMcEdit() {
   const template = mcTemplates.find((item) => item.id === mcSelectedId);
@@ -1704,7 +1735,8 @@ function saveMcEdit() {
   // 작성 중에는 이름만 있으면 저장한다. (빈 질문·보기·정답은 출제할 때 검사)
   let problem = mcDraft.template.name.trim() ? null : { message:"시험지 이름을 입력해주세요.", index:null };
   // 쪽지시험은 A4 한 장: 보기 글이 길어 넘치면 저장하지 않는다.
-  if (!problem && !fitsOnePage(mcSheetHtml(mcDraft.template, mcDraft.questions))) problem = { message:"A4 한 장을 넘었습니다. 문항을 빼거나 보기 글을 줄여주세요.", index:mcDraft.questions.length - 1 };
+  const overflow = paperFreeSpace(document.querySelector("#mcPreview"), ".mc-question", "[data-mc-add]") < 0 || !fitsOnePage(mcSheetHtml(mcDraft.template, mcDraft.questions));
+  if (!problem && overflow) problem = { message:"A4 한 장을 넘었습니다. 문항을 빼거나 보기 글을 줄여주세요.", index:mcDraft.questions.length - 1 };
   if (problem) {
     if (problem.index !== null) { mcSelectedQ = problem.index; renderMcPreview(); renderMcSummary(); }
     sysToast(problem.message, true);
@@ -1713,7 +1745,7 @@ function saveMcEdit() {
     return;
   }
   const template = { ...mcDraft.template, name:mcDraft.template.name.trim(), subject:mcDraft.template.category.split(" · ")[0] };
-  const questions = mcDraft.questions.map((item) => ({ q:item.q.trim(), choices:item.choices.map((choice) => choice.trim()), answers:[...item.answers].sort((a,b) => a - b) }));
+  const questions = mcDraft.questions.map((item) => ({ q:item.q.trim(), choices:item.choices.map((choice) => choice.trim()), answers:[...item.answers].sort((a,b) => a - b), layout:item.layout ?? "row" }));
   if (mcDraft.isNew) {
     template.id = Math.max(0, ...mcTemplates.map((item) => item.id)) + 1;
     mcTemplates.push(template);
@@ -1732,6 +1764,26 @@ function saveMcEdit() {
  * @param {number} count - 4 또는 5
  * @returns {void}
  */
+/**
+ * 문항의 보기 배치를 바꾼다. 바꿔서 A4 한 장을 넘으면 되돌리고 알린다.
+ * @param {string} indexText - 문항 순번(0부터)
+ * @param {string} layout - 배치 id (row·3·2·col)
+ * @returns {void}
+ */
+function changeMcLayout(indexText, layout) {
+  const index = Number(indexText);
+  const item = mcDraft.questions[index];
+  const before = item.layout ?? "row";
+  if (before === layout) return;
+  item.layout = layout;
+  mcSelectedQ = index;
+  renderMcPreview(); renderMcSummary();
+  if (paperFreeSpace(document.querySelector("#mcPreview"), ".mc-question", "[data-mc-add]") < 0) {
+    item.layout = before;
+    renderMcPreview();
+    sysToast("A4 한 장을 넘어서 이 배치로 바꿀 수 없습니다. 문항을 빼거나 다른 배치를 골라주세요.", true);
+  }
+}
 function changeMcChoiceCount(count) {
   const before = mcDraft.template.choiceCount;
   if (count === before) return;
@@ -1761,7 +1813,7 @@ function printMc(printable) {
  * @returns {string} HTML
  */
 function mcSheetHtml(template, questions) {
-  const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`).join("")}</div></div>`).join("");
+  const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices" style="--choice-cols:${mcChoiceCols(item)}">${item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`).join("")}</div></div>`).join("");
   return `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`;
 }
 /**
@@ -1797,6 +1849,8 @@ mcPreview.addEventListener("click", (event) => {
     mcPreview.querySelector(`[data-mc-answer="${index}:${ci}"]`)?.focus();
     return;
   }
+  const layoutButton = event.target.closest("[data-mc-layout]");
+  if (layoutButton && mcDraft) { changeMcLayout(...layoutButton.dataset.mcLayout.split(":")); return; }
   const remove = event.target.closest("[data-mc-delete]");
   if (remove && mcDraft) {
     if (mcDraft.questions.length === 1) { sysToast("문항이 하나 이상 있어야 합니다.", true); return; }
