@@ -170,7 +170,9 @@ function renderStaticCards() {
   const joined = accountStore.signups.filter((item) => item.type === "student" && item.status === "approved").reverse();
   // 데모 학생 계정 student@demo.com = 유재혁 (로그인 잠금 표시용)
   const lockOf = (email) => (email && accountStore.locks[email]?.lockedAt ? '<span class="account-badge locked">잠김</span>' : "");
-  const action = (name, email) => (email && accountStore.locks[email]?.lockedAt ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(email)}">잠금 해제</button>` : `<button type="button" data-student-detail="${escapeHtml(name)}">상세 보기</button>`);
+  const mainAction = (name, email) => (email && accountStore.locks[email]?.lockedAt ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(email)}">잠금 해제</button>` : `<button type="button" data-student-detail="${escapeHtml(name)}">상세 보기</button>`);
+  // 계정(이메일)이 있는 학생만 비밀번호를 재설정할 수 있다.
+  const action = (name, email) => `<span class="manage-actions">${mainAction(name, email)}${email ? resetButton(name, email, "student") : ""}</span>`;
   const added = accountStore.users.filter((item) => item.role === "student").slice().reverse();
   document.querySelector("#studentCards").innerHTML = added.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.mustChange ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.joinedAt)} 계정 추가</small></div>${action(item.name, item.email)}</article>`).join("") + joined.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)} <span class="new-badge">신규 가입</span>${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.decidedAt)} 승인</small></div>${action(item.name, item.email)}</article>`).join("") + students.map((record) => { const email = record.student === "유재혁" ? "student@demo.com" : null; const note = record.status === "검토 필요" ? "검토 필요 1건" : "최근 채점 완료"; return `<article class="manage-card"><span class="avatar">${record.student[0]}</span><div><h3>${record.student}${lockOf(email)}</h3><p>${record.className}</p><small>${note}</small></div>${action(record.student, email)}</article>`; }).join("");
   document.querySelector("#categoryCards").innerHTML = ["국어|맞춤법 · 고전 문학","영어|단어 · 숙어 · 문법","수학|일차방정식 · 분수와 소수 · 함수","과학|산화 환원 · 물질의 상태","사회|우리나라 지리 · 조선 시대"].map((item) => { const [title,units]=item.split("|"); return `<article class="category-card"><span>▦</span><h3>${title}</h3><p>${units}</p><button>카테고리 관리</button></article>`; }).join("");
@@ -495,8 +497,27 @@ function renderMyPapers() {
   paperPage = Math.min(paperPage, totalPages);
   const visible = filtered.slice((paperPage - 1) * papersPerPage, paperPage * papersPerPage);
   document.querySelector("#myPaperCount").textContent = filtered.length;
-  document.querySelector("#myPaperCards").innerHTML = visible.length ? visible.map((paper) => `<article class="paper-card"><div class="paper-thumb"><span>시험지</span>${paper.status === "채점 완료" ? '<b class="thumb-mark">○ ○ ○</b>' : ""}</div><div class="paper-info"><button class="secondary-button paper-original-btn" type="button" data-original-paper="${paper.id}">원본 보기</button><span class="card-tag">${paper.category}</span><h3>${paper.title}</h3><p>${paper.uploaded} · <strong>${paper.status}</strong></p><div class="paper-actions">${paper.status === "업로드 완료" ? `<button class="secondary-button paper-delete-btn" type="button" data-delete-paper="${paper.id}">삭제 후 재업로드</button><button class="primary-button" type="button" data-grade-paper="${paper.id}">채점하기</button>` : `<button class="primary-button" type="button" data-result-paper="${paper.id}">채점 결과</button>`}</div></div></article>`).join("") : '<p class="empty-history">조건에 맞는 시험지 이력이 없습니다.</p>';
+  document.querySelector("#myPaperCards").innerHTML = visible.length ? visible.map((paper) => `<article class="paper-card"><div class="paper-thumb">${paperThumb(paper)}${paper.status === "채점 완료" ? '<b class="thumb-mark">○ ○ ○</b>' : ""}</div><div class="paper-info"><button class="secondary-button paper-original-btn" type="button" data-original-paper="${paper.id}">원본 보기</button><span class="card-tag">${paper.category}</span><h3>${paper.title}</h3><p>${paper.uploaded} · <strong>${paper.status}</strong></p><div class="paper-actions">${paperActions(paper)}</div></div></article>`).join("") : '<p class="empty-history">조건에 맞는 시험지 이력이 없습니다.</p>';
   document.querySelector("#paperPagination").innerHTML = Array.from({ length:totalPages }, (_,index) => `<button class="${index + 1 === paperPage ? "active" : ""}" type="button" data-paper-page="${index + 1}">${index + 1}</button>`).join("");
+}
+/**
+ * 시험지 카드의 미리보기 (올린 사진이 있으면 사진, 없으면 시험지 그림)
+ * @param {object} paper - myPapers 항목
+ * @returns {string} HTML
+ */
+function paperThumb(paper) {
+  if (!paper.photo) return "<span>시험지</span>";
+  return `<img src="${paper.photo}" alt="${escapeHtml(paper.title)} 올린 사진" />`;
+}
+/**
+ * 시험지 카드의 버튼 (업로드 완료: 삭제·채점하기, 채점 중: 안내, 채점 완료: 결과 보기)
+ * @param {object} paper - myPapers 항목
+ * @returns {string} HTML
+ */
+function paperActions(paper) {
+  if (paper.status === "업로드 완료") return `<button class="secondary-button paper-delete-btn" type="button" data-delete-paper="${paper.id}">삭제 후 재업로드</button><button class="primary-button" type="button" data-grade-paper="${paper.id}">채점하기</button>`;
+  if (paper.status === "채점 중") return '<p class="paper-wait">채점하는 중입니다. 끝나면 결과를 볼 수 있어요.</p>';
+  return `<button class="primary-button" type="button" data-result-paper="${paper.id}">채점 결과</button>`;
 }
 function getWeekKey(date) {
   const value = new Date(`${date}T00:00:00`);
@@ -542,18 +563,106 @@ function stopCamera() {
   if (stage) stage.classList.remove("quality-warn","quality-ok");
 }
 const uploadModal = document.querySelector("#uploadModal");
-document.querySelectorAll("[data-open-upload]").forEach((button) => button.addEventListener("click", () => uploadModal.classList.remove("hidden")));
-document.querySelectorAll("[data-close-upload]").forEach((button) => button.addEventListener("click", () => { stopCamera(); uploadModal.classList.add("hidden"); }));
+/** 데모 학생(유재혁)의 학년·학원·클래스 (채점 관리에 올라갈 때 쓴다) */
+const DEMO_STUDENT = { grade:"고2", academy:"라온 학원", className:"고2 과학" };
+/** 사진을 줄일 때 긴 변 최대 길이 (px) */
+const PHOTO_MAX_EDGE = 1600;
+/** 올릴 시험지 사진 (data URL, 아직 없으면 null) */
+let pendingPhoto = null;
 /**
- * 시험지 업로드 1건을 생성하고 모달을 닫는다.
+ * 사진을 긴 변 1600px 이하 JPEG로 줄여 data URL로 만든다.
+ * @param {CanvasImageSource} source - 이미지·영상
+ * @param {number} width - 원본 너비
+ * @param {number} height - 원본 높이
+ * @returns {string} JPEG data URL
+ */
+function photoToDataUrl(source, width, height) {
+  const scale = Math.min(1, PHOTO_MAX_EDGE / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+/**
+ * 올릴 사진을 정하고 미리보기·저장 버튼·안내를 맞춘다.
+ * @param {string|null} dataUrl - 사진 (null이면 비움)
+ * @returns {void}
+ */
+function setPendingPhoto(dataUrl) {
+  pendingPhoto = dataUrl;
+  const image = document.querySelector("#uploadPreviewImg");
+  if (dataUrl) image.src = dataUrl; else image.removeAttribute("src");
+  document.querySelector("#uploadPreview").hidden = !dataUrl;
+  document.querySelector(".upload-zone").hidden = Boolean(dataUrl);
+  document.querySelector("#saveUpload").disabled = !dataUrl;
+  document.querySelector("#uploadHint").textContent = dataUrl ? "사진을 확인하고 업로드 저장을 눌러주세요." : "사진을 올리거나 찍으면 업로드할 수 있어요.";
+}
+/** @returns {void} 업로드 창을 닫고 카메라·사진을 정리한다. */
+function closeUpload() { stopCamera(); setPendingPhoto(null); uploadModal.classList.add("hidden"); }
+document.querySelectorAll("[data-open-upload]").forEach((button) => button.addEventListener("click", () => uploadModal.classList.remove("hidden")));
+document.querySelectorAll("[data-close-upload]").forEach((button) => button.addEventListener("click", closeUpload));
+document.querySelector("#paperFiles").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    setPendingPhoto(photoToDataUrl(image, image.naturalWidth, image.naturalHeight));
+  } catch { sysToast("사진을 열지 못했습니다. JPG·PNG 사진으로 다시 올려주세요.", true); }
+  finally { URL.revokeObjectURL(url); }
+});
+// 시험지를 고르면 카테고리를 맞추고, 카테고리를 고르면 그 카테고리의 첫 시험지를 고른다.
+document.querySelector("#uploadSheet").addEventListener("change", (event) => { document.querySelector("#uploadCategory").value = event.target.selectedOptions[0].dataset.category; });
+document.querySelector("#uploadCategory").addEventListener("change", (event) => {
+  const sheet = document.querySelector("#uploadSheet");
+  const match = [...sheet.options].find((option) => option.dataset.category === event.target.value);
+  if (match) sheet.value = match.value;
+});
+/**
+ * 실시간 촬영 중인 화면을 사진으로 찍는다.
+ * @returns {string|null} JPEG data URL (영상이 아직 없으면 null)
+ */
+function captureFrame() {
+  const video = document.querySelector("#cameraPreview");
+  return video.videoWidth ? photoToDataUrl(video, video.videoWidth, video.videoHeight) : null;
+}
+/** @returns {void} 촬영 화면을 찍어 바로 올린다. */
+function captureAndSave() {
+  const photo = captureFrame();
+  if (photo) setPendingPhoto(photo);
+  saveUploadedPaper();
+}
+/**
+ * 고른 시험지와 사진으로 업로드 1건을 만들고 내 시험지로 간다. 사진이 없으면 올리지 않는다.
  * @returns {void}
  */
 function saveUploadedPaper() {
-  myPapers.unshift({ id:Date.now(), title:"산화 환원 미니테스트", category:"과학 · 산화 환원", uploaded:"방금 전", date:"2026-06-01", status:"업로드 완료" });
+  if (!pendingPhoto) { sysToast("사진을 올리거나 찍어주세요.", true); return; }
+  const sheet = document.querySelector("#uploadSheet");
+  const stamp = nowStamp();
+  myPapers.unshift({ id:Date.now(), title:sheet.value, category:sheet.selectedOptions[0].dataset.category, uploaded:`${stamp.slice(5,7)}.${stamp.slice(8,10)} ${stamp.slice(11)}`, date:stamp.slice(0,10), status:"업로드 완료", photo:pendingPhoto });
+  closeUpload();
+  paperPage = 1;
   updateHistoryPeriodOptions();
-  stopCamera();
-  uploadModal.classList.add("hidden");
   showPage("my-papers");
+  sysToast("시험지를 올렸습니다. 사진을 확인하고 채점하기를 눌러주세요.");
+}
+/**
+ * 학생이 채점을 시작한 시험지를 채점 관리 목록 맨 위에 올린다. (데모: 바로 채점 완료)
+ * @param {object} paper - myPapers 항목
+ * @returns {void}
+ */
+function addGradedRecord(paper) {
+  const stamp = nowStamp();
+  records.unshift({ date:`${stamp.slice(5,7)}.${stamp.slice(8,10)} ${stamp.slice(11)}`, student:document.querySelector("#profileName").textContent || "학생", ...DEMO_STUDENT, category:paper.category, paper:paper.title, score:paper.score, status:"채점 완료" });
+  renderRecords();
 }
 /**
  * 촬영 품질을 실시간 검사하는 것처럼 상태를 진행하고, 인식 성공이 안정되면 자동 촬영·업로드한다.
@@ -564,7 +673,7 @@ function runQualityCheck() {
   setCameraQuality("warn", "시험지를 프레임 안에 맞춰주세요");
   qualityTimers.push(setTimeout(() => setCameraQuality("warn", "기울기·흔들림을 확인하는 중…"), 1400));
   qualityTimers.push(setTimeout(() => { setCameraQuality("ok", "인식 성공 · 자동 촬영합니다"); document.querySelector("#capturePaper").disabled = false; }, 2700));
-  qualityTimers.push(setTimeout(saveUploadedPaper, 3800));
+  qualityTimers.push(setTimeout(captureAndSave, 3800));
 }
 /**
  * 후면 카메라를 연결하고 품질 검사를 시작한다. 이미 연결돼 있으면 아무 작업도 하지 않는다.
@@ -581,7 +690,7 @@ async function startCamera() {
 }
 document.querySelectorAll("[data-capture-tab]").forEach((tab) => tab.addEventListener("click", () => { document.querySelectorAll("[data-capture-tab]").forEach((item) => item.classList.toggle("active", item === tab)); document.querySelectorAll("[data-capture-panel]").forEach((panel) => panel.classList.toggle("hidden", panel.dataset.capturePanel !== tab.dataset.captureTab)); if (tab.dataset.captureTab === "camera" && mobileQuery.matches) startCamera(); }));
 document.querySelector("#startCamera").addEventListener("click", startCamera);
-document.querySelector("#capturePaper").addEventListener("click", saveUploadedPaper);
+document.querySelector("#capturePaper").addEventListener("click", captureAndSave);
 document.querySelector("#saveUpload").addEventListener("click", saveUploadedPaper);
 document.querySelector("[data-show-records]").addEventListener("click", () => { document.querySelector("#statusFilter").value="검토 필요"; renderRecords(); showPage("records"); });
 
@@ -589,7 +698,7 @@ document.querySelector("#myPaperCards").addEventListener("click", (event) => {
   const deleteButton=event.target.closest("[data-delete-paper]"), gradeButton=event.target.closest("[data-grade-paper]"), resultButton=event.target.closest("[data-result-paper]"), originalButton=event.target.closest("[data-original-paper]");
   if (deleteButton) { myPapers=myPapers.filter((paper) => paper.id !== Number(deleteButton.dataset.deletePaper)); renderMyPapers(); }
   if (originalButton) { const paper=myPapers.find((item) => item.id === Number(originalButton.dataset.originalPaper)); if (paper) showOriginalScan(paper); }
-  if (gradeButton) { const paper=myPapers.find((item) => item.id === Number(gradeButton.dataset.gradePaper)); paper.status="채점 완료"; paper.score=80; renderMyPapers(); showResultScan(paper); }
+  if (gradeButton) { const paper=myPapers.find((item) => item.id === Number(gradeButton.dataset.gradePaper)); paper.status="채점 완료"; paper.score=80; addGradedRecord(paper); renderMyPapers(); showResultScan(paper); }
   if (resultButton) { const paper=myPapers.find((item) => item.id === Number(resultButton.dataset.resultPaper)); if (paper) showResultScan(paper); }
 });
 document.querySelector("#paperPagination").addEventListener("click", (event) => { const button=event.target.closest("[data-paper-page]"); if (!button) return; paperPage=Number(button.dataset.paperPage); renderMyPapers(); });
@@ -876,7 +985,8 @@ function showOriginalScan(paper) {
   const record = paperToRecord(paper);
   ensureGrading(record);
   document.querySelector("#resultModal h2").textContent = "원본 시험지";
-  document.querySelector("#resultScan").innerHTML = buildPrintSheet(record, record.grading.map(() => null), null, true);
+  // 실제로 올린 사진이 있으면 그 사진을, 없으면(데모 이력) 시험지 그림을 보여준다.
+  document.querySelector("#resultScan").innerHTML = paper.photo ? `<img class="scan-photo-img" src="${paper.photo}" alt="${escapeHtml(paper.title)} 올린 사진" />` : buildPrintSheet(record, record.grading.map(() => null), null, true);
   if (typeof csRenderResultExtras === "function") csRenderResultExtras(null);
   document.querySelector("#resultModal").classList.remove("hidden");
 }
@@ -2041,11 +2151,13 @@ function readAccountStore() {
     ],
     users:[],
     locks:{},
+    // 비밀번호를 재설정한 데모·가입 승인 계정 (이메일 → { email, role, password, mustChange })
+    passwords:{},
     notify:defaultNotify()
   };
   try {
     const saved = JSON.parse(localStorage.getItem(ACCOUNT_STORE_KEY));
-    return saved && Array.isArray(saved.signups) ? { signups:saved.signups, users:saved.users ?? [], locks:saved.locks ?? {}, notify:{ ...seed.notify, ...saved.notify } } : seed;
+    return saved && Array.isArray(saved.signups) ? { signups:saved.signups, users:saved.users ?? [], locks:saved.locks ?? {}, passwords:saved.passwords ?? {}, notify:{ ...seed.notify, ...saved.notify } } : seed;
   } catch { return seed; }
 }
 const accountStore = readAccountStore();
@@ -2245,7 +2357,10 @@ document.querySelector("#loginForm").addEventListener("submit", (event) => {
   const error = document.querySelector("#loginError");
   if (!EMAIL_PATTERN.test(email) || !password) { error.textContent = "이메일과 비밀번호를 입력해주세요."; return; }
   const added = accountStore.users.find((item) => item.email === email);
-  const known = added ? { password:added.password, admin:false, role:added.role === "teacher" ? "admin" : "student" } : DEMO_LOGINS[email];
+  // 직접 추가 계정은 그 계정의 비밀번호, 재설정한 데모·가입 승인 계정은 재설정한 비밀번호로 확인한다.
+  const reset = added ? null : accountStore.passwords[email];
+  const account = added ?? reset;
+  const known = account ? { password:account.password, admin:false, role:account.role === "teacher" ? "admin" : "student" } : DEMO_LOGINS[email];
   if (known) {
     const lock = accountStore.locks[email] ?? { failed:0, lockedAt:null };
     if (lock.lockedAt && !known.admin) { error.textContent = "비밀번호를 5회 틀려 계정이 잠겼습니다. 선생님이나 관리자에게 잠금 해제를 요청해주세요."; return; }
@@ -2261,8 +2376,8 @@ document.querySelector("#loginForm").addEventListener("submit", (event) => {
     }
     delete accountStore.locks[email];
     writeAccountStore();
-    if (added?.mustChange) {
-      changingUser = added;
+    if (account?.mustChange) {
+      changingUser = account;
       error.textContent = "";
       openAuth("change-password");
       return;
@@ -2358,9 +2473,63 @@ document.querySelector("#addAccountForm").addEventListener("submit", (event) => 
   document.querySelector("#tempPasswordEmail").textContent = email;
   document.querySelector("#tempPasswordValue").textContent = password;
 });
-document.querySelector("#tempPasswordCopy").addEventListener("click", () => {
-  const value = document.querySelector("#tempPasswordValue").textContent;
+// 임시 비밀번호 복사 (계정 추가·비밀번호 재설정 창)
+document.querySelectorAll("[data-copy-temp]").forEach((button) => button.addEventListener("click", () => {
+  const value = button.closest("dd").querySelector("code").textContent;
   (navigator.clipboard?.writeText(value) ?? Promise.reject()).then(() => sysToast("임시 비밀번호를 복사했습니다."), () => sysToast("복사하지 못했습니다. 직접 적어주세요.", true));
+}));
+
+/* ── 사용자 관리 › 비밀번호 재설정 (선생님·관리자가 임시 비밀번호 재발급) ── */
+/** @type {{name:string,email:string,role:"student"|"teacher"}|null} 재설정할 계정 */
+let resetTarget = null;
+/**
+ * 비밀번호 재설정 확인 창을 연다.
+ * @param {{name:string,email:string,role:"student"|"teacher"}} target - 재설정할 계정
+ * @returns {void}
+ */
+function openResetPassword(target) {
+  resetTarget = target;
+  const locked = Boolean(accountStore.locks[target.email]?.lockedAt);
+  document.querySelector("#resetLead").textContent = `${target.name}에게 새 임시 비밀번호를 발급합니다.`;
+  const notes = ["지금 쓰는 비밀번호로는 더 이상 로그인할 수 없습니다.", "임시 비밀번호로 로그인하면 바로 새 비밀번호를 정하게 됩니다."];
+  if (locked) notes.push("잠긴 계정이라 잠금도 함께 풀립니다.");
+  const list = document.querySelector("#resetNotes");
+  list.innerHTML = notes.map((note) => `<li>${note}</li>`).join("");
+  list.hidden = false;
+  document.querySelector("#resetTempPanel").hidden = true;
+  document.querySelector("#resetSubmit").hidden = false;
+  document.querySelector("#resetCancel").textContent = "취소";
+  document.querySelector("#resetPasswordModal").classList.remove("hidden");
+  document.querySelector("#resetSubmit").focus();
+}
+/** @returns {void} 비밀번호 재설정 창을 닫는다. */
+function closeResetPassword() {
+  document.querySelector("#resetPasswordModal").classList.add("hidden");
+  resetTarget = null;
+}
+document.querySelectorAll("[data-reset-close]").forEach((button) => button.addEventListener("click", closeResetPassword));
+document.querySelector("#resetSubmit").addEventListener("click", () => {
+  if (!resetTarget) return;
+  const { name, email, role: accountRole } = resetTarget;
+  const password = makeTempPassword();
+  const added = accountStore.users.find((item) => item.email === email);
+  if (added) Object.assign(added, { password, mustChange:true });
+  else accountStore.passwords[email] = { email, role:accountRole, password, mustChange:true };
+  delete accountStore.locks[email];
+  writeAccountStore(); renderUsers();
+  document.querySelector("#resetLead").textContent = `${name}의 새 임시 비밀번호입니다. 본인에게 직접 전달해주세요.`;
+  document.querySelector("#resetNotes").hidden = true;
+  document.querySelector("#resetTempPanel").hidden = false;
+  document.querySelector("#resetTempEmail").textContent = email;
+  document.querySelector("#resetTempValue").textContent = password;
+  document.querySelector("#resetSubmit").hidden = true;
+  document.querySelector("#resetCancel").textContent = "확인";
+});
+// 로그인 화면 › 비밀번호 찾기 안내 (재설정은 선생님·관리자에게 요청)
+document.querySelector("#forgotToggle").addEventListener("click", (event) => {
+  const open = event.currentTarget.getAttribute("aria-expanded") !== "true";
+  event.currentTarget.setAttribute("aria-expanded", String(open));
+  document.querySelector("#forgotHelp").hidden = !open;
 });
 
 document.querySelector("#signupInfoForm").addEventListener("submit", (event) => {
@@ -2418,12 +2587,22 @@ function renderApprovals() {
   document.querySelector("#approvalEmpty").hidden = pending.length > 0;
   document.querySelector("#approvalBody").innerHTML = pending.map((item) => `<tr data-signup-id="${item.id}"><td class="nowrap">${escapeHtml(item.requestedAt)}</td><td><strong>${escapeHtml(item.name)}</strong></td>${student ? `<td>${escapeHtml(item.grade)}</td>` : ""}<td>${escapeHtml(item.email)}</td><td class="nowrap">${item.phone ? maskPhone(item.phone) : "-"}</td>${student ? `<td><select data-approval-class aria-label="${escapeHtml(item.name)} 클래스 배정"><option value="">클래스 선택</option>${CLASS_OPTIONS.map((name) => `<option${name.startsWith(item.grade) ? " selected" : ""}>${name}</option>`).join("")}</select></td>` : ""}<td class="nowrap"><button class="primary-button small" type="button" data-approve>승인</button> <button class="outline-button small" type="button" data-reject>거절</button></td></tr>`).join("");
 }
-/** @returns {void} 선생님 계정 카드 (관리자·첫 로그인 전·잠김 배지, 잠금 해제) */
+/**
+ * 카드의 "비밀번호 재설정" 버튼을 만든다.
+ * @param {string} name - 이름
+ * @param {string} email - 로그인 아이디
+ * @param {"student"|"teacher"} accountRole - 계정 종류
+ * @returns {string} 버튼 HTML
+ */
+function resetButton(name, email, accountRole) {
+  return `<button class="reset-button" type="button" data-reset-email="${escapeHtml(email)}" data-reset-name="${escapeHtml(name)}" data-reset-role="${accountRole}" aria-label="${escapeHtml(name)} 비밀번호 재설정">비밀번호 재설정</button>`;
+}
+/** @returns {void} 선생님 계정 카드 (관리자·첫 로그인 전·잠김 배지, 잠금 해제, 비밀번호 재설정. 본인 카드는 재설정 없음) */
 function renderTeacherCards() {
   const teachers = [{ name:"전선생", email:"teacher@demo.com", admin:true, note:"2025-12-15 등록" }]
     .concat(accountStore.signups.filter((item) => item.type === "teacher" && item.status === "approved").map((item) => ({ name:item.name, email:item.email, note:`${item.decidedAt} 승인` })))
     .concat(accountStore.users.filter((item) => item.role === "teacher").map((item) => ({ name:item.name, email:item.email, first:item.mustChange, note:`${item.joinedAt} 계정 추가` })));
-  document.querySelector("#teacherCards").innerHTML = teachers.map((item) => { const locked = accountStore.locks[item.email]?.lockedAt; return `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.admin ? '<span class="account-badge admin">관리자</span>' : ""}${item.first ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${locked ? '<span class="account-badge locked">잠김</span>' : ""}</h3><p>${escapeHtml(item.email)}</p><small>${escapeHtml(item.note)}</small></div>${locked ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(item.email)}">잠금 해제</button>` : ""}</article>`; }).join("");
+  document.querySelector("#teacherCards").innerHTML = teachers.map((item) => { const locked = accountStore.locks[item.email]?.lockedAt; return `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.admin ? '<span class="account-badge admin">관리자</span>' : ""}${item.first ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${locked ? '<span class="account-badge locked">잠김</span>' : ""}</h3><p>${escapeHtml(item.email)}</p><small>${escapeHtml(item.note)}</small></div><span class="manage-actions">${locked ? `<button class="unlock-button" type="button" data-unlock-email="${escapeHtml(item.email)}">잠금 해제</button>` : ""}${item.admin ? "" : resetButton(item.name, item.email, "teacher")}</span></article>`; }).join("");
 }
 /**
  * 사용자 종류(학생/선생님)를 바꾼다.
@@ -2441,8 +2620,10 @@ function showUserRole(type) {
 }
 /** @returns {void} 학생·선생님 목록을 다시 그린다. */
 function renderUsers() { renderStaticCards(); renderTeacherCards(); renderApprovals(); }
-// 잠금 해제 (학생·선생님 카드)
+// 잠금 해제·비밀번호 재설정 (학생·선생님 카드)
 document.querySelector('[data-page-panel="students"]').addEventListener("click", (event) => {
+  const reset = event.target.closest("[data-reset-email]");
+  if (reset) { openResetPassword({ name:reset.dataset.resetName, email:reset.dataset.resetEmail, role:reset.dataset.resetRole }); return; }
   const button = event.target.closest("[data-unlock-email]");
   if (!button) return;
   delete accountStore.locks[button.dataset.unlockEmail];

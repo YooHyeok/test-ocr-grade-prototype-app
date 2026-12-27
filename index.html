@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=75" />
+    <link rel="stylesheet" href="./styles.css?v=76" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -294,6 +294,7 @@
           <select id="historyStatus" aria-label="채점 상태 선택">
             <option value="all">전체 상태</option>
             <option value="업로드 완료">업로드 완료</option>
+            <option value="채점 중">채점 중</option>
             <option value="채점 완료">채점 완료</option>
           </select>
         </div>
@@ -345,9 +346,9 @@
       <section class="upload-modal" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
         <button class="modal-close" type="button" data-close-upload aria-label="닫기">×</button>
         <p class="eyebrow mint">NEW TEST PAPER</p><h2 id="uploadTitle">시험지 첨부</h2><p>시험지 사진과 카테고리를 저장합니다. 채점은 저장 후 별도로 시작합니다.</p>
-        <div class="modal-grid"><label>시험 카테고리<select><option>과학 · 산화 환원</option><option>중3 수학 · 일차방정식</option><option>고1 영어 · 단어</option></select></label><label>시험지<select><option>산화 환원 미니테스트</option><option>일차방정식 단답 점검</option><option>영어 단어 주간 테스트</option></select></label></div>
+        <div class="modal-grid"><label>시험 카테고리<select id="uploadCategory"><option>과학 · 산화 환원</option><option>중3 수학 · 일차방정식</option><option>고1 영어 · 단어</option></select></label><label>시험지<select id="uploadSheet"><option data-category="과학 · 산화 환원">산화 환원 미니테스트</option><option data-category="중3 수학 · 일차방정식">일차방정식 단답 점검</option><option data-category="고1 영어 · 단어">영어 단어 주간 테스트</option></select></label></div>
         <div class="capture-tabs" role="tablist"><button class="active" type="button" role="tab" data-capture-tab="upload">사진 첨부</button><button type="button" role="tab" data-capture-tab="camera">실시간 촬영</button></div>
-        <section data-capture-panel="upload"><input class="sr-only" id="paperFiles" type="file" accept="image/*,.heic" /><label class="upload-zone" for="paperFiles"><span class="upload-icon">↑</span><strong>시험지 사진을 올려주세요</strong><small>첨부한 이미지는 시험지 앵글에 맞게 자동 보정합니다.</small></label></section>
+        <section data-capture-panel="upload"><input class="sr-only" id="paperFiles" type="file" accept="image/*,.heic" /><label class="upload-zone" for="paperFiles"><span class="upload-icon">↑</span><strong>시험지 사진을 올려주세요</strong><small>첨부한 이미지는 시험지 앵글에 맞게 자동 보정합니다.</small></label><div class="upload-preview" id="uploadPreview" hidden><img id="uploadPreviewImg" alt="올릴 시험지 사진 미리보기" /><label class="outline-button small" for="paperFiles">다시 고르기</label></div></section>
         <section class="camera-panel hidden" data-capture-panel="camera">
           <div class="desktop-camera-notice"><strong>실시간 촬영은 스마트폰에서만 사용할 수 있습니다.</strong><small>스마트폰 브라우저로 접속하면 시험지 앵글 가이드와 인식 성공 표시가 나타납니다.</small></div>
           <div class="mobile-camera-only">
@@ -355,7 +356,8 @@
             <div class="camera-actions"><button class="secondary-button" id="startCamera" type="button">카메라 연결</button><button class="primary-button" id="capturePaper" type="button" disabled>촬영하기</button></div>
           </div>
         </section>
-        <div class="modal-actions"><button class="secondary-button" type="button" data-close-upload>취소</button><button class="primary-button" id="saveUpload" type="button">업로드 저장</button></div>
+        <output class="upload-hint" id="uploadHint">사진을 올리거나 찍으면 업로드할 수 있어요.</output>
+        <div class="modal-actions"><button class="secondary-button" type="button" data-close-upload>취소</button><button class="primary-button" id="saveUpload" type="button" disabled>업로드 저장</button></div>
       </section>
     </div>
 
@@ -474,6 +476,12 @@
             <p class="auth-error" id="loginError" role="alert"></p>
             <button class="primary-button auth-submit" type="submit">로그인</button>
           </form>
+          <button class="text-button auth-forgot" type="button" id="forgotToggle" aria-expanded="false" aria-controls="forgotHelp">비밀번호를 잊으셨나요?</button>
+          <div class="auth-forgot-help" id="forgotHelp" hidden>
+            <p>비밀번호는 아래 분께 재설정을 요청해주세요. 새 임시 비밀번호를 알려드려요.</p>
+            <ul><li><strong>학생</strong> → 담당 선생님</li><li><strong>선생님</strong> → 학원 관리자</li><li><strong>관리자</strong> → 서비스 운영자</li></ul>
+            <p>임시 비밀번호로 로그인하면 새 비밀번호로 바꾸는 화면이 나옵니다. 잠긴 계정도 함께 풀립니다.</p>
+          </div>
           <p class="auth-switch">아직 계정이 없나요? <button class="text-button" type="button" data-auth-go="signup">회원가입</button></p>
           <p class="auth-demo">화면 기획용입니다. 데모 계정 teacher@demo.com(관리자)·student@demo.com의 비밀번호는 demo1234이고, 5번 틀리면 잠깁니다(관리자 제외, 사용자 관리에서 해제). 그 밖의 이메일은 아무 비밀번호로 들어가지고, 승인 대기 중인 이메일은 대기 안내가 나옵니다.</p>
           <button class="text-button auth-back" type="button" data-auth-close>← 화면 둘러보기로 돌아가기</button>
@@ -481,7 +489,7 @@
 
         <div class="auth-card" data-auth-view="change-password" hidden>
           <p class="eyebrow mint">FIRST SIGN IN</p><h2>비밀번호를 바꿔주세요</h2>
-          <p class="auth-lead">관리자가 만든 임시 비밀번호로 로그인했습니다. 새 비밀번호로 바꾸면 시작할 수 있어요.</p>
+          <p class="auth-lead">선생님이나 관리자가 발급한 임시 비밀번호로 로그인했습니다. 새 비밀번호로 바꾸면 시작할 수 있어요.</p>
           <form class="auth-form" id="changePasswordForm" novalidate>
             <label>새 비밀번호<input type="password" id="firstPassword" autocomplete="new-password" placeholder="8자 이상, 영문·숫자 포함" /></label>
             <label>새 비밀번호 확인<input type="password" id="firstPasswordConfirm" autocomplete="new-password" /></label>
@@ -556,15 +564,27 @@
           <p class="auth-error" id="addAccountError" role="alert"></p>
         </form>
         <div class="temp-password-panel" id="tempPasswordPanel" hidden>
-          <dl class="auth-summary"><div><dt>아이디</dt><dd id="tempPasswordEmail"></dd></div><div><dt>임시 비밀번호</dt><dd><code id="tempPasswordValue"></code> <button class="outline-button small" type="button" id="tempPasswordCopy">복사</button></dd></div></dl>
+          <dl class="auth-summary"><div><dt>아이디</dt><dd id="tempPasswordEmail"></dd></div><div><dt>임시 비밀번호</dt><dd><code id="tempPasswordValue"></code> <button class="outline-button small" type="button" data-copy-temp>복사</button></dd></div></dl>
           <p class="contact-warning">이 비밀번호는 지금만 보여줍니다. 창을 닫으면 다시 볼 수 없습니다.</p>
         </div>
         <footer><button class="outline-button" type="button" data-add-account-close id="addAccountCancel">취소</button><button class="primary-button" type="submit" form="addAccountForm" id="addAccountSubmit">계정 만들기</button></footer>
       </section>
     </div>
+    <div class="modal-backdrop hidden" id="resetPasswordModal">
+      <section class="sys-modal" role="dialog" aria-modal="true" aria-labelledby="resetPasswordTitle">
+        <header><h2 id="resetPasswordTitle">비밀번호 재설정</h2><button class="sys-close" type="button" data-reset-close aria-label="닫기">×</button></header>
+        <p class="auth-help" id="resetLead"></p>
+        <ul class="reset-notes" id="resetNotes"></ul>
+        <div class="temp-password-panel" id="resetTempPanel" hidden>
+          <dl class="auth-summary"><div><dt>아이디</dt><dd id="resetTempEmail"></dd></div><div><dt>임시 비밀번호</dt><dd><code id="resetTempValue"></code> <button class="outline-button small" type="button" data-copy-temp>복사</button></dd></div></dl>
+          <p class="contact-warning">이 비밀번호는 지금만 보여줍니다. 창을 닫으면 다시 볼 수 없습니다.</p>
+        </div>
+        <footer><button class="outline-button" type="button" data-reset-close id="resetCancel">취소</button><button class="primary-button" type="button" id="resetSubmit">임시 비밀번호 발급</button></footer>
+      </section>
+    </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=75"></script>
-    <script src="./counsel.js?v=75"></script>
+    <script src="./app.js?v=76"></script>
+    <script src="./counsel.js?v=76"></script>
   </body>
 </html>
