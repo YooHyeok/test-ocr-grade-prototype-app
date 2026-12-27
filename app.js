@@ -3,7 +3,9 @@ const records = [
   { date:"06.01 16:31", student:"허재녕", grade:"고2", academy:"라온 학원", className:"고2 과학", category:"과학 · 산화 환원", paper:"산화 환원 미니테스트", score:70, status:"검토 필요" },
   { date:"06.01 15:58", student:"박지효", grade:"중3", academy:"라온 학원", className:"중3 수학 심화", category:"중3 수학 · 일차방정식", paper:"일차방정식 단답 점검", score:100, status:"채점 완료" },
   { date:"06.01 15:44", student:"황진미", grade:"중3", academy:"브릿지 학원", className:"중3 수학 심화", category:"중3 수학 · 일차방정식", paper:"일차방정식 단답 점검", score:75, status:"검토 필요" },
-  { date:"05.31 19:20", student:"김의수", grade:"고1", academy:"라온 학원", className:"고1 영어 A", category:"고1 영어 · 단어", paper:"영어 단어 주간 테스트", score:87, status:"채점 완료" }
+  { date:"06.01 15:20", student:"유재혁", grade:"고2", academy:"라온 학원", className:"고2 과학", category:"과학 · 산화 환원", paper:"산화 환원 객관식 미니테스트", score:80, status:"채점 완료", type:"mc", mcId:1 },
+  { date:"05.31 19:20", student:"김의수", grade:"고1", academy:"라온 학원", className:"고1 영어 A", category:"고1 영어 · 단어", paper:"영어 단어 주간 테스트", score:87, status:"채점 완료" },
+  { date:"05.31 18:40", student:"김의수", grade:"고1", academy:"라온 학원", className:"고1 영어 A", category:"고1 영어 · 문법", paper:"영어 문법 객관식", score:60, status:"검토 필요", type:"mc", mcId:2 }
 ];
 let myPapers = [
   { id:1, title:"산화 환원 미니테스트", category:"과학 · 산화 환원", uploaded:"06.01 17:20", date:"2026-06-01", status:"업로드 완료" },
@@ -222,7 +224,7 @@ function renderRecords() {
   const filtered = records.filter((record) => { const iso = recordDateISO(record); return (!query || `${record.student} ${record.paper}`.toLowerCase().includes(query)) && (academy === "all" || record.academy === academy) && (className === "all" || record.className === className) && (category === "all" || record.category === category) && (status === "all" || record.status === status) && (!from || iso >= from) && (!to || iso <= to); });
   currentRecords = filtered;
   document.querySelector("#recordCount").textContent = filtered.length;
-  recordBody.innerHTML = filtered.map((record,index) => `<tr class="record-row" data-record-index="${index}"><td>${record.date}</td><td class="student-cell"><strong>${record.student}</strong><span>${record.grade}</span></td><td>${record.academy}<br>${record.className}</td><td>${record.category}</td><td class="paper-cell"><strong>${record.paper}</strong><span>단답형 시험</span></td><td><span class="status ${record.status === "채점 완료" ? "done" : "review"}">${record.status}</span></td><td class="row-actions"><button class="detail-button" type="button">⋯</button></td></tr>`).join("");
+  recordBody.innerHTML = filtered.map((record,index) => `<tr class="record-row" data-record-index="${index}"><td>${record.date}</td><td class="student-cell"><strong>${record.student}</strong><span>${record.grade}</span></td><td>${record.academy}<br>${record.className}</td><td>${record.category}</td><td class="paper-cell"><strong>${record.paper}</strong><span>${record.type === "mc" ? "객관식 시험" : "단답형 시험"}</span></td><td><span class="status ${record.status === "채점 완료" ? "done" : "review"}">${record.status}</span></td><td class="row-actions"><button class="detail-button" type="button">⋯</button></td></tr>`).join("");
 }
 filters.forEach((filter) => filter.addEventListener("input", renderRecords));
 ["recordDateFrom","recordDateTo"].forEach((id) => document.querySelector(`#${id}`).addEventListener("input", renderRecords));
@@ -1092,15 +1094,32 @@ function paperToRecord(paper) {
  */
 function mcPaperRecord(paper) {
   if (paper.type !== "mc") return null;
-  const questions = mcQuestions[paper.mcId] || [];
-  const correctCount = Math.round((paper.score ?? 0) / 100 * questions.length);
-  const grading = questions.map((item, index) => {
-    const ok = index < correctCount;
-    const picks = ok ? [...item.answers] : [(item.answers[0] + 1) % item.choices.length];
-    const marks = (list) => list.map((ci) => mcChoiceMarks[ci]).join(" ");
-    return { question:item.q, answer:marks(item.answers), studentAnswer:marks(picks), picks, isCorrect:ok, recognized:true, mark:ok ? "o" : "x" };
+  return { student: document.querySelector("#profileName").textContent || "학생", grade:"-", academy:"라온 학원", className:"-", category: paper.category, paper: paper.title, date: paper.uploaded, score: paper.score ?? 0, status: paper.status, type:"mc", mcId:paper.mcId, grading:mcGrading(paper.mcId, paper.score, true) };
+}
+/**
+ * 객관식 채점 상태(데모). 점수만큼 앞 문항은 정답 칸을, 나머지는 다른 칸을 칠한 것으로 본다.
+ * 채점 전(검토 필요)이면 2번 문항은 두 칸을 칠해 판독이 애매한 것으로 둔다.
+ * @param {number} mcId - 객관식 시험지 id
+ * @param {number} score - 점수
+ * @param {boolean} done - 채점 완료인지
+ * @returns {Array<object>} 문항별 채점 상태
+ */
+function mcGrading(mcId, score, done) {
+  const questions = mcQuestions[mcId] || [];
+  const correctCount = Math.round((score ?? 0) / 100 * questions.length);
+  const marksOf = (list) => list.map((ci) => mcChoiceMarks[ci]).join(" ");
+  return questions.map((item, index) => {
+    const isCorrect = index < correctCount;
+    const recognized = done || index !== 1;
+    const wrong = (item.answers[0] + 1) % item.choices.length;
+    let picks = [wrong];
+    if (!recognized) picks = [...new Set([item.answers[0], wrong])];
+    else if (isCorrect) picks = [...item.answers];
+    let mark = null;
+    if (recognized && isCorrect) mark = "o";
+    else if (done) mark = "x";
+    return { question:item.q, answer:marksOf(item.answers), studentAnswer:marksOf(picks) + (recognized ? "" : " (두 칸 칠함)"), picks, isCorrect, recognized, mark };
   });
-  return { student: document.querySelector("#profileName").textContent || "학생", grade:"-", academy:"라온 학원", className:"-", category: paper.category, paper: paper.title, date: paper.uploaded, score: paper.score ?? 0, status: paper.status, type:"mc", mcId:paper.mcId, grading };
 }
 /**
  * 학생 업로드 사진(실제 시험지) 기준 채점 결과 모달을 채워 표시한다.
@@ -1179,6 +1198,7 @@ const wrongAnswers = ["미정","해당없음","오답 표기","판독 불가"];
  */
 function ensureGrading(record) {
   if (record.grading) return record.grading;
+  if (record.type === "mc") { record.grading = mcGrading(record.mcId, record.score, record.status === "채점 완료"); return record.grading; }
   const set = examAnswerBank[record.category] || examAnswerBank["과학 · 산화 환원"];
   const correctCount = Math.max(0,Math.min(set.length,Math.round((record.score || 0) / 100 * set.length)));
   const done = record.status === "채점 완료";
@@ -1290,6 +1310,7 @@ function gradeVariants(record) {
  * @returns {string} 인쇄 시트 HTML
  */
 function buildPrintSheet(record, marks, score, photo) {
+  if (record.type === "mc") return mcRecordSheetHtml(record, marks, score, photo);
   const lines = record.grading.map((item,index) => `<div class="print-line"><div class="print-q">${index + 1}. ${item.question}</div><div class="print-answer-row"><span class="print-ans">${item.studentAnswer}</span><b class="print-mark">${marks[index] === "o" ? "○" : marks[index] === "x" ? "×" : ""}</b></div></div>`).join("");
   return `<div class="print-sheet ${photo ? "print-photo" : ""}"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${record.paper}</strong><span>${record.category}</span></div><span>${record.student}</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`;
 }
@@ -2067,7 +2088,7 @@ function printMc(printable) {
  */
 function mcSheetHtml(template, questions, student = null) {
   const lines = questions.map((item,index) => `<div class="mc-print-q">${student?.marks?.[index] ? `<b class="mc-print-mark">${student.marks[index] === "o" ? "○" : "✕"}</b>` : ""}<div class="mc-print-main"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${mcRowsMarkup(item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`), mcChoiceRows(item), mcFixedCols(item))}</div></div>${mcAnswerBubbles(item.choices.length, student?.picks?.[index])}</div>`).join("");
-  return `<div class="print-sheet${student ? " print-photo" : ""}"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>${student ? mcEscape(student.name) : "이름 ____________"}</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}${student?.score !== undefined ? `<b class="print-score">${student.score}</b>` : ""}</div>`;
+  return `<div class="print-sheet${student?.photo ? " print-photo" : ""}"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>${student ? mcEscape(student.name) : "이름 ____________"}</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}${student?.score !== undefined ? `<b class="print-score">${student.score}</b>` : ""}</div>`;
 }
 /**
  * 학생이 올린 객관식 시험지 그림: 칠한 답 칸, 채점 결과면 문항 번호 위 ○/✕와 점수.
@@ -2076,13 +2097,20 @@ function mcSheetHtml(template, questions, student = null) {
  * @returns {string} HTML
  */
 function mcStudentSheetHtml(record, graded) {
+  return mcRecordSheetHtml(record, graded ? record.grading.map((item) => item.mark) : [], graded ? gradedScore(record) : null, true);
+}
+/**
+ * 객관식 채점 기록의 시험지 그림: 학생이 칠한 답 칸 + (있으면) ○/✕·점수.
+ * @param {object} record - 채점 기록 (type "mc")
+ * @param {Array<string|null>} marks - 문항별 표시("o"/"x"/null)
+ * @param {(number|null)} score - 점수 (null이면 안 보임)
+ * @param {boolean} photo - 학생 업로드 사진처럼 기울여 보일지
+ * @returns {string} HTML
+ */
+function mcRecordSheetHtml(record, marks, score, photo) {
+  ensureGrading(record);
   const template = mcTemplates.find((item) => item.id === record.mcId);
-  return mcSheetHtml(template, mcQuestions[record.mcId] || [], {
-    name: record.student,
-    picks: record.grading.map((item) => item.picks),
-    marks: graded ? record.grading.map((item) => item.mark) : [],
-    score: graded ? gradedScore(record) : undefined,
-  });
+  return mcSheetHtml(template, mcQuestions[record.mcId] || [], { name:record.student, picks:record.grading.map((item) => item.picks), marks, score: score ?? undefined, photo:Boolean(photo) });
 }
 /**
  * 인쇄 모양이 A4 한 장에 들어가는지 잰다. (화면 밖에 A4 폭으로 그려 높이를 비교)
