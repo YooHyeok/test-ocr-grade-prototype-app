@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=78" />
+    <link rel="stylesheet" href="./styles.css?v=79" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -138,18 +138,19 @@
               <div id="templateListItems"></div>
             </aside>
             <aside class="region-editor" data-template-panel="editor">
+              <div class="editor-bar"><button class="secondary-button" type="button" id="saEditorPrint">인쇄</button><button class="outline-button" type="button" id="saCancel">취소</button><button class="primary-button" type="button" id="saSave">저장</button></div>
               <p class="eyebrow mint">OCR REGION SUMMARY</p><h3><span id="selectedQuestion">1</span>번 문항 요약</h3>
               <label class="region-field">허용 표기 변형<input id="regionAliases" type="text" placeholder="쉼표로 구분해 입력" /></label>
               <div class="coordinate-grid"><label>X<input value="72" /></label><label>Y<input value="186" /></label><label>W<input value="420" /></label><label>H<input value="54" /></label></div>
-              <div id="saVoidPanel"></div>
               <p class="capture-help">좌표는 시험지 원본 이미지 기준으로 저장됩니다. 학생이 올린 사진은 원근 보정 후 같은 좌표로 OCR 영역을 잘라냅니다.</p>
             </aside>
           </div>
           <section class="template-canvas-card" data-template-panel="editor">
-            <div class="canvas-toolbar"><div><strong id="saToolbarTitle">주관식 시험지 미리보기</strong><small id="saToolbarHint">편집하기를 누르면 이 화면에서 문항과 OCR 영역을 바로 수정할 수 있습니다.</small></div><div class="canvas-actions"><button class="ghost-danger" type="button" id="saRemove">삭제</button><button class="outline-button" type="button" id="saCopy">복사</button><button class="secondary-button" type="button" data-inline-cancel>인쇄</button><button class="secondary-button" type="button" data-toggle-inline-edit>편집하기</button><button class="primary-button" type="button" id="saPublish">출제</button></div></div>
+            <div class="canvas-toolbar"><div><strong id="saToolbarTitle">주관식 시험지 미리보기</strong><small id="saToolbarHint">작성 중입니다. 편집하기로 고치고, 다 만들면 출제하세요.</small></div><div class="canvas-actions"><button class="ghost-danger" type="button" id="saRemove">삭제</button><button class="outline-button" type="button" id="saCopy">복사</button><button class="secondary-button" type="button" id="saPrint">인쇄</button><button class="secondary-button" type="button" id="saEdit">편집하기</button><button class="primary-button" type="button" id="saPublish">출제</button></div></div>
             <div class="template-canvas-viewport">
             <div class="template-canvas" id="printableTemplate">
               <div class="fiducials"><i></i><i></i><i></i><i></i></div>
+              <input class="paper-title-input" data-paper-title value="산화 환원 미니테스트" placeholder="시험지 이름을 입력하세요" aria-label="시험지 이름" />
               <div class="paper-heading">
                 <div class="paper-classification">
                   <label>시험 카테고리<select data-paper-category><option>국어 · 맞춤법</option><option>국어 · 고전 문학</option><option>고1 영어 · 단어</option><option>고1 영어 · 숙어</option><option>고1 영어 · 문법</option><option>중3 수학 · 일차방정식</option><option>수학 · 분수와 소수</option><option>중3 수학 · 함수</option><option>과학 · 산화 환원</option><option>과학 · 물질의 상태</option><option>사회 · 우리나라 지리</option><option>한국사 · 조선 시대</option></select></label>
@@ -166,7 +167,6 @@
               <div class="paper-question" data-paper-question="5"><label><span>5.</span><input class="paper-question-input" value="산소를 잃는 반응을 쓰시오." data-paper-question-input="5" /></label><label class="ocr-region" data-region="5"><span>답 작성 영역 5</span><input class="paper-answer-input" value="환원" placeholder="기준 답안을 직접 입력" data-paper-answer-input="5" /></label></div>
             </div>
             </div>
-            <div class="canvas-footer"><button class="add-question" type="button" data-add-inline-question>＋ 문항 추가</button></div>
           </section>
           <div class="answer-overview hidden" data-template-panel="answers">
             <div class="answer-overview-heading"><div><h3>시험지별 기준 답안</h3><p>OCR 영역 설정 없이 문항별 정답과 허용 표기만 빠르게 확인합니다.</p></div></div>
@@ -184,6 +184,8 @@
               <div id="mcListItems"></div>
             </aside>
             <aside class="region-editor mc-summary">
+              <div class="editor-bar"><button class="secondary-button" type="button" id="mcEditorPrint">인쇄</button><button class="outline-button" type="button" id="mcCancel">취소</button><button class="primary-button" type="button" id="mcSave">저장</button></div>
+              <label class="mc-count-field">보기 수<select id="mcChoiceCount"><option value="4">4지선다</option><option value="5">5지선다</option></select></label>
               <p class="eyebrow mint">QUESTION SUMMARY</p><h3><span id="mcSelectedQuestion">1</span>번 문항</h3>
               <div id="mcSummaryBody" class="mc-summary-body"></div>
             </aside>
@@ -191,12 +193,10 @@
           <section class="template-canvas-card">
             <div class="canvas-toolbar"><div><strong id="mcToolbarTitle">객관식 시험지 미리보기</strong><small id="mcToolbarHint">문항을 선택하면 좌측에 보기·정답이 표시됩니다.</small></div><div class="canvas-actions">
               <button class="ghost-danger" type="button" id="mcRemove" data-mc-view-only>삭제</button><button class="outline-button" type="button" id="mcCopy" data-mc-view-only>복사</button><button class="secondary-button" type="button" id="mcPrint" data-mc-view-only>인쇄</button><button class="secondary-button" type="button" id="mcEdit" data-mc-view-only>편집하기</button><button class="primary-button" type="button" id="mcPublish" data-mc-view-only>출제</button>
-              <label class="mc-count-field" data-mc-edit-only hidden>보기 수<select id="mcChoiceCount"><option value="4">4지선다</option><option value="5">5지선다</option></select></label><button class="outline-button" type="button" id="mcCancel" data-mc-edit-only hidden>취소</button><button class="primary-button" type="button" id="mcSave" data-mc-edit-only hidden>저장</button>
             </div></div>
             <div class="template-canvas-viewport">
               <div class="template-canvas" id="mcPreview"></div>
             </div>
-            <div class="canvas-footer"><button class="add-question" type="button" id="mcAddQuestion">＋ 문항 추가</button></div>
           </section>
         </div>
       </section>
@@ -386,24 +386,6 @@
         <div class="modal-actions"><button class="secondary-button" type="button" data-close-print>취소</button><button class="primary-button" type="button" data-do-print>선택 인쇄</button></div>
       </section>
     </div>
-    <div class="modal-backdrop hidden preview-backdrop" id="templatePreviewModal">
-      <section class="template-preview-modal" role="dialog" aria-modal="true" aria-labelledby="templatePreviewTitle">
-        <header><div><p class="eyebrow mint">TEST PAPER EDITOR</p><input class="template-title-input" id="templatePreviewTitle" value="산화 환원 미니테스트" aria-label="시험지 양식명" /></div><div class="preview-actions"><button class="primary-button hidden" type="button" data-save-new-template>저장</button><button class="secondary-button" type="button" data-print-template>인쇄</button><button class="modal-close-inline" type="button" data-close-template-preview aria-label="닫기">×</button></div></header>
-        <div class="template-editor-layout">
-          <section class="preview-document-column">
-            <div class="preview-paper-frame" id="largeTemplatePreview"></div>
-          </section>
-          <aside class="modal-region-editor">
-            <p class="eyebrow mint">OCR REGION EDITOR</p><h3><span id="modalSelectedQuestion">1</span>번 문항 설정</h3>
-            <label>문항 질문<input id="modalRegionQuestion" /></label>
-            <label>기준 정답<input id="modalRegionAnswer" /></label>
-            <label>허용 표기 변형<input id="modalRegionAliases" /></label>
-            <div class="coordinate-grid"><label>X<input id="modalRegionX" /></label><label>Y<input id="modalRegionY" /></label><label>W<input id="modalRegionW" /></label><label>H<input id="modalRegionH" /></label></div>
-            <p class="capture-help">학생 촬영본은 원근 보정 후 시험지 카테고리와 양식을 자동 인식하고, 등록된 좌표를 기준으로 OCR 처리합니다.</p>
-          </aside>
-        </div>
-      </section>
-    </div>
     <div class="modal-backdrop hidden" id="sysSettingModal">
       <section class="sys-modal" role="dialog" aria-modal="true" aria-labelledby="sysSettingTitle">
         <header><h2 id="sysSettingTitle">설정 추가</h2><button class="sys-close" type="button" data-sys-close aria-label="닫기">×</button></header>
@@ -584,7 +566,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=77"></script>
-    <script src="./counsel.js?v=77"></script>
+    <script src="./app.js?v=79"></script>
+    <script src="./counsel.js?v=79"></script>
   </body>
 </html>
