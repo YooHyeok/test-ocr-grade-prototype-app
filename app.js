@@ -1322,7 +1322,7 @@ function qMarkHtml(mark) {
 function buildPrintSheet(record, marks, score, photo) {
   if (record.type === "mc") return mcRecordSheetHtml(record, marks, score, photo);
   const lines = record.grading.map((item,index) => `<div class="print-line">${qMarkHtml(marks[index])}<div class="print-q">${index + 1}. ${item.question}</div><div class="print-answer-row"><span class="print-ans">${item.studentAnswer}</span></div></div>`).join("");
-  return `<div class="print-sheet ${photo ? "print-photo" : ""}"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${record.paper}</strong><span>${record.category}</span></div><span>${record.student}</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`;
+  return `<div class="print-sheet ${photo ? "print-photo" : ""}"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${record.paper}</strong><span>${record.category}</span></div><span>${record.student}</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}${score === null || score === undefined ? "" : `<b class="print-score">${score}</b>`}</div>`;
 }
 /**
  * 선택한 변형을 인쇄한다.
