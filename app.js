@@ -342,7 +342,9 @@ function bindTemplateRegionInputs() {
   document.querySelectorAll("[data-paper-answer-input]").forEach((input) => input.addEventListener("input", () => { const number=input.dataset.paperAnswerInput; templateRegions[number].answer=input.value; }));
 }
 function selectRegion(button) {
-  const region=templateRegions[button.dataset.region];
+  const region=templateRegions[button?.dataset.region];
+  // 방금 지운 문항(삭제 버튼 클릭이 답 칸까지 올라옴)은 고를 수 없다.
+  if (!region || !button.isConnected) return;
   document.querySelectorAll("[data-region]").forEach((item) => item.classList.toggle("active", item === button));
   document.querySelector("#selectedQuestion").textContent=button.dataset.region;
   document.querySelector("#regionAliases").value=region.aliases || "";
@@ -380,7 +382,49 @@ function setInlineEditMode(enabled) {
   if (enabled) outer.querySelectorAll("[tabindex]").forEach((element) => element.removeAttribute("tabindex"));
   if (enabled) bindInlineTemplateEditor();
   syncSheetEditorOpen();
+  if (enabled) syncSaAddButton();
   syncSaToolbar();
+}
+/** A4 한 장 (96dpi 기준 794×1123px). 쪽지시험은 무조건 한 장으로만 낸다. */
+const A4_PAGE = { width:794, height:1123 };
+/** 꽉 찼을 때 문항 추가 버튼 문구 */
+const A4_FULL_TEXT = "A4 한 장이 가득 차서 문항을 더 넣을 수 없습니다";
+/**
+ * 편집기 시험지(A4 한 장)에서 마지막 문항 아래에 남은 높이. 맨 아래 문항 추가 버튼 자리는 뺀다.
+ * @returns {number} px (넘쳤으면 음수)
+ */
+function saFreeSpace() {
+  const paper=document.querySelector("#printableTemplate");
+  const last=[...paper.querySelectorAll(".paper-question")].pop();
+  if (!last) return Infinity;
+  const add=paper.querySelector("[data-add-question]");
+  const addRoom=add ? add.offsetHeight + parseFloat(getComputedStyle(add).marginTop) : 0;
+  const bottom=paper.getBoundingClientRect().top + paper.clientTop + paper.clientHeight - parseFloat(getComputedStyle(paper).paddingBottom);
+  return Math.floor(bottom - addRoom - last.getBoundingClientRect().bottom);
+}
+/**
+ * 기본 크기(답 칸 높이 54px) 문항 하나가 차지하는 높이. 지금 있는 문항으로 잰다.
+ * @returns {number} px
+ */
+function saNewQuestionHeight() {
+  const sample=document.querySelector("#printableTemplate .paper-question");
+  const row=sample?.querySelector(".answer-row");
+  if (!row) return 120;
+  const grade=row.querySelector(".grade-region")?.offsetHeight ?? 42;
+  return Math.ceil(sample.getBoundingClientRect().height - row.getBoundingClientRect().height + Math.max(54, grade) + parseFloat(getComputedStyle(sample).marginTop));
+}
+/**
+ * 남은 자리에 맞춰 문항 추가 버튼을 켜고 끈다. 자리가 없으면 끄고 문구를 바꾼다.
+ * @returns {void}
+ */
+function syncSaAddButton() {
+  const add=document.querySelector("#printableTemplate [data-add-question]");
+  if (!add) return;
+  const free=saFreeSpace();
+  const full=free < saNewQuestionHeight();
+  add.disabled=full;
+  add.classList.toggle("over",free < 0);
+  add.textContent=free < 0 ? "A4 한 장을 넘었습니다 · 문항을 빼거나 답 칸 높이를 줄여주세요" : full ? A4_FULL_TEXT : "＋ 문항 추가";
 }
 /**
  * 주관식·객관식 중 하나라도 편집 중이면 화면 전체 편집기를 연다. (평소 화면은 목록 + 미리보기만)
@@ -478,13 +522,15 @@ function startRegionResize(event,handle) {
   const boxRect=box.getBoundingClientRect();
   const paperStyle=getComputedStyle(paper);
   const maxW=Math.max(160,Math.floor(paperRect.right - parseFloat(paperStyle.paddingRight) - boxRect.left - gradeReserve(box)));
-  const maxH=MAX_REGION_H;
+  // A4 한 장을 넘지 않게, 남은 자리만큼만 키울 수 있다.
+  const maxH=Math.min(MAX_REGION_H,startH + Math.max(0,saFreeSpace()));
   const onMove=(moveEvent) => {
     const width=Math.min(maxW,Math.max(160,Math.round(startW + moveEvent.clientX - startX)));
     const height=Math.min(maxH,Math.max(34,Math.round(startH + moveEvent.clientY - startY)));
     box.style.width=`${width}px`; box.style.height=`${height}px`;
     templateRegions[number].w=width; templateRegions[number].h=height;
     syncRegionSizeFields(width,height);
+    syncSaAddButton();
   };
   const onUp=() => { window.removeEventListener("pointermove",onMove); window.removeEventListener("pointerup",onUp); };
   window.addEventListener("pointermove",onMove); window.addEventListener("pointerup",onUp);
@@ -805,6 +851,7 @@ function saveSaEdit() {
   const titleInput=outer.querySelector("[data-paper-title]");
   const name=titleInput.value.trim();
   if (!name) { sysToast("시험지 이름을 입력해주세요.", true); titleInput.focus(); return; }
+  if (saFreeSpace() < 0) { sysToast("A4 한 장을 넘었습니다. 문항을 빼거나 답 칸 높이를 줄여주세요.", true); return; }
   const template=saEditingTemplate();
   const isNew=Boolean(draftTemplate);
   Object.assign(template, { name, category:outer.querySelector("[data-paper-category]").value, subject:outer.querySelector("[data-paper-subject]").value, judgeRule:outer.querySelector("[data-paper-rule]").value, count:Object.keys(templateRegions).length });
@@ -838,6 +885,7 @@ function cancelSaEdit() {
  * @returns {void}
  */
 function addSaQuestion() {
+  if (document.querySelector("#printableTemplate [data-add-question]")?.disabled) return;
   const number=Object.keys(templateRegions).length + 1;
   templateRegions[number]={ question:"문항 질문을 입력하세요.", answer:"", aliases:"", x:72, y:100 + number * 89, w:420, h:54 };
   syncOuterTemplatePreview();
@@ -946,11 +994,12 @@ document.querySelectorAll(".region-editor .coordinate-grid input").forEach((inpu
     const paperStyle=getComputedStyle(paper);
     let constrained=value;
     if (key === "W") constrained=Math.min(Math.max(160,value),Math.max(160,Math.floor(paperRect.right - parseFloat(paperStyle.paddingRight) - boxRect.left - gradeReserve(box))));
-    if (key === "H") constrained=Math.min(Math.max(34,value),MAX_REGION_H);
+    // 높이는 A4 한 장을 넘지 않게 남은 자리만큼만
+    if (key === "H") constrained=Math.min(Math.max(34,value),MAX_REGION_H,box.offsetHeight + Math.max(0,saFreeSpace()));
     templateRegions[number][key.toLowerCase()]=constrained;
     event.target.value=constrained;
     if (key === "W") box.style.width=`${constrained}px`;
-    if (key === "H") box.style.height=`${constrained}px`;
+    if (key === "H") { box.style.height=`${constrained}px`; syncSaAddButton(); }
   });
 });
 document.querySelector("#regionAliases").addEventListener("input", (event) => { const number=document.querySelector("#selectedQuestion").textContent; if (templateRegions[number]) templateRegions[number].aliases=event.target.value; });
@@ -1397,7 +1446,9 @@ function renderMcPreview() {
     : `<div class="mc-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>${template?.category || ""} · ${template?.subject || ""}</span></div><span>이름 ____________</span></div>`;
   const guide = editing ? "보기 번호(①②…)를 누르면 정답으로 지정됩니다. 정답은 여러 개 고를 수 있어요." : "다음 문항에서 알맞은 답을 고르세요. 정답이 여러 개인 문항은 모두 고르세요.";
   // 편집기에서는 문항 추가 버튼을 시험지 맨 아래에 둔다.
-  const add = editing ? '<button class="add-question" type="button" data-mc-add>＋ 문항 추가</button>' : "";
+  // A4 한 장에 문항이 더 들어가지 않으면 버튼을 끄고 문구를 바꾼다.
+  const canAdd = editing && mcCanAddQuestion();
+  const add = editing ? `<button class="add-question" type="button" data-mc-add ${canAdd ? "" : "disabled"}>${canAdd ? "＋ 문항 추가" : A4_FULL_TEXT}</button>` : "";
   document.querySelector("#mcPreview").innerHTML = `<div class="fiducials"><i></i><i></i><i></i><i></i></div>${head}<p class="mc-paper-sub">${guide}</p>${questions.map((item,index) => mcQuestionMarkup(item,index,editing)).join("")}${add}`;
 }
 /**
@@ -1485,6 +1536,7 @@ function cancelMcEdit() {
 }
 /** @returns {void} 편집기에서 문항을 하나 더한다. (시험지 맨 아래 버튼) */
 function addMcQuestion() {
+  if (!mcCanAddQuestion()) { renderMcPreview(); return; }
   mcDraft.questions.push(mcBlankQuestion(mcDraft.template.choiceCount));
   mcSelectedQ = mcDraft.questions.length - 1;
   renderMc();
@@ -1523,7 +1575,9 @@ function validateMcDraft(data = mcDraft) {
 /** @returns {void} 검사 후 원본에 반영하고 보기 모드로 돌아간다. */
 function saveMcEdit() {
   // 작성 중에는 이름만 있으면 저장한다. (빈 질문·보기·정답은 출제할 때 검사)
-  const problem = mcDraft.template.name.trim() ? null : { message:"시험지 이름을 입력해주세요.", index:null };
+  let problem = mcDraft.template.name.trim() ? null : { message:"시험지 이름을 입력해주세요.", index:null };
+  // 쪽지시험은 A4 한 장: 보기 글이 길어 넘치면 저장하지 않는다.
+  if (!problem && !fitsOnePage(mcSheetHtml(mcDraft.template, mcDraft.questions))) problem = { message:"A4 한 장을 넘었습니다. 문항을 빼거나 보기 글을 줄여주세요.", index:mcDraft.questions.length - 1 };
   if (problem) {
     if (problem.index !== null) { mcSelectedQ = problem.index; renderMcPreview(); renderMcSummary(); }
     sysToast(problem.message, true);
@@ -1571,8 +1625,41 @@ function changeMcChoiceCount(count) {
 function printMc(printable) {
   // 편집기에서는 고치는 중인 내용으로 인쇄한다.
   const { template, questions } = mcCurrent();
+  openSheetPrintPreview(mcSheetHtml(template, questions), printable);
+}
+/**
+ * 객관식 시험지 인쇄 모양(.print-sheet). 인쇄 미리보기와 A4 한 장 검사에 같이 쓴다.
+ * @param {object} template - 시험지 정보
+ * @param {Array<object>} questions - 문항
+ * @returns {string} HTML
+ */
+function mcSheetHtml(template, questions) {
   const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`).join("")}</div></div>`).join("");
-  openSheetPrintPreview(`<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`, printable);
+  return `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`;
+}
+/**
+ * 인쇄 모양이 A4 한 장에 들어가는지 잰다. (화면 밖에 A4 폭으로 그려 높이를 비교)
+ * @param {string} html - 인쇄 모양(.print-sheet)
+ * @returns {boolean}
+ */
+function fitsOnePage(html) {
+  let probe = document.querySelector("#a4Probe");
+  if (!probe) {
+    probe = document.createElement("div");
+    probe.id = "a4Probe"; probe.className = "a4-probe"; probe.setAttribute("aria-hidden", "true");
+    document.body.append(probe);
+  }
+  probe.innerHTML = html;
+  const fits = probe.firstElementChild.offsetHeight <= A4_PAGE.height;
+  probe.innerHTML = "";
+  return fits;
+}
+/**
+ * 지금 편집 중인 객관식 시험지에 기본 문항을 하나 더 넣어도 A4 한 장인지.
+ * @returns {boolean}
+ */
+function mcCanAddQuestion() {
+  return fitsOnePage(mcSheetHtml(mcDraft.template, [...mcDraft.questions, mcBlankQuestion(mcDraft.template.choiceCount)]));
 }
 const mcPreview = document.querySelector("#mcPreview");
 document.querySelector("#mcListItems").addEventListener("click", (event) => { const button = event.target.closest("[data-mc-id]"); if (button) selectMcTemplate(Number(button.dataset.mcId)); });
