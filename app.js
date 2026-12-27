@@ -966,7 +966,6 @@ document.querySelector("#saEdit").addEventListener("click", startSaEdit);
 document.querySelector("#saSave").addEventListener("click", saveSaEdit);
 document.querySelector("#saCancel").addEventListener("click", cancelSaEdit);
 document.querySelector("#saPrint").addEventListener("click", () => printTemplate(true));
-document.querySelector("#saEditorPrint").addEventListener("click", () => setLivePreviewOpen(!document.body.classList.contains("sheet-preview-open")));
 document.querySelector("#saPublish").addEventListener("click", () => {
   const template=currentSaTemplate();
   if (!template || inlineEditing) return;
@@ -1338,10 +1337,10 @@ function renderLivePreview() {
   const html = editingSheetHtml();
   if (!panel || !html) return;
   const thumb = panel.querySelector(".live-thumb .live-paper");
-  const frame = panel.querySelector(".live-thumb-frame");
-  if (thumb && frame?.clientWidth) {
+  const sheet = panel.querySelector(".live-thumb-sheet");
+  if (thumb && sheet?.clientWidth) {
     thumb.innerHTML = html;
-    thumb.style.transform = `scale(${frame.clientWidth / A4_PAGE.width})`;
+    thumb.style.transform = `scale(${sheet.clientWidth / A4_PAGE.width})`;
   }
   if (document.body.classList.contains("sheet-preview-open")) {
     const stage = panel.querySelector(".live-preview-stage");
@@ -1367,7 +1366,6 @@ function sizeLivePreviewColumn() {
  */
 function setLivePreviewOpen(open) {
   document.body.classList.toggle("sheet-preview-open", open);
-  document.querySelectorAll("[data-live-preview-toggle]").forEach((button) => { button.textContent = open ? "미리보기 접기" : "인쇄 미리보기"; });
   if (open) sizeLivePreviewColumn();
   renderLivePreview();
 }
@@ -1833,7 +1831,6 @@ mcPreview.addEventListener("focusin", (event) => {
   renderMcSummary();
 });
 document.querySelector("#mcPrint").addEventListener("click", () => printMc(true));
-document.querySelector("#mcEditorPrint").addEventListener("click", () => setLivePreviewOpen(!document.body.classList.contains("sheet-preview-open")));
 document.querySelector("#mcEdit").addEventListener("click", startMcEdit);
 document.querySelector("#mcCancel").addEventListener("click", cancelMcEdit);
 document.querySelector("#mcSave").addEventListener("click", saveMcEdit);
