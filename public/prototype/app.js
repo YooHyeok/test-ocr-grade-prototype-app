@@ -497,8 +497,27 @@ function renderMyPapers() {
   paperPage = Math.min(paperPage, totalPages);
   const visible = filtered.slice((paperPage - 1) * papersPerPage, paperPage * papersPerPage);
   document.querySelector("#myPaperCount").textContent = filtered.length;
-  document.querySelector("#myPaperCards").innerHTML = visible.length ? visible.map((paper) => `<article class="paper-card"><div class="paper-thumb"><span>시험지</span>${paper.status === "채점 완료" ? '<b class="thumb-mark">○ ○ ○</b>' : ""}</div><div class="paper-info"><button class="secondary-button paper-original-btn" type="button" data-original-paper="${paper.id}">원본 보기</button><span class="card-tag">${paper.category}</span><h3>${paper.title}</h3><p>${paper.uploaded} · <strong>${paper.status}</strong></p><div class="paper-actions">${paper.status === "업로드 완료" ? `<button class="secondary-button paper-delete-btn" type="button" data-delete-paper="${paper.id}">삭제 후 재업로드</button><button class="primary-button" type="button" data-grade-paper="${paper.id}">채점하기</button>` : `<button class="primary-button" type="button" data-result-paper="${paper.id}">채점 결과</button>`}</div></div></article>`).join("") : '<p class="empty-history">조건에 맞는 시험지 이력이 없습니다.</p>';
+  document.querySelector("#myPaperCards").innerHTML = visible.length ? visible.map((paper) => `<article class="paper-card"><div class="paper-thumb">${paperThumb(paper)}${paper.status === "채점 완료" ? '<b class="thumb-mark">○ ○ ○</b>' : ""}</div><div class="paper-info"><button class="secondary-button paper-original-btn" type="button" data-original-paper="${paper.id}">원본 보기</button><span class="card-tag">${paper.category}</span><h3>${paper.title}</h3><p>${paper.uploaded} · <strong>${paper.status}</strong></p><div class="paper-actions">${paperActions(paper)}</div></div></article>`).join("") : '<p class="empty-history">조건에 맞는 시험지 이력이 없습니다.</p>';
   document.querySelector("#paperPagination").innerHTML = Array.from({ length:totalPages }, (_,index) => `<button class="${index + 1 === paperPage ? "active" : ""}" type="button" data-paper-page="${index + 1}">${index + 1}</button>`).join("");
+}
+/**
+ * 시험지 카드의 미리보기 (올린 사진이 있으면 사진, 없으면 시험지 그림)
+ * @param {object} paper - myPapers 항목
+ * @returns {string} HTML
+ */
+function paperThumb(paper) {
+  if (!paper.photo) return "<span>시험지</span>";
+  return `<img src="${paper.photo}" alt="${escapeHtml(paper.title)} 올린 사진" />`;
+}
+/**
+ * 시험지 카드의 버튼 (업로드 완료: 삭제·채점하기, 채점 중: 안내, 채점 완료: 결과 보기)
+ * @param {object} paper - myPapers 항목
+ * @returns {string} HTML
+ */
+function paperActions(paper) {
+  if (paper.status === "업로드 완료") return `<button class="secondary-button paper-delete-btn" type="button" data-delete-paper="${paper.id}">삭제 후 재업로드</button><button class="primary-button" type="button" data-grade-paper="${paper.id}">채점하기</button>`;
+  if (paper.status === "채점 중") return '<p class="paper-wait">채점하는 중입니다. 끝나면 결과를 볼 수 있어요.</p>';
+  return `<button class="primary-button" type="button" data-result-paper="${paper.id}">채점 결과</button>`;
 }
 function getWeekKey(date) {
   const value = new Date(`${date}T00:00:00`);
@@ -544,18 +563,106 @@ function stopCamera() {
   if (stage) stage.classList.remove("quality-warn","quality-ok");
 }
 const uploadModal = document.querySelector("#uploadModal");
-document.querySelectorAll("[data-open-upload]").forEach((button) => button.addEventListener("click", () => uploadModal.classList.remove("hidden")));
-document.querySelectorAll("[data-close-upload]").forEach((button) => button.addEventListener("click", () => { stopCamera(); uploadModal.classList.add("hidden"); }));
+/** 데모 학생(유재혁)의 학년·학원·클래스 (채점 관리에 올라갈 때 쓴다) */
+const DEMO_STUDENT = { grade:"고2", academy:"라온 학원", className:"고2 과학" };
+/** 사진을 줄일 때 긴 변 최대 길이 (px) */
+const PHOTO_MAX_EDGE = 1600;
+/** 올릴 시험지 사진 (data URL, 아직 없으면 null) */
+let pendingPhoto = null;
 /**
- * 시험지 업로드 1건을 생성하고 모달을 닫는다.
+ * 사진을 긴 변 1600px 이하 JPEG로 줄여 data URL로 만든다.
+ * @param {CanvasImageSource} source - 이미지·영상
+ * @param {number} width - 원본 너비
+ * @param {number} height - 원본 높이
+ * @returns {string} JPEG data URL
+ */
+function photoToDataUrl(source, width, height) {
+  const scale = Math.min(1, PHOTO_MAX_EDGE / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.8);
+}
+/**
+ * 올릴 사진을 정하고 미리보기·저장 버튼·안내를 맞춘다.
+ * @param {string|null} dataUrl - 사진 (null이면 비움)
+ * @returns {void}
+ */
+function setPendingPhoto(dataUrl) {
+  pendingPhoto = dataUrl;
+  const image = document.querySelector("#uploadPreviewImg");
+  if (dataUrl) image.src = dataUrl; else image.removeAttribute("src");
+  document.querySelector("#uploadPreview").hidden = !dataUrl;
+  document.querySelector(".upload-zone").hidden = Boolean(dataUrl);
+  document.querySelector("#saveUpload").disabled = !dataUrl;
+  document.querySelector("#uploadHint").textContent = dataUrl ? "사진을 확인하고 업로드 저장을 눌러주세요." : "사진을 올리거나 찍으면 업로드할 수 있어요.";
+}
+/** @returns {void} 업로드 창을 닫고 카메라·사진을 정리한다. */
+function closeUpload() { stopCamera(); setPendingPhoto(null); uploadModal.classList.add("hidden"); }
+document.querySelectorAll("[data-open-upload]").forEach((button) => button.addEventListener("click", () => uploadModal.classList.remove("hidden")));
+document.querySelectorAll("[data-close-upload]").forEach((button) => button.addEventListener("click", closeUpload));
+document.querySelector("#paperFiles").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    setPendingPhoto(photoToDataUrl(image, image.naturalWidth, image.naturalHeight));
+  } catch { sysToast("사진을 열지 못했습니다. JPG·PNG 사진으로 다시 올려주세요.", true); }
+  finally { URL.revokeObjectURL(url); }
+});
+// 시험지를 고르면 카테고리를 맞추고, 카테고리를 고르면 그 카테고리의 첫 시험지를 고른다.
+document.querySelector("#uploadSheet").addEventListener("change", (event) => { document.querySelector("#uploadCategory").value = event.target.selectedOptions[0].dataset.category; });
+document.querySelector("#uploadCategory").addEventListener("change", (event) => {
+  const sheet = document.querySelector("#uploadSheet");
+  const match = [...sheet.options].find((option) => option.dataset.category === event.target.value);
+  if (match) sheet.value = match.value;
+});
+/**
+ * 실시간 촬영 중인 화면을 사진으로 찍는다.
+ * @returns {string|null} JPEG data URL (영상이 아직 없으면 null)
+ */
+function captureFrame() {
+  const video = document.querySelector("#cameraPreview");
+  return video.videoWidth ? photoToDataUrl(video, video.videoWidth, video.videoHeight) : null;
+}
+/** @returns {void} 촬영 화면을 찍어 바로 올린다. */
+function captureAndSave() {
+  const photo = captureFrame();
+  if (photo) setPendingPhoto(photo);
+  saveUploadedPaper();
+}
+/**
+ * 고른 시험지와 사진으로 업로드 1건을 만들고 내 시험지로 간다. 사진이 없으면 올리지 않는다.
  * @returns {void}
  */
 function saveUploadedPaper() {
-  myPapers.unshift({ id:Date.now(), title:"산화 환원 미니테스트", category:"과학 · 산화 환원", uploaded:"방금 전", date:"2026-06-01", status:"업로드 완료" });
+  if (!pendingPhoto) { sysToast("사진을 올리거나 찍어주세요.", true); return; }
+  const sheet = document.querySelector("#uploadSheet");
+  const stamp = nowStamp();
+  myPapers.unshift({ id:Date.now(), title:sheet.value, category:sheet.selectedOptions[0].dataset.category, uploaded:`${stamp.slice(5,7)}.${stamp.slice(8,10)} ${stamp.slice(11)}`, date:stamp.slice(0,10), status:"업로드 완료", photo:pendingPhoto });
+  closeUpload();
+  paperPage = 1;
   updateHistoryPeriodOptions();
-  stopCamera();
-  uploadModal.classList.add("hidden");
   showPage("my-papers");
+  sysToast("시험지를 올렸습니다. 사진을 확인하고 채점하기를 눌러주세요.");
+}
+/**
+ * 학생이 채점을 시작한 시험지를 채점 관리 목록 맨 위에 올린다. (데모: 바로 채점 완료)
+ * @param {object} paper - myPapers 항목
+ * @returns {void}
+ */
+function addGradedRecord(paper) {
+  const stamp = nowStamp();
+  records.unshift({ date:`${stamp.slice(5,7)}.${stamp.slice(8,10)} ${stamp.slice(11)}`, student:document.querySelector("#profileName").textContent || "학생", ...DEMO_STUDENT, category:paper.category, paper:paper.title, score:paper.score, status:"채점 완료" });
+  renderRecords();
 }
 /**
  * 촬영 품질을 실시간 검사하는 것처럼 상태를 진행하고, 인식 성공이 안정되면 자동 촬영·업로드한다.
@@ -566,7 +673,7 @@ function runQualityCheck() {
   setCameraQuality("warn", "시험지를 프레임 안에 맞춰주세요");
   qualityTimers.push(setTimeout(() => setCameraQuality("warn", "기울기·흔들림을 확인하는 중…"), 1400));
   qualityTimers.push(setTimeout(() => { setCameraQuality("ok", "인식 성공 · 자동 촬영합니다"); document.querySelector("#capturePaper").disabled = false; }, 2700));
-  qualityTimers.push(setTimeout(saveUploadedPaper, 3800));
+  qualityTimers.push(setTimeout(captureAndSave, 3800));
 }
 /**
  * 후면 카메라를 연결하고 품질 검사를 시작한다. 이미 연결돼 있으면 아무 작업도 하지 않는다.
@@ -583,7 +690,7 @@ async function startCamera() {
 }
 document.querySelectorAll("[data-capture-tab]").forEach((tab) => tab.addEventListener("click", () => { document.querySelectorAll("[data-capture-tab]").forEach((item) => item.classList.toggle("active", item === tab)); document.querySelectorAll("[data-capture-panel]").forEach((panel) => panel.classList.toggle("hidden", panel.dataset.capturePanel !== tab.dataset.captureTab)); if (tab.dataset.captureTab === "camera" && mobileQuery.matches) startCamera(); }));
 document.querySelector("#startCamera").addEventListener("click", startCamera);
-document.querySelector("#capturePaper").addEventListener("click", saveUploadedPaper);
+document.querySelector("#capturePaper").addEventListener("click", captureAndSave);
 document.querySelector("#saveUpload").addEventListener("click", saveUploadedPaper);
 document.querySelector("[data-show-records]").addEventListener("click", () => { document.querySelector("#statusFilter").value="검토 필요"; renderRecords(); showPage("records"); });
 
@@ -591,7 +698,7 @@ document.querySelector("#myPaperCards").addEventListener("click", (event) => {
   const deleteButton=event.target.closest("[data-delete-paper]"), gradeButton=event.target.closest("[data-grade-paper]"), resultButton=event.target.closest("[data-result-paper]"), originalButton=event.target.closest("[data-original-paper]");
   if (deleteButton) { myPapers=myPapers.filter((paper) => paper.id !== Number(deleteButton.dataset.deletePaper)); renderMyPapers(); }
   if (originalButton) { const paper=myPapers.find((item) => item.id === Number(originalButton.dataset.originalPaper)); if (paper) showOriginalScan(paper); }
-  if (gradeButton) { const paper=myPapers.find((item) => item.id === Number(gradeButton.dataset.gradePaper)); paper.status="채점 완료"; paper.score=80; renderMyPapers(); showResultScan(paper); }
+  if (gradeButton) { const paper=myPapers.find((item) => item.id === Number(gradeButton.dataset.gradePaper)); paper.status="채점 완료"; paper.score=80; addGradedRecord(paper); renderMyPapers(); showResultScan(paper); }
   if (resultButton) { const paper=myPapers.find((item) => item.id === Number(resultButton.dataset.resultPaper)); if (paper) showResultScan(paper); }
 });
 document.querySelector("#paperPagination").addEventListener("click", (event) => { const button=event.target.closest("[data-paper-page]"); if (!button) return; paperPage=Number(button.dataset.paperPage); renderMyPapers(); });
@@ -878,7 +985,8 @@ function showOriginalScan(paper) {
   const record = paperToRecord(paper);
   ensureGrading(record);
   document.querySelector("#resultModal h2").textContent = "원본 시험지";
-  document.querySelector("#resultScan").innerHTML = buildPrintSheet(record, record.grading.map(() => null), null, true);
+  // 실제로 올린 사진이 있으면 그 사진을, 없으면(데모 이력) 시험지 그림을 보여준다.
+  document.querySelector("#resultScan").innerHTML = paper.photo ? `<img class="scan-photo-img" src="${paper.photo}" alt="${escapeHtml(paper.title)} 올린 사진" />` : buildPrintSheet(record, record.grading.map(() => null), null, true);
   if (typeof csRenderResultExtras === "function") csRenderResultExtras(null);
   document.querySelector("#resultModal").classList.remove("hidden");
 }
