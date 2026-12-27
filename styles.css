@@ -405,6 +405,27 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 .template-side > aside { align-self: stretch; }
 .template-side .template-list { flex: 0 1 auto; min-height: 176px; overflow-y: auto; }
 .template-side .region-editor { flex: none; margin-top: auto; }
+/* 넓은 화면: 목록과 문항 요약을 좌우 두 칸으로 나눠 둘 다 화면 높이만큼 세로로 쓴다.
+   시험지 폭이 580px 넘게 남는 폭부터 (사이드바 펼침 1440px, 접힘 1270px).
+   미리보기 카드가 좁아지므로 도구 버튼은 한 줄을 유지하고, 자리가 모자라면 제목 아래로 내린다. */
+@media (min-width: 1440px) {
+  .template-workspace { grid-template-columns: auto minmax(420px,1fr); }
+  .template-side { flex-direction: row; }
+  .template-side > aside { flex: none; width: 250px; overflow-y: auto; }
+  .template-side .region-editor { margin-top: 0; }
+  .template-workspace .canvas-toolbar { flex-wrap: wrap; }
+  .template-workspace .canvas-toolbar > div:first-child { flex: 1 1 240px; min-width: 0; }
+  .template-workspace .canvas-toolbar .canvas-actions { flex: none; flex-wrap: nowrap; margin-left: auto; }
+}
+@media (min-width: 1270px) {
+  .sidebar-collapsed .template-workspace { grid-template-columns: auto minmax(420px,1fr); }
+  .sidebar-collapsed .template-side { flex-direction: row; }
+  .sidebar-collapsed .template-side > aside { flex: none; width: 250px; overflow-y: auto; }
+  .sidebar-collapsed .template-side .region-editor { margin-top: 0; }
+  .sidebar-collapsed .template-workspace .canvas-toolbar { flex-wrap: wrap; }
+  .sidebar-collapsed .template-workspace .canvas-toolbar > div:first-child { flex: 1 1 240px; min-width: 0; }
+  .sidebar-collapsed .template-workspace .canvas-toolbar .canvas-actions { flex: none; flex-wrap: nowrap; margin-left: auto; }
+}
 /* 문항 요약(region-editor)은 항상 표시. 입력은 편집 모드에서만 활성화(JS로 disabled 토글) */
 .region-editor input:disabled { color: #9aa39e; background: #f3f5f3; box-shadow: none; cursor: not-allowed; }
 .template-list, .template-canvas-card, .region-editor { border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
