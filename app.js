@@ -253,9 +253,6 @@ function renderStaticCards() {
   document.querySelector("#studentCards").innerHTML = added.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)}${item.mustChange ? '<span class="account-badge first">첫 로그인 전</span>' : ""}${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.joinedAt)} 계정 추가</small></div>${action(item.name, item.email)}</article>`).join("") + joined.map((item) => `<article class="manage-card"><span class="avatar">${escapeHtml(item.name[0])}</span><div><h3>${escapeHtml(item.name)} <span class="new-badge">신규 가입</span>${lockOf(item.email)}</h3><p>${escapeHtml(item.className)}</p><small>${escapeHtml(item.decidedAt)} 승인</small></div>${action(item.name, item.email)}</article>`).join("") + students.map((record) => { const email = record.student === "유재혁" ? "student@demo.com" : null; const note = record.status === "검토 필요" ? "검토 필요 1건" : "최근 채점 완료"; return `<article class="manage-card"><span class="avatar">${record.student[0]}</span><div><h3>${record.student}${lockOf(email)}</h3><p>${record.className}</p><small>${note}</small></div>${action(record.student, email)}</article>`; }).join("");
   document.querySelector("#categoryCards").innerHTML = ["국어|맞춤법 · 고전 문학","영어|단어 · 숙어 · 문법","수학|일차방정식 · 분수와 소수 · 함수","과학|산화 환원 · 물질의 상태","사회|우리나라 지리 · 조선 시대"].map((item) => { const [title,units]=item.split("|"); return `<article class="category-card"><span>▦</span><h3>${title}</h3><p>${units}</p><button>카테고리 관리</button></article>`; }).join("");
 }
-function renderAnswerOverview() {
-  document.querySelector("#answerOverviewList").innerHTML=Object.entries(templateRegions).map(([number,region]) => `<article class="answer-overview-item"><strong>${number}번</strong><p>${region.question}</p><small>${currentSaTemplate()?.voided?.includes(Number(number)) ? '<b class="void-text">채점 제외 (모두 정답)</b>' : `정답: <b>${region.answer || "미입력"}</b>${region.aliases ? ` · 허용: ${region.aliases}` : ""}`}</small></article>`).join("");
-}
 /**
  * 시험지의 실제 문항 수. 저장한 문항이 있으면 그 수, 없으면 등록된 예시 문항 수.
  * @param {object} template - 시험지
@@ -479,7 +476,7 @@ function syncSaToolbar() {
   copy.textContent=published ? "복사해서 새 양식" : "복사";
   copy.style.order=published ? "1" : "";
   document.querySelector("#saToolbarHint").textContent=published
-    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 미리보기 위 '채점 제외'에서 문항 번호를 눌러 제외하세요."
+    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 아래 기준 답안에서 채점 제외하세요."
     : "작성 중입니다. 편집하기로 고치고, 다 만들면 출제하세요. 출제하면 학생에게 보이고 더 이상 고칠 수 없습니다.";
 }
 /**
@@ -895,7 +892,6 @@ function saveSaEdit() {
   storeTemplateRegions();
   syncOuterTemplatePreview();
   selectRegion(outer.querySelector('[data-region="1"]'));
-  renderAnswerOverview();
   renderSheetViews();
   sysToast(isNew ? "새 주관식 양식을 저장했습니다. 다 만들면 출제해주세요." : "저장했습니다.");
 }
@@ -941,7 +937,6 @@ function voidSaQuestion(number) {
     template.voided.push(number);
     syncOuterTemplatePreview();
     selectRegion(document.querySelector(`#printableTemplate [data-region="${number}"]`));
-    renderAnswerOverview();
     renderSheetViews();
     sysToast(`${number}번 문항을 채점 제외했습니다. 모두 정답으로 처리합니다.`);
   } });
@@ -958,12 +953,6 @@ document.addEventListener("change", (event) => {
   const select = subject.closest(".paper-classification")?.querySelector("[data-paper-rule]");
   if (select) select.value = template.judgeRule;
 });
-document.querySelectorAll("[data-template-tab]").forEach((button) => button.addEventListener("click", () => {
-  document.querySelectorAll("[data-template-tab]").forEach((item) => item.classList.toggle("active",item === button));
-  document.querySelectorAll("[data-template-panel]").forEach((panel) => panel.classList.toggle("hidden",panel.dataset.templatePanel !== button.dataset.templateTab));
-  if (button.dataset.templateTab === "answers") renderAnswerOverview();
-  else renderSheetViews();
-}));
 document.querySelector("#saEdit").addEventListener("click", startSaEdit);
 document.querySelector("#saSave").addEventListener("click", saveSaEdit);
 document.querySelector("#saCancel").addEventListener("click", cancelSaEdit);
@@ -1012,7 +1001,6 @@ function loadTemplate(id) {
   syncOuterTemplatePreview();
   savePersistedTemplate();
   selectRegion(document.querySelector('#printableTemplate [data-region="1"]'));
-  renderAnswerOverview();
   syncSaToolbar();
   renderSheetViews();
 }
@@ -1383,41 +1371,60 @@ document.addEventListener("click", (event) => {
  */
 function renderSheetViews() {
   if (document.body.classList.contains("sheet-editor-open")) return;
+  syncSheetPageHeight();
   document.querySelectorAll("[data-sheet-view]").forEach((view) => {
     if (!view.offsetParent) return;
     const mc = view.dataset.sheetView === "templates-mc";
     const { template, questions } = mcCurrent();
     const paper = view.querySelector(".sheet-view-paper");
     paper.innerHTML = mc ? mcSheetHtml(template, questions) : saSheetHtml();
-    renderVoidStrip(view, mc);
+    renderSheetInfo(view, mc);
     const stage = view.querySelector(".sheet-view-stage");
     fitPaperInto(stage, stage.querySelector(".sheet-view-fit"), paper);
   });
 }
 /**
- * 출제한 시험지면 미리보기 위에 문항별 채점 제외 버튼 줄을 보인다.
+ * 시험지 관리 화면의 목록·미리보기 높이를 화면 아래까지 채운다. (위쪽 줄을 없앤 만큼 시험지가 커진다)
+ * 아래 바닥글 자리(72px)만 남긴다.
+ * @returns {void}
+ */
+function syncSheetPageHeight() {
+  const workspace = activeSheetPanel()?.querySelector(".template-workspace");
+  if (!workspace) return;
+  const top = workspace.getBoundingClientRect().top + scrollY;
+  document.documentElement.style.setProperty("--sheet-page-h", `${Math.max(420, Math.floor(innerHeight - top - 72))}px`);
+}
+/**
+ * 미리보기 오른쪽 칸: 시험지 이름·상태·분류, 기준 답안 목록. 출제한 시험지는 답안 줄 끝에 채점 제외.
  * @param {HTMLElement} view - 미리보기 자리
  * @param {boolean} mc - 객관식인지
  * @returns {void}
  */
-function renderVoidStrip(view, mc) {
-  const strip = view.querySelector(".void-strip");
+function renderSheetInfo(view, mc) {
   const template = mc ? mcTemplates.find((item) => item.id === mcSelectedId) : currentSaTemplate();
-  const count = mc ? (mcQuestions[mcSelectedId] || []).length : Object.keys(templateRegions).length;
-  strip.hidden = template?.status !== "published";
-  if (strip.hidden) { strip.innerHTML = ""; return; }
+  const published = template?.status === "published";
+  const items = mc
+    ? (mcQuestions[mcSelectedId] || []).map((item) => ({ q:mcEscape(item.q), a:item.answers.map((ci) => mcChoiceMarks[ci]).join(" ") || "-" }))
+    : Object.values(templateRegions).map((region) => ({ q:mcEscape(region.question), a:mcEscape(region.answer) || "-", aliases:mcEscape(region.aliases || "") }));
+  view.querySelector("[data-info-title]").textContent = template?.name || "시험지";
+  view.querySelector("[data-info-status]").innerHTML = sheetStatusBadge(template?.status);
+  view.querySelector("[data-info-meta]").textContent = mc ? `${template?.category || ""} · ${template?.choiceCount || ""}지선다 · ${items.length}문항` : `${template?.category || ""} · ${items.length}문항`;
   const attr = mc ? "data-mc-void" : "data-void-question";
-  const chips = Array.from({ length:count }, (_, i) => i + 1).map((number) => template.voided.includes(number)
-    ? `<em class="void-chip done" title="채점 제외한 문항 · 모두 정답 처리">${number}번 제외됨</em>`
-    : `<button class="void-chip" type="button" ${attr}="${number}" title="${number}번 문항을 채점 제외 (되돌릴 수 없음)">${number}번</button>`).join("");
-  strip.innerHTML = `<strong>채점 제외</strong>${chips}<small>잘못 출제된 문항만 · 되돌릴 수 없습니다</small>`;
+  view.querySelector("[data-answer-list]").innerHTML = items.map((item, i) => {
+    const number = i + 1;
+    const voided = Boolean(template?.voided?.includes(number));
+    const action = !published ? "" : voided
+      ? '<em class="void-chip done" title="채점 제외한 문항 · 모두 정답 처리">제외됨</em>'
+      : `<button class="void-chip" type="button" ${attr}="${number}" title="${number}번 문항을 채점 제외 (되돌릴 수 없음)">채점 제외</button>`;
+    return `<li class="${voided ? "voided" : ""}"><b>${number}</b><span class="sheet-answer-q" title="${item.q}">${item.q || "(질문 없음)"}</span><span class="sheet-answer-a">${item.a}${item.aliases ? `<small>${item.aliases}</small>` : ""}</span>${action}</li>`;
+  }).join("");
 }
 document.addEventListener("click", (event) => {
   const zoom = event.target.closest("[data-sheet-zoom]");
   if (zoom) { openSheetPrintPreview(zoom.querySelector(".sheet-view-paper").innerHTML, true); return; }
-  const saVoid = event.target.closest(".void-strip [data-void-question]");
+  const saVoid = event.target.closest(".sheet-answers [data-void-question]");
   if (saVoid) { voidSaQuestion(Number(saVoid.dataset.voidQuestion)); return; }
-  const mcVoid = event.target.closest(".void-strip [data-mc-void]");
+  const mcVoid = event.target.closest(".sheet-answers [data-mc-void]");
   if (mcVoid) voidMcQuestion(Number(mcVoid.dataset.mcVoid));
 });
 document.addEventListener("pagechange", () => requestAnimationFrame(renderSheetViews));
@@ -1577,36 +1584,103 @@ function renderMcList() {
   const drafting = mcDraft?.isNew ? `<button class="template-item active" type="button" disabled><span><strong>${mcEscape(mcDraft.template.name) || "새 객관식 양식"}</strong><small>작성 중 · ${mcDraft.questions.length}문항</small></span></button>` : "";
   document.querySelector("#mcListItems").innerHTML = drafting + mcTemplates.map((template) => `<button class="template-item ${!mcDraft?.isNew && template.id === mcSelectedId ? "active" : ""}" type="button" data-mc-id="${template.id}"><span><strong>${mcEscape(template.name)}</strong><small>${template.category} · ${template.choiceCount}지선다 · ${(mcQuestions[template.id] || []).length}문항</small></span>${sheetStatusBadge(template.status)}</button>`).join("");
 }
-/** 객관식 보기 배치 (문항마다 고른다). cols: 한 줄에 놓을 보기 수, 0이면 보기 수만큼(한 줄) */
+/** 객관식 보기 배치 (문항마다 고른다). cols: 한 줄에 놓을 보기 수, 0이면 보기 수만큼(한 줄), auto는 글 길이에 맞춰 */
 const MC_LAYOUTS = [
+  { id:"auto", label:"자동", cols:-1 },
   { id:"row", label:"한 줄", cols:0 },
   { id:"3", label:"3열", cols:3 },
   { id:"2", label:"2열", cols:2 },
   { id:"col", label:"세로", cols:1 },
 ];
+/** 인쇄 시험지에서 보기 줄 폭(A4 794 - 좌우 여백 34×2)과 보기 사이 간격 */
+const MC_PRINT_ROW = { width:726, gap:18 };
+/** 보기 글 폭을 재는 캔버스 (인쇄 글씨 기준) */
+let mcMeasureContext = null;
 /**
- * 문항의 보기를 한 줄에 몇 개씩 놓을지. (4지선다 한 줄 = 4열, 5지선다 한 줄 = 5열)
- * @param {object} item - 문항
- * @returns {number}
+ * 인쇄 시험지에서 보기 하나("① 보기 글")가 차지하는 폭.
+ * @param {string} text - 번호를 붙인 보기 글
+ * @returns {number} px
  */
-function mcChoiceCols(item) {
-  const layout = MC_LAYOUTS.find((entry) => entry.id === item.layout) ?? MC_LAYOUTS[0];
-  return layout.cols || item.choices.length;
+function mcChoiceTextWidth(text) {
+  if (!mcMeasureContext) {
+    const probe = document.createElement("div");
+    probe.className = "a4-probe";
+    probe.innerHTML = '<div class="print-sheet"><span class="mc-print-choice">가</span></div>';
+    document.body.append(probe);
+    const style = getComputedStyle(probe.querySelector(".mc-print-choice"));
+    mcMeasureContext = document.createElement("canvas").getContext("2d");
+    mcMeasureContext.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    probe.remove();
+  }
+  return mcMeasureContext.measureText(text).width;
 }
 /**
- * 편집기 문항 줄의 보기 배치 버튼 4개. 지금 보기 수에 맞춰 "5열 1행"처럼 실제 모양을 알려준다.
+ * 자동 배치: 보기 순서대로 한 줄에 채우다가, 줄 안 칸(폭을 똑같이 나눔)에 글이 안 들어가면 다음 줄로 넘긴다.
+ * 예) 1번이 길면 [1] / [2,3] / [4,5], 또는 [1] / [2,3,4] / [5]
  * @param {object} item - 문항
- * @param {number} index - 문항 순번(0부터)
+ * @returns {Array<number>} 줄마다 놓을 보기 수
+ */
+function mcAutoRows(item) {
+  const widths = item.choices.map((choice, ci) => mcChoiceTextWidth(`${mcChoiceMarks[ci]} ${choice}`) + 4);
+  const rows = [];
+  let current = [];
+  widths.forEach((width) => {
+    const next = [...current, width];
+    const cell = (MC_PRINT_ROW.width - MC_PRINT_ROW.gap * (next.length - 1)) / next.length;
+    if (current.length && Math.max(...next) > cell) { rows.push(current.length); current = [width]; }
+    else current = next;
+  });
+  if (current.length) rows.push(current.length);
+  return rows;
+}
+/**
+ * 문항의 보기를 줄마다 몇 개씩 놓을지. (예: 5지선다 3열 → [3, 2])
+ * @param {object} item - 문항
+ * @param {string} [layoutId] - 배치 id (없으면 문항에 고른 배치)
+ * @returns {Array<number>}
+ */
+function mcChoiceRows(item, layoutId = item.layout ?? "auto") {
+  if (layoutId === "auto") return mcAutoRows(item);
+  const layout = MC_LAYOUTS.find((entry) => entry.id === layoutId) ?? MC_LAYOUTS[1];
+  const cols = layout.cols || item.choices.length;
+  const rows = [];
+  for (let i = 0; i < item.choices.length; i += cols) rows.push(Math.min(cols, item.choices.length - i));
+  return rows;
+}
+/**
+ * 직접 고른 배치(한 줄·3열·2열·세로)는 열을 맞춰 ④가 ① 아래에 오게 하고, 자동은 줄마다 칸 폭을 똑같이 나눈다.
+ * @param {object} item - 문항
+ * @param {string} [layoutId] - 배치 id
+ * @returns {number} 열 수 (자동이면 0)
+ */
+function mcFixedCols(item, layoutId = item.layout ?? "auto") {
+  return layoutId === "auto" ? 0 : Math.max(...mcChoiceRows(item, layoutId));
+}
+/**
+ * 보기 마크업을 줄로 묶는다. 칸 폭은 --k로 나눈다(고정 열이면 열 수, 자동이면 그 줄 보기 수).
+ * @param {Array<string>} cells - 보기 하나씩의 HTML
+ * @param {Array<number>} rows - 줄마다 보기 수
+ * @param {number} [cols] - 고정 열 수 (0이면 줄마다 똑같이 나눔)
  * @returns {string} HTML
  */
-function mcLayoutMarkup(item, index) {
-  const current = item.layout ?? "row";
-  const buttons = MC_LAYOUTS.map((layout) => {
-    const cols = layout.cols || item.choices.length;
-    const shape = `${cols}열 ${Math.ceil(item.choices.length / cols)}행`;
-    return `<button type="button" class="${layout.id === current ? "active" : ""}" data-mc-layout="${index}:${layout.id}" aria-pressed="${layout.id === current}" title="보기 ${shape}">${layout.label}</button>`;
+function mcRowsMarkup(cells, rows, cols = 0) {
+  let start = 0;
+  return rows.map((count) => { const row = cells.slice(start, start + count); start += count; return `<div class="mc-choice-row" style="--k:${cols || count}">${row.join("")}</div>`; }).join("");
+}
+/**
+ * 오른쪽 칸 "N번 문항 보기 배치" 그림 버튼. 각 버튼에 실제 줄 모양을 작게 그려 보여준다.
+ * @param {object} item - 문항
+ * @returns {string} HTML
+ */
+function mcLayoutPickerMarkup(item) {
+  const current = item.layout ?? "auto";
+  return MC_LAYOUTS.map((layout) => {
+    const rows = mcChoiceRows(item, layout.id);
+    const cols = mcFixedCols(item, layout.id);
+    const shape = rows.map((count) => `<i style="--k:${cols || count}">${"<b></b>".repeat(count)}</i>`).join("");
+    const title = layout.id === "auto" ? `글 길이에 맞춰 (지금 ${rows.join("·")})` : `${Math.max(...rows)}열 ${rows.length}행`;
+    return `<button type="button" class="${layout.id === current ? "active" : ""}" data-mc-layout-pick="${layout.id}" aria-pressed="${layout.id === current}" title="${title}"><span class="mc-layout-shape">${shape}</span><span>${layout.label}</span></button>`;
   }).join("");
-  return `<div class="mc-layout" role="group" aria-label="${index + 1}번 문항 보기 배치">${buttons}</div>`;
 }
 /**
  * 문항 하나 (보기 모드: 보기와 정답 표시 / 편집 모드: 질문·보기 입력, 보기 번호를 눌러 정답 지정).
@@ -1621,12 +1695,16 @@ function mcQuestionMarkup(item, index, editing) {
   const template = mcCurrent().template;
   const voided = !editing && Boolean(template?.voided?.includes(index + 1));
   const voidMark = voidBadgeMarkup(voided);
-  if (!editing) return `<div class="mc-question ${active} ${voided ? "voided" : ""}" data-mc-q="${index}"><div class="mc-q-text"><span class="mc-q-label">${index + 1}. ${mcEscape(item.q)}</span>${multi}${voidMark}</div><div class="mc-choices" style="--choice-cols:${mcChoiceCols(item)}">${item.choices.map((choice,ci) => `<div class="mc-choice ${item.answers.includes(ci) ? "correct" : ""}"><span class="mc-num">${mcChoiceMarks[ci]}</span><span>${mcEscape(choice)}</span></div>`).join("")}</div></div>`;
+  const rows = mcChoiceRows(item);
+  if (!editing) return `<div class="mc-question ${active} ${voided ? "voided" : ""}" data-mc-q="${index}"><div class="mc-q-text"><span class="mc-q-label">${index + 1}. ${mcEscape(item.q)}</span>${multi}${voidMark}</div><div class="mc-choices">${mcRowsMarkup(item.choices.map((choice,ci) => `<div class="mc-choice ${item.answers.includes(ci) ? "correct" : ""}"><span class="mc-num">${mcChoiceMarks[ci]}</span><span>${mcEscape(choice)}</span></div>`), rows, mcFixedCols(item))}</div></div>`;
   const choices = item.choices.map((choice,ci) => {
     const correct = item.answers.includes(ci);
     return `<div class="mc-choice editing ${correct ? "correct" : ""}"><button class="mc-num mc-answer-toggle" type="button" data-mc-answer="${index}:${ci}" aria-pressed="${correct}" title="${correct ? "정답 해제" : "정답으로 지정"}">${mcChoiceMarks[ci]}</button><input class="mc-choice-input" data-mc-choice="${index}:${ci}" value="${mcEscape(choice)}" placeholder="보기 ${ci + 1}" aria-label="${index + 1}번 문항 보기 ${ci + 1}" /></div>`;
-  }).join("");
-  return `<div class="mc-question editing ${active}" data-mc-q="${index}"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${mcLayoutMarkup(item, index)}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices" style="--choice-cols:${mcChoiceCols(item)}">${choices}</div></div>`;
+  });
+  // 자동이 아닌 문항만 고른 배치를 작게 표시한다. (바꾸기는 오른쪽 칸)
+  const layout = MC_LAYOUTS.find((entry) => entry.id === (item.layout ?? "auto"));
+  const tag = layout && layout.id !== "auto" ? `<em class="mc-layout-tag" title="보기 배치 (오른쪽에서 바꿈)">${layout.label}</em>` : "";
+  return `<div class="mc-question editing ${active}" data-mc-q="${index}"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${tag}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices">${mcRowsMarkup(choices, rows, mcFixedCols(item))}</div></div>`;
 }
 /**
  * 선택된 객관식 시험지 미리보기(문항 + 보기 + 정답)를 렌더링한다. 편집 중이면 입력 칸으로 그린다.
@@ -1666,6 +1744,10 @@ function renderMcSummary() {
   const item = mcCurrent().questions[mcSelectedQ];
   document.querySelector("#mcSelectedQuestion").textContent = mcSelectedQ + 1;
   if (!item) { document.querySelector("#mcSummaryBody").innerHTML = ""; return; }
+  if (mcDraft) {
+    document.querySelector("#mcLayoutQ").textContent = mcSelectedQ + 1;
+    document.querySelector("#mcLayoutOptions").innerHTML = mcLayoutPickerMarkup(item);
+  }
   const answerNote = item.answers.length === 0
     ? '<p class="mc-summary-meta warn">정답을 지정해주세요.</p>'
     : item.answers.length > 1 ? `<p class="mc-summary-meta">복수 정답 ${item.answers.length}개 · 고른 답이 정답과 모두 같아야 정답</p>` : "";
@@ -1681,7 +1763,7 @@ function syncMcToolbar() {
   if (editing) document.querySelector("#mcChoiceCount").value = String(mcDraft.template.choiceCount);
   const published = !editing && mcTemplates.find((item) => item.id === mcSelectedId)?.status === "published";
   document.querySelector("#mcToolbarHint").textContent = published
-    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 미리보기 위 '채점 제외'에서 문항 번호를 눌러 제외하세요."
+    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 아래 기준 답안에서 채점 제외하세요."
     : "작성 중입니다. 편집하기로 고치고, 다 만들면 출제하세요. 출제하면 학생에게 보이고 더 이상 고칠 수 없습니다.";
   // 작성 중: 삭제 · 복사 · 인쇄 · 편집하기 · 출제 / 출제: 인쇄 · 복사해서 새 양식
   ["#mcEdit","#mcRemove","#mcPublish"].forEach((selector) => { document.querySelector(selector).hidden = published; });
@@ -1706,7 +1788,7 @@ function selectMcTemplate(id) {
  * @param {number} choiceCount - 보기 수 (4 또는 5)
  * @returns {object}
  */
-function mcBlankQuestion(choiceCount) { return { q:"", choices:Array(choiceCount).fill(""), answers:[], layout:"row" }; }
+function mcBlankQuestion(choiceCount) { return { q:"", choices:Array(choiceCount).fill(""), answers:[], layout:"auto" }; }
 /** @returns {void} 선택된 시험지를 편집 모드로 연다. (사본을 고치고, 저장해야 반영) */
 function startMcEdit() {
   const template = mcTemplates.find((item) => item.id === mcSelectedId);
@@ -1794,7 +1876,7 @@ function saveMcEdit() {
     return;
   }
   const template = { ...mcDraft.template, name:mcDraft.template.name.trim(), subject:mcDraft.template.category.split(" · ")[0] };
-  const questions = mcDraft.questions.map((item) => ({ q:item.q.trim(), choices:item.choices.map((choice) => choice.trim()), answers:[...item.answers].sort((a,b) => a - b), layout:item.layout ?? "row" }));
+  const questions = mcDraft.questions.map((item) => ({ q:item.q.trim(), choices:item.choices.map((choice) => choice.trim()), answers:[...item.answers].sort((a,b) => a - b), layout:item.layout ?? "auto" }));
   if (mcDraft.isNew) {
     template.id = Math.max(0, ...mcTemplates.map((item) => item.id)) + 1;
     mcTemplates.push(template);
@@ -1822,17 +1904,39 @@ function saveMcEdit() {
 function changeMcLayout(indexText, layout) {
   const index = Number(indexText);
   const item = mcDraft.questions[index];
-  const before = item.layout ?? "row";
+  const before = item.layout ?? "auto";
   if (before === layout) return;
   item.layout = layout;
   mcSelectedQ = index;
   renderMcPreview(); renderMcSummary();
   if (paperFreeSpace(document.querySelector("#mcPreview"), ".mc-question", "[data-mc-add]") < 0) {
     item.layout = before;
-    renderMcPreview();
+    renderMcPreview(); renderMcSummary();
     sysToast("A4 한 장을 넘어서 이 배치로 바꿀 수 없습니다. 문항을 빼거나 다른 배치를 골라주세요.", true);
   }
 }
+/**
+ * 고른 문항의 배치를 모든 문항에 적용한다. A4 한 장을 넘으면 모두 되돌린다.
+ * @returns {void}
+ */
+function applyMcLayoutToAll() {
+  const layout = mcDraft.questions[mcSelectedQ]?.layout ?? "auto";
+  const before = mcDraft.questions.map((item) => item.layout ?? "auto");
+  mcDraft.questions.forEach((item) => { item.layout = layout; });
+  renderMcPreview(); renderMcSummary();
+  if (paperFreeSpace(document.querySelector("#mcPreview"), ".mc-question", "[data-mc-add]") < 0) {
+    mcDraft.questions.forEach((item, i) => { item.layout = before[i]; });
+    renderMcPreview(); renderMcSummary();
+    sysToast("A4 한 장을 넘어서 모든 문항에 적용할 수 없습니다.", true);
+    return;
+  }
+  sysToast(`모든 문항을 '${MC_LAYOUTS.find((entry) => entry.id === layout)?.label}' 배치로 바꿨습니다.`);
+}
+document.querySelector("#mcLayoutOptions").addEventListener("click", (event) => {
+  const pick = event.target.closest("[data-mc-layout-pick]");
+  if (pick && mcDraft) changeMcLayout(String(mcSelectedQ), pick.dataset.mcLayoutPick);
+});
+document.querySelector("[data-mc-layout-all]").addEventListener("click", () => { if (mcDraft) applyMcLayoutToAll(); });
 function changeMcChoiceCount(count) {
   const before = mcDraft.template.choiceCount;
   if (count === before) return;
@@ -1862,7 +1966,7 @@ function printMc(printable) {
  * @returns {string} HTML
  */
 function mcSheetHtml(template, questions) {
-  const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices" style="--choice-cols:${mcChoiceCols(item)}">${item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`).join("")}</div></div>`).join("");
+  const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${mcRowsMarkup(item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`), mcChoiceRows(item), mcFixedCols(item))}</div></div>`).join("");
   return `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`;
 }
 /**
@@ -1898,8 +2002,6 @@ mcPreview.addEventListener("click", (event) => {
     mcPreview.querySelector(`[data-mc-answer="${index}:${ci}"]`)?.focus();
     return;
   }
-  const layoutButton = event.target.closest("[data-mc-layout]");
-  if (layoutButton && mcDraft) { changeMcLayout(...layoutButton.dataset.mcLayout.split(":")); return; }
   const remove = event.target.closest("[data-mc-delete]");
   if (remove && mcDraft) {
     if (mcDraft.questions.length === 1) { sysToast("문항이 하나 이상 있어야 합니다.", true); return; }
@@ -1924,6 +2026,17 @@ mcPreview.addEventListener("input", (event) => {
   else if (target.dataset.mcChoice !== undefined) { const [index, ci] = target.dataset.mcChoice.split(":").map(Number); mcDraft.questions[index].choices[ci] = target.value; }
   else return;
   renderMcSummary();
+});
+// 자동 배치: 보기 글을 다 쓰고 나가면(change) 줄 배치를 다시 계산한다. 옮겨 간 칸의 초점은 유지
+mcPreview.addEventListener("change", (event) => {
+  if (!mcDraft || event.target.dataset.mcChoice === undefined) return;
+  setTimeout(() => {
+    const focused = mcPreview.contains(document.activeElement) ? document.activeElement : null;
+    const attr = focused?.dataset.mcChoice !== undefined ? "data-mc-choice" : "data-mc-q-text";
+    const key = focused?.getAttribute(attr);
+    renderMcPreview(); renderMcSummary();
+    if (key) mcPreview.querySelector(`[${attr}="${key}"]`)?.focus();
+  }, 0);
 });
 mcPreview.addEventListener("change", (event) => { if (mcDraft && event.target.dataset.mcField === "category") mcDraft.template.category = event.target.value; });
 mcPreview.addEventListener("focusin", (event) => {
@@ -3205,7 +3318,7 @@ document.querySelector("#passwordForm").addEventListener("submit", (event) => {
 syncSignupType();
 renderUsers();
 
-renderRecords(); renderStaticCards(); renderTemplateList(); renderAnswerOverview(); updateHistoryPeriodOptions(); syncOuterTemplatePreview(); setInlineEditMode(false); loadTemplate(selectedTemplateId);
+renderRecords(); renderStaticCards(); renderTemplateList(); updateHistoryPeriodOptions(); syncOuterTemplatePreview(); setInlineEditMode(false); loadTemplate(selectedTemplateId);
 renderMc();
 applyRole(mobileQuery.matches ? "student" : desktopRole);
 // 주소에 #/화면이름이 있으면 그 화면으로 시작한다. (새로고침해도 보던 화면 유지)
