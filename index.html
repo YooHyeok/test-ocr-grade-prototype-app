@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=91" />
+    <link rel="stylesheet" href="./styles.css?v=93" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -355,7 +355,7 @@
       </section>
     </div>
 
-    <div class="modal-backdrop hidden" id="resultModal"><section class="result-modal"><button class="modal-close" type="button" data-close-result>×</button><p class="eyebrow mint">GRADING RESULT</p><h2>채점 결과</h2><div id="resultScan"></div><div id="resultExtras"></div><p class="capture-help">학생이 업로드한 사진을 원근 보정한 뒤, 등록된 좌표 기준으로 정답·오답을 겹쳐 표시합니다.</p></section></div>
+    <div class="modal-backdrop hidden" id="resultModal"><section class="result-modal"><button class="modal-close" type="button" data-close-result>×</button><p class="eyebrow mint">GRADING RESULT</p><h2>채점 결과</h2><div class="result-body"><div class="result-stage" id="resultScan"></div><div id="resultExtras"></div></div><p class="capture-help">학생이 업로드한 사진을 원근 보정한 뒤, 등록된 좌표 기준으로 정답·오답을 겹쳐 표시합니다.</p></section></div>
     <div class="modal-backdrop hidden" id="examDetailModal">
       <section class="result-modal exam-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
         <button class="modal-close" type="button" data-close-detail aria-label="닫기">×</button>
@@ -566,7 +566,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=92"></script>
+    <script src="./app.js?v=93"></script>
     <script src="./counsel.js?v=80"></script>
   </body>
 </html>
