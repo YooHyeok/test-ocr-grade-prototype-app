@@ -388,7 +388,6 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 .mc-q-input, .mc-choice-input { flex: 1; min-width: 0; height: 32px; padding: 0 9px; border: 1px solid #dfe5e2; border-radius: 6px; color: var(--ink); background: var(--white); font-size: 13px; }
 .mc-q-input { font-size: 14px; font-weight: 600; }
 .mc-q-input:focus, .mc-choice-input:focus, .mc-title-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,118,88,.12); }
-.mc-q-delete { flex: none; width: 26px; height: 26px; border-radius: 6px; color: #c96651; background: #fce8e2; font-size: 15px; line-height: 1; }
 .mc-choice.editing, .mc-choice.editing.correct { padding: 2px 0; border-color: transparent; background: transparent; }
 .mc-answer-toggle { flex: none; width: 30px; height: 30px; border-radius: 50%; color: #97a09b; background: #f1f3f1; font-size: 18px; line-height: 1; }
 .mc-answer-toggle:hover { color: var(--green); background: #e2f0e9; }
@@ -397,7 +396,7 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 .mc-print-q { padding: 11px 0; border-bottom: 1px solid #d8d8d8; }
 .mc-print-text { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
 .mc-print-choices { display: flex; flex-wrap: wrap; gap: 8px 22px; }.mc-print-choice { font-size: 14px; }
-.template-workspace { display: grid; grid-template-columns: 250px minmax(420px,1fr); gap: 13px; margin-top: 13px; }
+.template-workspace { display: grid; grid-template-columns: 340px minmax(420px,1fr); gap: 13px; margin-top: 13px; }
 .template-workspace > .answer-overview { grid-column: 2 / -1; margin-top: 0; align-self: start; }
 /* 평소 화면: 목록 + 미리보기만. 문항 요약은 편집기(화면 전체)에서만 보인다. */
 .template-side { display: flex; flex-direction: column; gap: 13px; min-width: 0; align-self: stretch; min-height: 0; max-height: calc(100vh - 189px); overflow-y: auto; }
@@ -418,8 +417,30 @@ body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index
 .sheet-editor-open .app-page.active .template-canvas-viewport { padding: 28px; }
 .sheet-editor-open .app-page.active .template-canvas { width: min(860px,100%); min-height: calc(100vh - 56px); margin: 0 auto; padding: 40px 52px; box-shadow: 0 8px 22px rgba(58,70,64,.13); }
 .template-canvas .add-question { margin-top: 22px; }
+/* 편집기 실시간 인쇄 미리보기: 오른쪽 칸 맨 아래 축소본(누르면 크게) + 펼치면 모달 오른쪽에 큰 미리보기 칸 */
+.live-thumb { display: grid; gap: 7px; width: 100%; margin-top: 18px; padding: 0; border: 0; background: transparent; text-align: left; cursor: zoom-in; }
+.live-thumb-label { color: #68746f; font-size: 11px; font-weight: 700; }
+.live-thumb-frame { position: relative; display: block; width: 100%; aspect-ratio: 794 / 1123; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 4px 12px rgba(58,70,64,.1); transition: box-shadow .15s, border-color .15s; }
+.live-thumb:hover .live-thumb-frame, .live-thumb:focus-visible .live-thumb-frame { border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,118,88,.14); }
+.live-paper { pointer-events: none; }
+.sheet-preview-open .live-thumb { display: none; }
+.live-preview-pane { display: none; }
+.sheet-preview-open .app-page.active .template-canvas-viewport { padding: 16px; }
+.sheet-preview-open .app-page.active .template-workspace { grid-template-columns: minmax(0,1fr) 320px var(--live-preview-w, 560px); width: min(calc(1240px + var(--live-preview-w, 560px)), calc(100vw - 48px)); }
+.sheet-preview-open .app-page.active .live-preview-pane { display: flex; grid-column: 3; grid-row: 1; flex-direction: column; height: 100vh; min-width: 0; border-left: 1px solid var(--line); background: #e2e1da; }
+.live-preview-pane header { display: flex; gap: 10px; align-items: center; padding: 14px 17px; border-bottom: 1px solid var(--line); background: var(--white); }
+.live-preview-pane header strong { font-size: 14px; }.live-preview-pane header span { flex: 1; color: #8c9893; font-size: 11px; }
+.live-preview-stage { display: grid; flex: 1; min-height: 0; place-items: center; overflow: hidden; padding: 20px; }
+.live-preview-fit { position: relative; overflow: hidden; box-shadow: 0 8px 22px rgba(58,70,64,.16); }
 /* 쪽지시험은 A4 한 장: 주관식 편집기 시험지는 A4 크기(794×1123px)로 고정. 화면보다 길어 세로 스크롤 */
-.sheet-editor-open [data-page-panel="templates"].active .template-canvas { width: 794px; min-width: 794px; height: 1123px; min-height: 1123px; }
+.sheet-editor-open .app-page.active:is([data-page-panel="templates"], [data-page-panel="templates-mc"]) .template-canvas { width: 794px; min-width: 794px; height: 1123px; min-height: 1123px; }
+/* 객관식 편집기: A4 한 장에 맞게 압축. 보기는 질문 아래 한 줄에 보기 수만큼 나란히 */
+.mc-question.editing { padding: 9px 11px; margin-bottom: 8px; }
+.mc-question.editing .mc-q-row { margin-bottom: 7px; }
+.mc-question.editing .mc-choices { grid-template-columns: repeat(var(--choice-cols, 4), minmax(0, 1fr)); gap: 6px 8px; }
+.mc-question.editing .mc-choice { gap: 5px; }
+.mc-question.editing .mc-answer-toggle { width: 26px; height: 26px; font-size: 16px; }
+.mc-question.editing .mc-choice-input { height: 30px; padding: 0 7px; }
 .add-question:disabled { border-color: #d3d8d2; color: #8c9893; background: #f3f5f3; cursor: not-allowed; }
 .add-question.over { border-color: #e6cdc6; color: #c96651; background: #fbeae6; }
 /* A4 한 장 검사용: 화면 밖에 인쇄 모양으로 그려 높이만 잰다 */
@@ -461,7 +482,7 @@ body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index
 .paper-classification { display: flex; gap: 8px; flex-wrap: wrap; }.paper-classification label { display: grid; gap: 4px; color: #777168; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; font-size: 10px; }.paper-classification select { width: auto; min-width: 130px; height: 31px; padding: 0 7px; border: 1px solid #cfd5d2; color: #57534b; background: #fff; font-size: 11px; }
 .student-name-region { position: relative; display: grid; width: 170px; min-width: 130px; min-height: 44px; gap: 3px; align-content: center; padding: 4px 8px; border: 2px dashed #85b9a5; border-radius: 4px; color: #47836d; background: rgba(216,239,228,.35); font-size: 11px; font-weight: 700; white-space: nowrap; }.student-name-region input { width: 100%; height: 22px; padding: 0 5px; border: 1px solid #b9cfc7; background: #fff; font-size: 11px; }
 .paper-question { display: grid; gap: 7px; margin-top: 24px; }.paper-question > label:first-child { display: flex; gap: 5px; align-items: center; }.paper-question-input { height: 32px; padding: 0 8px; border: 1px solid transparent; color: #57534b; background: transparent; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; font-size: 13px; }.paper-question-input:hover, .paper-question-input:focus { border-color: #aac8bd; background: #fff; }
-.ocr-region { position: relative; display: flex; max-width: calc(100% - 56px); min-width: 160px; min-height: 34px; align-items: center; padding: 0 24px 0 0; border: 0; border-radius: 6px; color: var(--board); background: transparent; text-align: left; font-size: 11px; resize: none; }
+.ocr-region { position: relative; display: flex; max-width: calc(100% - 56px); min-width: 160px; min-height: 34px; align-items: center; padding: 0; border: 0; border-radius: 6px; color: var(--board); background: transparent; text-align: left; font-size: 11px; resize: none; }
 .ocr-region .paper-answer-input { border: 1.5px dashed #8aa596; border-radius: 6px; background: var(--paper); }
 .ocr-region:hover .paper-answer-input { border-color: var(--board); }
 .ocr-region.active .paper-answer-input { border: 2px solid var(--board); box-shadow: 0 0 0 3px rgba(34,81,61,.12); }
@@ -525,13 +546,17 @@ body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index
 .desktop-camera-notice small { color: #9b8658; line-height: 1.5; }
 .mobile-camera-only { display: none; }
 .result-modal { position: relative; width: min(470px,100%); padding: 26px; border-radius: 16px; background: var(--white); }
-.delete-question { position: absolute; top: 4px; right: 5px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #c96651; background: #fce8e2; font-size: 13px; font-weight: 700; line-height: 1; }
+/* 문항 삭제: 질문 줄 오른쪽 끝 휴지통 (편집기에서만) */
+.question-delete { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border: 1px solid #ecd6d0; border-radius: 7px; color: #c96651; background: var(--white); cursor: pointer; }
+.question-delete svg { width: 16px; height: 16px; }
+.question-delete:hover:not(:disabled) { border-color: #e2b9ae; background: #fbeae6; }
+.question-delete:disabled { border-color: #e3e7e4; color: #b9c1bd; background: #f6f7f6; cursor: not-allowed; }
 .resize-handle { position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border: 2px solid var(--green); border-top: 0; border-left: 0; cursor: nwse-resize; }
 [data-resize-name] { top: 50%; right: auto; bottom: auto; left: -5px; width: 8px; height: 19px; border: 0; border-left: 3px solid var(--green); cursor: ew-resize; transform: translateY(-50%); }
 #printableTemplate .resize-handle { display: none; }
 .inline-editing #printableTemplate .resize-handle { display: block; }
-#printableTemplate .delete-question { display: none; }
-.inline-editing #printableTemplate .delete-question { display: grid; }
+#printableTemplate .question-delete { display: none; }
+.inline-editing #printableTemplate .question-delete { display: grid; margin-left: 4px; }
 .add-question { display: block; width: 100%; padding: 11px; border: 1px dashed #82b7a3; border-radius: 6px; color: var(--green); background: #f5fbf8; font-size: 12px; font-weight: 700; }
 .graded-paper { position: relative; min-height: 430px; margin-top: 15px; padding: 38px 33px; border: 1px solid #ebe6da; color: #56524b; background: repeating-linear-gradient(#fffdf8 0 31px,#ebe7dc 32px); font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; }
 .paper-title { display: block; margin-bottom: 42px; font-size: 17px; font-weight: 700; }.answer-line { display: block; margin-top: 32px; }
