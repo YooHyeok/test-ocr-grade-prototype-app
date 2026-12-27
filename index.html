@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=79" />
+    <link rel="stylesheet" href="./styles.css?v=80" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -424,6 +424,12 @@
         <footer><button class="outline-button" type="button" data-sys-confirm-cancel>취소</button><button class="danger-button" type="button" id="sysConfirmOk">삭제</button></footer>
       </section>
     </div>
+    <div class="modal-backdrop hidden" id="sheetPrintModal">
+      <section class="sheet-print-modal" role="dialog" aria-modal="true" aria-labelledby="sheetPrintTitle">
+        <header><div><p class="eyebrow mint">PRINT PREVIEW</p><h2 id="sheetPrintTitle">인쇄 미리보기</h2><p class="capture-help">종이에 이렇게 찍힙니다. 확인한 뒤 인쇄를 누르세요.</p></div><div class="modal-actions"><button class="secondary-button" type="button" data-sheet-print-close>닫기</button><button class="primary-button" type="button" id="sheetPrintGo">인쇄</button></div></header>
+        <div class="sheet-print-stage"><div class="sheet-print-paper" id="sheetPrintBody"></div></div>
+      </section>
+    </div>
     <div class="modal-backdrop hidden" id="sheetConfirmModal">
       <section class="sys-modal sys-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sheetConfirmTitle">
         <h2 id="sheetConfirmTitle"></h2><p id="sheetConfirmText"></p>
@@ -566,7 +572,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=80"></script>
+    <script src="./app.js?v=81"></script>
     <script src="./counsel.js?v=80"></script>
   </body>
 </html>

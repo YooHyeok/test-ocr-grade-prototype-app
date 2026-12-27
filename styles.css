@@ -405,9 +405,10 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 .template-side .template-list { flex: 1 1 auto; min-height: 176px; overflow-y: auto; }
 .template-side .region-editor { display: none; }
 .editor-bar { display: flex; gap: 6px; justify-content: flex-end; }
-/* 편집기: 새 양식·편집하기 공통. 브라우저 위아래를 꽉 채우고, 왼쪽 시험지 · 오른쪽 문항 요약(맨 위에 인쇄·취소·저장) */
+/* 편집기: 새 양식·편집하기 공통. 모달처럼 가운데에 띄우고 위아래만 꽉 채운다. 왼쪽 시험지 · 오른쪽 문항 요약(맨 위에 인쇄·취소·저장) */
 body.sheet-editor-open { overflow: hidden; }
-.sheet-editor-open .app-page.active .template-workspace { position: fixed; inset: 0; z-index: 8; display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 0; margin: 0; background: #ecebe5; }
+body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index: 7; background: rgba(31,49,43,.54); }
+.sheet-editor-open .app-page.active .template-workspace { position: fixed; inset: 0; z-index: 8; display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 0; width: min(1240px, calc(100vw - 48px)); margin: 0 auto; background: #ecebe5; box-shadow: 0 24px 70px rgba(0,0,0,.28); }
 .sheet-editor-open .app-page.active .template-side { grid-column: 2; grid-row: 1; height: 100vh; max-height: none; gap: 0; overflow: hidden; }
 .sheet-editor-open .app-page.active .template-list { display: none; }
 .sheet-editor-open .app-page.active .region-editor { display: block; flex: 1; min-height: 0; margin: 0; padding: 0 17px 17px; overflow-y: auto; border: 0; border-left: 1px solid var(--line); border-radius: 0; }
@@ -417,6 +418,14 @@ body.sheet-editor-open { overflow: hidden; }
 .sheet-editor-open .app-page.active .template-canvas-viewport { padding: 28px; }
 .sheet-editor-open .app-page.active .template-canvas { width: min(860px,100%); min-height: calc(100vh - 56px); margin: 0 auto; padding: 40px 52px; box-shadow: 0 8px 22px rgba(58,70,64,.13); }
 .template-canvas .add-question { margin-top: 22px; }
+/* 시험지 인쇄 미리보기: A4 종이(794×1123px) 모양으로 먼저 보여주고, 인쇄를 눌러야 실제 인쇄 */
+.sheet-print-modal { display: flex; flex-direction: column; width: min(900px, 100%); height: calc(100vh - 40px); overflow: hidden; border-radius: 16px; background: #ecebe5; box-shadow: 0 24px 70px rgba(0,0,0,.2); }
+.sheet-print-modal header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--white); }
+.sheet-print-modal h2 { margin: 0; font-size: 18px; }.sheet-print-modal .capture-help { margin: 4px 0 0; }
+.sheet-print-modal .modal-actions { gap: 8px; }
+.sheet-print-stage { flex: 1; min-height: 0; overflow: auto; padding: 24px; }
+.sheet-print-paper { width: 794px; max-width: 100%; min-height: 1123px; margin: 0 auto; background: #fff; box-shadow: 0 8px 22px rgba(58,70,64,.16); }
+.sheet-print-paper .print-sheet { min-height: 1123px; padding: 32px 34px; }
 /* 시험지 이름: 평소엔 제목 글씨, 편집기에선 입력 칸 */
 #printableTemplate .paper-title-input { display: block; width: calc(100% + 18px); height: 40px; margin: 0 -9px 12px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; color: var(--ink); background: transparent; font-size: 20px; font-weight: 700; }
 .inline-editing #printableTemplate .paper-title-input { border: 1px dashed #b9cfc6; background: #fbfdfc; }
