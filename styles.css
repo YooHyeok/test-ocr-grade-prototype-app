@@ -532,7 +532,7 @@ button.void-chip { cursor: pointer; }button.void-chip:hover { background: #fbeae
 .inline-editing #printableTemplate { pointer-events: auto; }
 .paper-heading { display: flex; justify-content: space-between; gap: 14px; align-items: end; padding-bottom: 17px; margin-bottom: 25px; border-bottom: 2px solid #625d54; }.paper-heading strong { font-size: 17px; }.paper-heading span { font-size: 12px; }
 .paper-classification { display: flex; gap: 8px; flex-wrap: wrap; }.paper-classification label { display: grid; gap: 4px; color: #777168; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; font-size: 10px; }.paper-classification select { width: auto; min-width: 130px; height: 31px; padding: 0 7px; border: 1px solid #cfd5d2; color: #57534b; background: #fff; font-size: 11px; }
-.student-name-region { position: relative; display: grid; width: 170px; min-width: 130px; min-height: 44px; gap: 3px; align-content: center; padding: 4px 8px; border: 2px dashed #85b9a5; border-radius: 4px; color: #47836d; background: rgba(216,239,228,.35); font-size: 11px; font-weight: 700; white-space: nowrap; }.student-name-region input { width: 100%; height: 22px; padding: 0 5px; border: 1px solid #b9cfc7; background: #fff; font-size: 11px; }
+.student-name-region { position: relative; display: grid; flex: none; width: 170px; min-width: 130px; min-height: 44px; gap: 3px; align-content: center; padding: 4px 8px; border: 2px dashed #85b9a5; border-radius: 4px; color: #47836d; background: rgba(216,239,228,.35); font-size: 11px; font-weight: 700; white-space: nowrap; }.student-name-region input { width: 100%; height: 22px; padding: 0 5px; border: 1px solid #b9cfc7; background: #fff; font-size: 11px; }
 .paper-question { display: grid; gap: 7px; margin-top: 24px; }.paper-question > label:first-child { display: flex; gap: 5px; align-items: center; }.paper-question-input { height: 32px; padding: 0 8px; border: 1px solid transparent; color: #57534b; background: transparent; font-family: "Pretendard Variable", Pretendard, system-ui, -apple-system, sans-serif; font-size: 13px; }.paper-question-input:hover, .paper-question-input:focus { border-color: #aac8bd; background: #fff; }
 .ocr-region { position: relative; display: flex; max-width: calc(100% - 56px); min-width: 160px; min-height: 34px; align-items: center; padding: 0; border: 0; border-radius: 6px; color: var(--board); background: transparent; text-align: left; font-size: 11px; resize: none; }
 .ocr-region .paper-answer-input { border: 1.5px dashed #8aa596; border-radius: 6px; background: var(--paper); }
@@ -682,6 +682,10 @@ button.void-chip { cursor: pointer; }button.void-chip:hover { background: #fbeae
 .template-canvas { position: relative; }
 .print-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 14px; margin-bottom: 22px; border-bottom: 2px solid #1f1c17; }
 .print-head strong { display: block; font-size: 21px; }.print-head span { display: block; margin-top: 4px; color: #555; font-size: 13px; }
+/* 이름 OCR 영역: 편집기에서 정한 너비의 칸 (학생이 이름을 쓰는 자리) */
+.print-head > div { flex: 1; min-width: 0; }
+.print-head .print-name { display: flex; flex: none; gap: 6px; align-items: center; max-width: 70%; margin: 0; color: #555; font-size: 13px; }
+.print-name-box { display: block; max-width: 100%; height: 30px; border: 1.5px dashed #9cc3b5; border-radius: 5px; }
 .print-sub { margin: 0 0 16px; font-size: 13px; }
 .print-line { padding: 12px 0; border-bottom: 1px solid #d8d8d8; }
 .print-q { font-size: 15px; }

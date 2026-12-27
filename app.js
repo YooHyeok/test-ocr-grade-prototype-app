@@ -575,10 +575,16 @@ function startNameResize(event,nameRegion) {
   event.preventDefault();
   const startX=event.clientX, startW=nameRegion.offsetWidth;
   const heading=nameRegion.closest(".paper-heading");
-  const maxW=Math.max(130,heading.clientWidth - 16);
+  // 옆 분류 칸(카테고리·과목·판정 규칙)과 겹치지 않는 만큼만 넓힐 수 있다.
+  const used=heading.querySelector(".paper-classification")?.offsetWidth ?? 0;
+  const maxW=Math.max(130,heading.clientWidth - used - parseFloat(getComputedStyle(heading).columnGap || 14) - 2);
   const onMove=(moveEvent) => {
     studentNameRegion.w=Math.min(maxW,Math.max(130,Math.round(startW + startX - moveEvent.clientX)));
     nameRegion.style.width=`${studentNameRegion.w}px`;
+    // 옆 분류 칸 때문에 덜 넓어질 수 있으니 실제로 보이는 너비를 저장한다. (인쇄·미리보기와 같게)
+    studentNameRegion.w=Math.round(nameRegion.offsetWidth);
+    nameRegion.style.width=`${studentNameRegion.w}px`;
+    scheduleLivePreview();
   };
   const onUp=() => { window.removeEventListener("pointermove",onMove); window.removeEventListener("pointerup",onUp); };
   window.addEventListener("pointermove",onMove);
@@ -820,7 +826,7 @@ function saEditingTemplate() {
 function saPaperState() {
   const outer=document.querySelector("#printableTemplate");
   const field=(selector) => outer.querySelector(selector)?.value ?? "";
-  return JSON.stringify({ regions:templateRegions, name:field("[data-paper-title]"), category:field("[data-paper-category]"), subject:field("[data-paper-subject]"), rule:field("[data-paper-rule]") });
+  return JSON.stringify({ regions:templateRegions, name:field("[data-paper-title]"), category:field("[data-paper-category]"), subject:field("[data-paper-subject]"), rule:field("[data-paper-rule]"), nameW:studentNameRegion.w });
 }
 /**
  * 시험지 위 이름·분류 칸을 시험지 정보로 채운다.
@@ -834,6 +840,9 @@ function fillSaPaperFields(template) {
   outer.querySelector("[data-paper-category]").value=template.category;
   outer.querySelector("[data-paper-subject]").value=template.subject;
   outer.querySelector("[data-paper-rule]").value=template.judgeRule;
+  // 이름 OCR 영역 너비는 시험지마다 저장한다. (없으면 기본 170px)
+  studentNameRegion.w=template.nameW ?? 170;
+  outer.querySelector("[data-name-region]").style.width=`${studentNameRegion.w}px`;
 }
 /**
  * 양식 편집 탭으로 돌려놓는다. (답안만 보기 탭에서 편집기를 열 때)
@@ -884,7 +893,7 @@ function saveSaEdit() {
   if (saFreeSpace() < 0) { sysToast("A4 한 장을 넘었습니다. 문항을 빼거나 답 칸 높이를 줄여주세요.", true); return; }
   const template=saEditingTemplate();
   const isNew=Boolean(draftTemplate);
-  Object.assign(template, { name, category:outer.querySelector("[data-paper-category]").value, subject:outer.querySelector("[data-paper-subject]").value, judgeRule:outer.querySelector("[data-paper-rule]").value, count:Object.keys(templateRegions).length });
+  Object.assign(template, { name, category:outer.querySelector("[data-paper-category]").value, subject:outer.querySelector("[data-paper-subject]").value, judgeRule:outer.querySelector("[data-paper-rule]").value, nameW:studentNameRegion.w, count:Object.keys(templateRegions).length });
   if (isNew) { templates.unshift(draftTemplate); draftTemplate=null; }
   saEditStart=null;
   setInlineEditMode(false);
@@ -1295,7 +1304,7 @@ function saSheetHtml() {
   const category = document.querySelector(`${scope} [data-paper-category]`)?.value || "";
   const subject = document.querySelector(`${scope} [data-paper-subject]`)?.value || "";
   const lines = Object.entries(templateRegions).map(([number,region]) => `<div class="print-line"><div class="print-q">${number}. ${region.question}</div><div class="print-answer-row"><span class="print-ans print-blank" style="width:${region.w}px;height:${region.h}px"></span><b class="print-mark"></b></div></div>`).join("");
-  return `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${title}</strong><span>시험 카테고리: ${category}${subject ? ` · 과목: ${subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`;
+  return `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${title}</strong><span>시험 카테고리: ${category}${subject ? ` · 과목: ${subject}` : ""}</span></div><span class="print-name">이름<b class="print-name-box" style="width:${studentNameRegion.w}px"></b></span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`;
 }
 /** 인쇄 미리보기에 띄운 시험지 (인쇄를 누르면 이걸 그대로 인쇄한다) */
 let sheetPrintHtml = "";
