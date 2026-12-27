@@ -333,7 +333,7 @@ function createQuestionMarkup(number) {
   const template=currentSaTemplate();
   const voided=Boolean(template?.voided?.includes(Number(number)));
   const voidMark=voidBadgeMarkup(voided);
-  return `<div class="paper-question ${voided ? "voided" : ""}" data-paper-question="${number}"><label><span>${number}.</span><input class="paper-question-input" value="${region.question}" data-paper-question-input="${number}" />${voidMark}${questionDeleteMarkup(number, `data-delete-question="${number}"`, Object.keys(templateRegions).length === 1)}</label><div class="answer-row"><label class="ocr-region ${number === 1 ? "active" : ""}" data-region="${number}" style="width:${region.w}px;height:${region.h}px"><textarea class="paper-answer-input" placeholder="기준 답안 입력" data-paper-answer-input="${number}">${region.answer}</textarea><span class="resize-handle" data-resize-region="${number}" title="드래그하여 OCR 영역 크기 조절"></span></label><span class="grade-region" title="채점 기호가 표시되는 영역"></span></div></div>`;
+  return `<div class="paper-question ${voided ? "voided" : ""}" data-paper-question="${number}"><label><span>${number}.</span><input class="paper-question-input" value="${region.question}" data-paper-question-input="${number}" />${voidMark}${questionDeleteMarkup(number, `data-delete-question="${number}"`, Object.keys(templateRegions).length === 1)}</label><div class="answer-row"><label class="ocr-region ${number === 1 ? "active" : ""}" data-region="${number}" style="width:${region.w}px;height:${region.h}px"><textarea class="paper-answer-input" placeholder="기준 답안 입력" data-paper-answer-input="${number}">${region.answer}</textarea><span class="resize-handle" data-resize-region="${number}" title="드래그하여 OCR 영역 크기 조절"></span></label></div></div>`;
 }
 /**
  * OCR 영역 옆 채점 기호 영역이 차지하는 폭(영역 폭 + 간격)을 구한다.
@@ -1106,6 +1106,7 @@ function mcPaperRecord(paper) {
  */
 function mcGrading(mcId, score, done) {
   const questions = mcQuestions[mcId] || [];
+  const write = mcModeOf(mcTemplates.find((item) => item.id === mcId)) === "write";
   const correctCount = Math.round((score ?? 0) / 100 * questions.length);
   const marksOf = (list) => list.map((ci) => mcChoiceMarks[ci]).join(" ");
   return questions.map((item, index) => {
@@ -1118,7 +1119,7 @@ function mcGrading(mcId, score, done) {
     let mark = null;
     if (recognized && isCorrect) mark = "o";
     else if (done) mark = "x";
-    return { question:item.q, answer:marksOf(item.answers), studentAnswer:marksOf(picks) + (recognized ? "" : " (두 칸 칠함)"), picks, isCorrect, recognized, mark };
+    return { question:item.q, answer:marksOf(item.answers), studentAnswer:marksOf(picks) + (recognized ? "" : write ? " (숫자 두 개)" : " (두 개 표시)"), picks, isCorrect, recognized, mark };
   });
 }
 /**
@@ -1309,9 +1310,18 @@ function gradeVariants(record) {
  * @param {(number|null)} score - 표시할 점수(null이면 미표시)
  * @returns {string} 인쇄 시트 HTML
  */
+/**
+ * 문항 번호 위에 얹는 채점 표시 (주관식·객관식 공통). 선생님이 번호에 동그라미·빗금을 치는 자리.
+ * @param {(string|null|undefined)} mark - "o" / "x" / 없음
+ * @returns {string} HTML
+ */
+function qMarkHtml(mark) {
+  if (mark !== "o" && mark !== "x") return "";
+  return `<b class="q-mark">${mark === "o" ? "○" : "✕"}</b>`;
+}
 function buildPrintSheet(record, marks, score, photo) {
   if (record.type === "mc") return mcRecordSheetHtml(record, marks, score, photo);
-  const lines = record.grading.map((item,index) => `<div class="print-line"><div class="print-q">${index + 1}. ${item.question}</div><div class="print-answer-row"><span class="print-ans">${item.studentAnswer}</span><b class="print-mark">${marks[index] === "o" ? "○" : marks[index] === "x" ? "×" : ""}</b></div></div>`).join("");
+  const lines = record.grading.map((item,index) => `<div class="print-line">${qMarkHtml(marks[index])}<div class="print-q">${index + 1}. ${item.question}</div><div class="print-answer-row"><span class="print-ans">${item.studentAnswer}</span></div></div>`).join("");
   return `<div class="print-sheet ${photo ? "print-photo" : ""}"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${record.paper}</strong><span>${record.category}</span></div><span>${record.student}</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`;
 }
 /**
@@ -1345,7 +1355,7 @@ function saSheetHtml() {
   const title = document.querySelector(`${scope} [data-paper-title]`)?.value.trim() || saEditingTemplate()?.name || "시험지";
   const category = document.querySelector(`${scope} [data-paper-category]`)?.value || "";
   const subject = document.querySelector(`${scope} [data-paper-subject]`)?.value || "";
-  const lines = Object.entries(templateRegions).map(([number,region]) => `<div class="print-line"><div class="print-q">${number}. ${region.question}</div><div class="print-answer-row"><span class="print-ans print-blank" style="width:${region.w}px;height:${region.h}px"></span><b class="print-mark"></b></div></div>`).join("");
+  const lines = Object.entries(templateRegions).map(([number,region]) => `<div class="print-line"><div class="print-q">${number}. ${region.question}</div><div class="print-answer-row"><span class="print-ans print-blank" style="width:${region.w}px;height:${region.h}px"></span></div></div>`).join("");
   return `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${title}</strong><span>시험 카테고리: ${category}${subject ? ` · 과목: ${subject}` : ""}</span></div><span class="print-name">이름<b class="print-name-box" style="width:${studentNameRegion.w}px"></b></span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`;
 }
 /** 인쇄 미리보기에 띄운 시험지 (인쇄를 누르면 이걸 그대로 인쇄한다) */
@@ -1385,7 +1395,7 @@ function fitSheetPrintPreview() {
   fit.style.height = `${Math.floor(height * scale)}px`;
 }
 /**
- * 종이(A4 폭 794px로 그린 시험지)를 자리(stage) 안에 스크롤 없이 들어오도록 줄인다. fit은 줄어든 크기만큼의 자리.
+ * 종이(A4 폭 794px로 그린 시험지)를 자리(stage) 안에 스크롤 없이 꽉 차도록 맞춘다(줄이거나 키움). fit은 줄어든 크기만큼의 자리.
  * @param {HTMLElement} stage - 종이를 놓을 곳 (안쪽 여백 포함)
  * @param {HTMLElement} fit - 줄어든 종이 크기의 틀
  * @param {HTMLElement} paper - 종이
@@ -1397,7 +1407,8 @@ function fitPaperInto(stage, fit, paper) {
   const style = getComputedStyle(stage);
   const roomW = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const roomH = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const scale = Math.min(1, roomW / width, roomH / height);
+  // 해상도와 상관없이 높이(또는 폭)를 꽉 채운다. 큰 화면(WQHD 등)에서는 원래 크기보다 키운다. (2배까지)
+  const scale = Math.min(2, roomW / width, roomH / height);
   paper.style.transform = `scale(${scale})`;
   fit.style.width = `${Math.floor(width * scale)}px`;
   fit.style.height = `${Math.floor(height * scale)}px`;
@@ -1511,7 +1522,7 @@ function renderSheetInfo(view, mc) {
     : Object.values(templateRegions).map((region) => ({ q:mcEscape(region.question), a:mcEscape(region.answer) || "-", aliases:mcEscape(region.aliases || "") }));
   view.querySelector("[data-info-title]").textContent = template?.name || "시험지";
   view.querySelector("[data-info-status]").innerHTML = sheetStatusBadge(template?.status);
-  view.querySelector("[data-info-meta]").textContent = mc ? `${template?.category || ""} · ${template?.choiceCount || ""}지선다 · ${items.length}문항` : `${template?.category || ""} · ${items.length}문항`;
+  view.querySelector("[data-info-meta]").textContent = mc ? `${template?.category || ""} · ${template?.choiceCount || ""}지선다 · ${mcModeOf(template) === "write" ? "숫자 쓰기" : "마킹"} · ${items.length}문항` : `${template?.category || ""} · ${items.length}문항`;
   const attr = mc ? "data-mc-void" : "data-void-question";
   view.querySelector("[data-answer-list]").innerHTML = items.map((item, i) => {
     const number = i + 1;
@@ -1628,9 +1639,9 @@ document.querySelector("[data-sidebar-toggle]").addEventListener("click", (event
   event.currentTarget.setAttribute("aria-label",collapsed ? "사이드바 펼치기" : "사이드바 접기");
 });
 const mcTemplates = [
-  { id:1, name:"산화 환원 객관식 미니테스트", category:"과학 · 산화 환원", subject:"과학", choiceCount:4, status:"published", voided:[] },
-  { id:2, name:"영어 문법 객관식", category:"고1 영어 · 문법", subject:"영어", choiceCount:4, status:"published", voided:[] },
-  { id:3, name:"수학 개념 객관식", category:"중3 수학 · 함수", subject:"수학", choiceCount:5, status:"draft", voided:[] }
+  { id:1, name:"산화 환원 객관식 미니테스트", category:"과학 · 산화 환원", subject:"과학", choiceCount:4, answerMode:"mark", status:"published", voided:[] },
+  { id:2, name:"영어 문법 객관식", category:"고1 영어 · 문법", subject:"영어", choiceCount:4, answerMode:"write", status:"published", voided:[] },
+  { id:3, name:"수학 개념 객관식", category:"중3 수학 · 함수", subject:"수학", choiceCount:5, answerMode:"mark", status:"draft", voided:[] }
 ];
 /** 문항별 질문·보기·정답(보기 순번, 여러 개 가능) */
 const mcQuestions = {
@@ -1697,23 +1708,31 @@ const MC_LAYOUTS = [
 ];
 /** 인쇄 시험지에서 보기 줄 폭(A4 794 - 좌우 여백 34×2)과 보기 사이 간격 */
 const MC_PRINT_ROW = { width:726, gap:18 };
-/** 답 표시 칸: "답" 글자 + 동그라미(20px, 간격 5px), 보기 영역과의 간격 */
-const MC_BUBBLE = { label:18, size:20, gap:5, margin:16 };
+/** 숫자 쓰기 답 칸: "답" 글자 + 정사각형 칸, 보기 영역과의 간격 */
+const MC_ANSWER_BOX = { label:18, size:40, margin:16 };
 /**
- * 보기를 놓을 수 있는 줄 폭. 오른쪽 답 표시 칸 자리를 뺀다.
- * @param {number} count - 보기 수
- * @returns {number} px
+ * 시험지의 답 표시 방식. mark: 보기 번호에 직접 표시 / write: 문항마다 답 칸에 번호를 숫자로
+ * @param {object} template - 객관식 시험지
+ * @returns {"mark" | "write"}
  */
-function mcChoiceRowWidth(count) {
-  return MC_PRINT_ROW.width - MC_BUBBLE.margin - MC_BUBBLE.label - count * (MC_BUBBLE.size + MC_BUBBLE.gap);
+function mcModeOf(template) {
+  return template?.answerMode === "write" ? "write" : "mark";
 }
 /**
- * 답 표시 칸 (학생이 칠하는 동그라미). 모든 문항에서 같은 열에 놓인다.
- * @param {number} count - 보기 수
+ * 보기를 놓을 수 있는 줄 폭. 숫자 쓰기면 오른쪽 답 칸 자리를 뺀다.
+ * @param {"mark" | "write"} mode - 답 표시 방식
+ * @returns {number} px
+ */
+function mcChoiceRowWidth(mode) {
+  return mode === "write" ? MC_PRINT_ROW.width - MC_ANSWER_BOX.margin - MC_ANSWER_BOX.label - MC_ANSWER_BOX.size : MC_PRINT_ROW.width;
+}
+/**
+ * 숫자 쓰기 답 칸 (정사각형). 학생이 적은 번호가 있으면 손글씨처럼 보인다.
+ * @param {Array<number>} [picks] - 학생이 적은 보기 순번
  * @returns {string} HTML
  */
-function mcAnswerBubbles(count, picks = []) {
-  return `<div class="mc-answer-bubbles" title="학생이 답을 칠하는 칸 (인쇄됨)"><small>답</small>${Array.from({ length:count }, (_, i) => `<i class="${picks.includes(i) ? "filled" : ""}">${i + 1}</i>`).join("")}</div>`;
+function mcAnswerBox(picks = []) {
+  return `<div class="mc-answer-box" title="학생이 답 번호를 적는 칸 (인쇄됨)"><small>답</small><b>${picks.map((ci) => ci + 1).join(",")}</b></div>`;
 }
 /** 보기 글 폭을 재는 캔버스 (인쇄 글씨 기준) */
 let mcMeasureContext = null;
@@ -1741,13 +1760,13 @@ function mcChoiceTextWidth(text) {
  * @param {object} item - 문항
  * @returns {Array<number>} 줄마다 놓을 보기 수
  */
-function mcAutoRows(item) {
+function mcAutoRows(item, mode = mcModeOf(mcCurrent().template)) {
   const widths = item.choices.map((choice, ci) => mcChoiceTextWidth(`${mcChoiceMarks[ci]} ${choice}`) + 4);
   const rows = [];
   let current = [];
   widths.forEach((width) => {
     const next = [...current, width];
-    const cell = (mcChoiceRowWidth(item.choices.length) - MC_PRINT_ROW.gap * (next.length - 1)) / next.length;
+    const cell = (mcChoiceRowWidth(mode) - MC_PRINT_ROW.gap * (next.length - 1)) / next.length;
     if (current.length && Math.max(...next) > cell) { rows.push(current.length); current = [width]; }
     else current = next;
   });
@@ -1760,8 +1779,8 @@ function mcAutoRows(item) {
  * @param {string} [layoutId] - 배치 id (없으면 문항에 고른 배치)
  * @returns {Array<number>}
  */
-function mcChoiceRows(item, layoutId = item.layout ?? "auto") {
-  if (layoutId === "auto") return mcAutoRows(item);
+function mcChoiceRows(item, layoutId = item.layout ?? "auto", mode = mcModeOf(mcCurrent().template)) {
+  if (layoutId === "auto") return mcAutoRows(item, mode);
   const layout = MC_LAYOUTS.find((entry) => entry.id === layoutId) ?? MC_LAYOUTS[1];
   const cols = layout.cols || item.choices.length;
   const rows = [];
@@ -1825,7 +1844,7 @@ function mcQuestionMarkup(item, index, editing) {
   // 자동이 아닌 문항만 고른 배치를 작게 표시한다. (바꾸기는 오른쪽 칸)
   const layout = MC_LAYOUTS.find((entry) => entry.id === (item.layout ?? "auto"));
   const tag = layout && layout.id !== "auto" ? `<em class="mc-layout-tag" title="보기 배치 (오른쪽에서 바꿈)">${layout.label}</em>` : "";
-  return `<div class="mc-question editing ${active}" data-mc-q="${index}"><div class="mc-q-main"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${tag}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices">${mcRowsMarkup(choices, rows, mcFixedCols(item))}</div></div>${mcAnswerBubbles(item.choices.length)}</div>`;
+  return `<div class="mc-question editing ${active}${mcModeOf(mcCurrent().template) === "write" ? " write" : ""}" data-mc-q="${index}"><div class="mc-q-main"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${tag}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices">${mcRowsMarkup(choices, rows, mcFixedCols(item))}</div></div>${mcModeOf(mcCurrent().template) === "write" ? mcAnswerBox() : ""}</div>`;
 }
 /**
  * 선택된 객관식 시험지 미리보기(문항 + 보기 + 정답)를 렌더링한다. 편집 중이면 입력 칸으로 그린다.
@@ -1866,6 +1885,8 @@ function renderMcSummary() {
   document.querySelector("#mcSelectedQuestion").textContent = mcSelectedQ + 1;
   if (!item) { document.querySelector("#mcSummaryBody").innerHTML = ""; return; }
   if (mcDraft) {
+    const mode = mcModeOf(mcDraft.template);
+    document.querySelectorAll("[data-mc-mode]").forEach((button) => { button.classList.toggle("active", button.dataset.mcMode === mode); button.setAttribute("aria-pressed", String(button.dataset.mcMode === mode)); });
     document.querySelector("#mcLayoutQ").textContent = mcSelectedQ + 1;
     document.querySelector("#mcLayoutOptions").innerHTML = mcLayoutPickerMarkup(item);
   }
@@ -1920,7 +1941,7 @@ function startMcEdit() {
 /** @returns {void} 새 객관식 양식을 빈 문항 하나로 시작한다. */
 function startMcNew() {
   if (mcDraft) { sysToast("편집 중입니다. 저장하거나 취소해주세요.", true); return; }
-  mcDraft = { isNew:true, template:{ id:null, name:"", category:mcCategories[0], subject:mcCategories[0].split(" · ")[0], choiceCount:4, status:"draft", voided:[] }, questions:[mcBlankQuestion(4)] };
+  mcDraft = { isNew:true, template:{ id:null, name:"", category:mcCategories[0], subject:mcCategories[0].split(" · ")[0], choiceCount:4, answerMode:"mark", status:"draft", voided:[] }, questions:[mcBlankQuestion(4)] };
   mcSelectedQ = 0;
   openMcEditor();
   document.querySelector('#mcPreview [data-mc-field="name"]').focus();
@@ -2058,6 +2079,23 @@ document.querySelector("#mcLayoutOptions").addEventListener("click", (event) => 
   if (pick && mcDraft) changeMcLayout(String(mcSelectedQ), pick.dataset.mcLayoutPick);
 });
 document.querySelector("[data-mc-layout-all]").addEventListener("click", () => { if (mcDraft) applyMcLayoutToAll(); });
+/**
+ * 시험지 답 표시 방식을 바꾼다. 숫자 쓰기로 바꿔 보기 폭이 줄어 A4 한 장을 넘으면 되돌린다.
+ * @param {"mark" | "write"} mode - 답 표시 방식
+ * @returns {void}
+ */
+function changeMcAnswerMode(mode) {
+  const before = mcModeOf(mcDraft.template);
+  if (before === mode) return;
+  mcDraft.template.answerMode = mode;
+  renderMc();
+  if (paperFreeSpace(document.querySelector("#mcPreview"), ".mc-question", "[data-mc-add]") < 0) {
+    mcDraft.template.answerMode = before;
+    renderMc();
+    sysToast("A4 한 장을 넘어서 숫자 쓰기로 바꿀 수 없습니다. 문항을 빼거나 보기 배치를 바꿔주세요.", true);
+  }
+}
+document.querySelectorAll("[data-mc-mode]").forEach((button) => button.addEventListener("click", () => { if (mcDraft) changeMcAnswerMode(button.dataset.mcMode); }));
 function changeMcChoiceCount(count) {
   const before = mcDraft.template.choiceCount;
   if (count === before) return;
@@ -2087,7 +2125,14 @@ function printMc(printable) {
  * @returns {string} HTML
  */
 function mcSheetHtml(template, questions, student = null) {
-  const lines = questions.map((item,index) => `<div class="mc-print-q">${student?.marks?.[index] ? `<b class="mc-print-mark">${student.marks[index] === "o" ? "○" : "✕"}</b>` : ""}<div class="mc-print-main"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${mcRowsMarkup(item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`), mcChoiceRows(item), mcFixedCols(item))}</div></div>${mcAnswerBubbles(item.choices.length, student?.picks?.[index])}</div>`).join("");
+  const mode = mcModeOf(template);
+  const lines = questions.map((item, index) => {
+    const picks = student?.picks?.[index] ?? [];
+    // 마킹: 학생이 칠한 보기 번호에 연필 동그라미 / 숫자 쓰기: 오른쪽 답 칸에 적은 번호
+    const cells = item.choices.map((choice, ci) => `<span class="mc-print-choice${mode === "mark" && picks.includes(ci) ? " marked" : ""}"><span class="mc-n">${mcChoiceMarks[ci]}</span> ${mcEscape(choice)}</span>`);
+    const note = item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : "";
+    return `<div class="mc-print-q${mode === "write" ? " write" : ""}">${qMarkHtml(student?.marks?.[index])}<div class="mc-print-main"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${note}</div><div class="mc-print-choices">${mcRowsMarkup(cells, mcChoiceRows(item, undefined, mode), mcFixedCols(item))}</div></div>${mode === "write" ? mcAnswerBox(picks) : ""}</div>`;
+  }).join("");
   return `<div class="print-sheet${student?.photo ? " print-photo" : ""}"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>${student ? mcEscape(student.name) : "이름 ____________"}</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}${student?.score !== undefined ? `<b class="print-score">${student.score}</b>` : ""}</div>`;
 }
 /**
