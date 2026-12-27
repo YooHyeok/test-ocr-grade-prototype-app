@@ -624,15 +624,17 @@ function csRenderMyCounsel() {
 
 /* ───────── 이벤트 ───────── */
 
-/** 화면 전환 시 상담 화면 다시 그리기 */
+/** 채점 모달 안의 '상담 요청 보기'를 누르면 모달을 닫고 이동 */
 document.addEventListener("click", (event) => {
   const pageButton = event.target.closest("[data-page]");
-  if (!pageButton) return;
-  // 채점 모달 안의 '상담 요청 보기'를 누르면 모달을 닫고 이동
-  if (pageButton.closest("#examDetailModal")) document.querySelector("#examDetailModal").classList.add("hidden");
-  if (pageButton.dataset.page === "counsel") csRenderTeacherCounsel();
-  if (pageButton.dataset.page === "my-counsel") csRenderMyCounsel();
-  if (pageButton.dataset.page === "categories") csRenderGroupTabs();
+  if (pageButton?.closest("#examDetailModal")) document.querySelector("#examDetailModal").classList.add("hidden");
+});
+/** 화면 전환 시 상담 화면 다시 그리기 (메뉴 클릭·주소·뒤로 가기 모두 showPage의 pagechange로 온다) */
+document.addEventListener("pagechange", (event) => {
+  const name = event.detail.name;
+  if (name === "counsel") csRenderTeacherCounsel();
+  if (name === "my-counsel") csRenderMyCounsel();
+  if (name === "categories") csRenderGroupTabs();
 });
 
 document.addEventListener("click", (event) => {

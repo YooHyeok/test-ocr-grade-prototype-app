@@ -111,7 +111,57 @@ function showPage(name) {
   document.body.dataset.currentPage = name;
   if (panelName === "students") showUserRole(name === "teachers" ? "teacher" : "student");
   if (name === "my-info") renderMyInfo();
+  syncPageHash(name);
+  // 상담 화면 등 다른 스크립트가 화면을 다시 그릴 수 있게 알린다.
+  document.dispatchEvent(new CustomEvent("pagechange", { detail:{ name } }));
   window.scrollTo({ top:0, behavior:"smooth" });
+}
+/* ── 화면 주소: 메뉴마다 주소 끝에 #/화면이름을 남겨 새로고침·뒤로 가기에도 그 화면을 연다. ── */
+/** 시작할 때 첫 화면을 정하는 동안에는 주소를 건드리지 않는다. */
+let pageHashReady = false;
+/**
+ * 주소의 화면 이름. (#/templates → "templates", 화면 주소가 아니면 "")
+ * @returns {string}
+ */
+function pageFromHash() {
+  return location.hash.startsWith("#/") ? decodeURIComponent(location.hash.slice(2)) : "";
+}
+/**
+ * 화면을 볼 수 있는 모드. 사이드바 메뉴(또는 그 묶음)의 teacher-only·student-only로 정한다.
+ * @param {string} name - 화면 이름
+ * @returns {"admin" | "student" | "any" | null} 없는 화면이면 null
+ */
+function pageRole(name) {
+  const button = document.querySelector(`#desktopNav [data-page="${CSS.escape(name)}"]`) ?? document.querySelector(`[data-page="${CSS.escape(name)}"]`);
+  if (!button || !document.querySelector(`[data-page-panel="${CSS.escape(name === "teachers" ? "students" : name)}"]`)) return null;
+  const scope = button.closest(".teacher-only, .student-only");
+  if (!scope) return "any";
+  return scope.classList.contains("student-only") ? "student" : "admin";
+}
+/**
+ * 지금 화면을 주소에 남긴다. 화면이 바뀌면 기록을 쌓아 뒤로 가기로 돌아갈 수 있게 한다.
+ * @param {string} name - 화면 이름
+ * @returns {void}
+ */
+function syncPageHash(name) {
+  if (!pageHashReady || document.body.classList.contains("auth-open")) return;
+  const hash = `#/${encodeURIComponent(name)}`;
+  if (location.hash === hash) return;
+  if (pageFromHash()) history.pushState(null, "", hash);
+  else history.replaceState(null, "", location.pathname + location.search + hash);
+}
+/**
+ * 주소에 적힌 화면을 연다. 학생 화면이면 학생 모드로, 선생님 화면이면 선생님 모드로 바꾼다.
+ * @returns {boolean} 연 화면이 있으면 true
+ */
+function openPageFromHash() {
+  const name = pageFromHash();
+  const access = name ? pageRole(name) : null;
+  if (!access || (access === "admin" && mobileQuery.matches)) return false;
+  const wanted = access === "any" ? role : access;
+  if (wanted !== role) { pageHashReady = false; applyRole(wanted); pageHashReady = true; }
+  showPage(name);
+  return true;
 }
 document.addEventListener("click", (event) => {
   const pageButton = event.target.closest("[data-page]");
@@ -2194,7 +2244,9 @@ function openAuth(view) {
 function closeAuth() {
   authScreen.hidden = true;
   document.body.classList.remove("auth-open");
-  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  // #login·#signup 대신 보던 화면 주소로 되돌린다.
+  const current = document.body.dataset.currentPage;
+  history.replaceState(null, "", location.pathname + location.search + (current ? `#/${encodeURIComponent(current)}` : ""));
 }
 /**
  * 회원가입 단계를 바꾼다.
@@ -2776,6 +2828,23 @@ renderUsers();
 renderRecords(); renderStaticCards(); renderTemplateList(); renderAnswerOverview(); updateHistoryPeriodOptions(); syncOuterTemplatePreview(); setInlineEditMode(false); loadTemplate(selectedTemplateId);
 renderMc();
 applyRole(mobileQuery.matches ? "student" : desktopRole);
+// 주소에 #/화면이름이 있으면 그 화면으로 시작한다. (새로고침해도 보던 화면 유지)
+// 상담 화면(counsel.js)까지 준비된 뒤에 연다.
+document.addEventListener("DOMContentLoaded", () => {
+  pageHashReady = true;
+  if (!openPageFromHash() && !["#login","#signup"].includes(location.hash)) syncPageHash(document.body.dataset.currentPage);
+});
+// 뒤로·앞으로 가기, 주소 직접 수정. 편집기를 연 동안에는 화면을 바꾸지 않는다.
+window.addEventListener("popstate", () => {
+  const name = pageFromHash();
+  if (!name || name === document.body.dataset.currentPage) return;
+  if (inlineEditing || mcDraft) {
+    history.pushState(null, "", `#/${encodeURIComponent(document.body.dataset.currentPage)}`);
+    sysToast("편집 중입니다. 저장하거나 취소해주세요.", true);
+    return;
+  }
+  openPageFromHash();
+});
 // 기획 확인용: 주소 끝에 #login, #signup을 붙이면 해당 화면이 바로 열린다.
 if (["#login","#signup"].includes(location.hash)) openAuth(location.hash.slice(1));
 
