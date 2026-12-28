@@ -1897,7 +1897,7 @@ function renderMcSummary() {
   if (!item) { document.querySelector("#mcSummaryBody").innerHTML = ""; return; }
   if (mcDraft) {
     const mode = mcModeOf(mcDraft.template);
-    document.querySelectorAll("[data-mc-mode]").forEach((button) => { button.classList.toggle("active", button.dataset.mcMode === mode); button.setAttribute("aria-pressed", String(button.dataset.mcMode === mode)); });
+    document.querySelector("#mcAnswerMode").value = mode;
     document.querySelector("#mcLayoutQ").textContent = mcSelectedQ + 1;
     document.querySelector("#mcLayoutOptions").innerHTML = mcLayoutPickerMarkup(item);
   }
@@ -2106,7 +2106,7 @@ function changeMcAnswerMode(mode) {
     sysToast(`A4 한 장을 넘어서 ${MC_MODE_LABEL[mode]}로 바꿀 수 없습니다. 문항을 빼거나 보기 배치를 바꿔주세요.`, true);
   }
 }
-document.querySelectorAll("[data-mc-mode]").forEach((button) => button.addEventListener("click", () => { if (mcDraft) changeMcAnswerMode(button.dataset.mcMode); }));
+document.querySelector("#mcAnswerMode").addEventListener("change", (event) => { if (mcDraft) changeMcAnswerMode(event.target.value); });
 function changeMcChoiceCount(count) {
   const before = mcDraft.template.choiceCount;
   if (count === before) return;

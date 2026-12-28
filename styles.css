@@ -408,16 +408,6 @@ footer { display: flex; justify-content: space-between; margin-top: auto; paddin
 /* 마킹: 학생이 보기 번호에 연필로 친 동그라미 */
 .mc-n { position: relative; display: inline-block; }
 .mc-print-choice.marked .mc-n::after { content: ""; position: absolute; inset: -4px -5px; border: 2px solid #2a2a2a; border-radius: 50%; transform: rotate(-12deg); }
-/* 오른쪽 칸: 답 표시 방식 고르기 */
-.mc-mode-field { margin: 4px 0 14px; }
-.mc-mode-field .mc-layout-title small { margin-left: 4px; color: #9aa39e; font-weight: 500; }
-.mc-mode-options { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.mc-mode-options button:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.mc-mode-options button { display: grid; gap: 2px; padding: 8px 9px; border: 1px solid #dfe5e2; border-radius: 8px; color: #56635e; background: var(--white); text-align: left; }
-.mc-mode-options button strong { font-size: 12.5px; }.mc-mode-options button small { color: #8c9893; font-size: 10.5px; }
-.mc-mode-options button:hover { border-color: #aac8bd; }
-.mc-mode-options button.active { border-color: var(--board); background: #f1f8f4; box-shadow: 0 0 0 2px rgba(29,118,88,.14); }
-.mc-mode-options button.active strong { color: var(--board); }
 /* 학생이 칠한 답 칸, 채점 결과의 ○/✕ (문항 번호 위에 빨간 펜으로) */
 .mc-print-q { position: relative; }
 /* 채점 표시: 주관식·객관식 모두 문항 번호 위 (선생님이 번호에 동그라미·빗금) */
