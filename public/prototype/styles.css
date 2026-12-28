@@ -418,6 +418,13 @@ body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index
 .sheet-editor-open .app-page.active .template-canvas-viewport { padding: 28px; }
 .sheet-editor-open .app-page.active .template-canvas { width: min(860px,100%); min-height: calc(100vh - 56px); margin: 0 auto; padding: 40px 52px; box-shadow: 0 8px 22px rgba(58,70,64,.13); }
 .template-canvas .add-question { margin-top: 22px; }
+/* 쪽지시험은 A4 한 장: 주관식 편집기 시험지는 A4 크기(794×1123px)로 고정. 화면보다 길어 세로 스크롤 */
+.sheet-editor-open [data-page-panel="templates"].active .template-canvas { width: 794px; min-width: 794px; height: 1123px; min-height: 1123px; }
+.add-question:disabled { border-color: #d3d8d2; color: #8c9893; background: #f3f5f3; cursor: not-allowed; }
+.add-question.over { border-color: #e6cdc6; color: #c96651; background: #fbeae6; }
+/* A4 한 장 검사용: 화면 밖에 인쇄 모양으로 그려 높이만 잰다 */
+.a4-probe { position: absolute; top: 0; left: -10000px; width: 794px; visibility: hidden; pointer-events: none; }
+.a4-probe .print-sheet { padding: 32px 34px; }
 /* 시험지 인쇄 미리보기: A4 종이(794×1123px) 모양으로 먼저 보여주고, 인쇄를 눌러야 실제 인쇄 */
 .sheet-print-modal { display: flex; flex-direction: column; width: min(900px, 100%); height: calc(100vh - 40px); overflow: hidden; border-radius: 16px; background: #ecebe5; box-shadow: 0 24px 70px rgba(0,0,0,.2); }
 .sheet-print-modal header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--white); }
