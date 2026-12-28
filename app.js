@@ -1522,7 +1522,7 @@ function renderSheetInfo(view, mc) {
     : Object.values(templateRegions).map((region) => ({ q:mcEscape(region.question), a:mcEscape(region.answer) || "-", aliases:mcEscape(region.aliases || "") }));
   view.querySelector("[data-info-title]").textContent = template?.name || "시험지";
   view.querySelector("[data-info-status]").innerHTML = sheetStatusBadge(template?.status);
-  view.querySelector("[data-info-meta]").textContent = mc ? `${template?.category || ""} · ${template?.choiceCount || ""}지선다 · ${mcModeOf(template) === "write" ? "숫자 쓰기" : "마킹"} · ${items.length}문항` : `${template?.category || ""} · ${items.length}문항`;
+  view.querySelector("[data-info-meta]").textContent = mc ? `${template?.category || ""} · ${template?.choiceCount || ""}지선다 · ${MC_MODE_LABEL[mcModeOf(template)]} · ${items.length}문항` : `${template?.category || ""} · ${items.length}문항`;
   const attr = mc ? "data-mc-void" : "data-void-question";
   view.querySelector("[data-answer-list]").innerHTML = items.map((item, i) => {
     const number = i + 1;
@@ -1710,13 +1710,24 @@ const MC_LAYOUTS = [
 const MC_PRINT_ROW = { width:726, gap:18 };
 /** 숫자 쓰기 답 칸: "답" 글자 + 정사각형 칸, 보기 영역과의 간격 */
 const MC_ANSWER_BOX = { label:18, size:40, margin:16 };
+/** 답 표시 방식 이름 (시험지 정보에 표시) */
+const MC_MODE_LABEL = { mark:"마킹", write:"숫자 쓰기", both:"마킹+숫자" };
 /**
  * 시험지의 답 표시 방식. mark: 보기 번호에 직접 표시 / write: 문항마다 답 칸에 번호를 숫자로
+ * / both: 둘 다 인쇄하고 둘 다 읽는다(하나만 있어도 인식, 둘이 다르면 검토)
  * @param {object} template - 객관식 시험지
- * @returns {"mark" | "write"}
+ * @returns {"mark" | "write" | "both"}
  */
 function mcModeOf(template) {
-  return template?.answerMode === "write" ? "write" : "mark";
+  return template?.answerMode in MC_MODE_LABEL ? template.answerMode : "mark";
+}
+/**
+ * 문항 오른쪽에 숫자 답 칸이 있는 방식인지 (숫자 쓰기, 마킹+숫자)
+ * @param {"mark" | "write" | "both"} mode - 답 표시 방식
+ * @returns {boolean}
+ */
+function mcHasAnswerBox(mode) {
+  return mode !== "mark";
 }
 /**
  * 보기를 놓을 수 있는 줄 폭. 숫자 쓰기면 오른쪽 답 칸 자리를 뺀다.
@@ -1724,7 +1735,7 @@ function mcModeOf(template) {
  * @returns {number} px
  */
 function mcChoiceRowWidth(mode) {
-  return mode === "write" ? MC_PRINT_ROW.width - MC_ANSWER_BOX.margin - MC_ANSWER_BOX.label - MC_ANSWER_BOX.size : MC_PRINT_ROW.width;
+  return mcHasAnswerBox(mode) ? MC_PRINT_ROW.width - MC_ANSWER_BOX.margin - MC_ANSWER_BOX.label - MC_ANSWER_BOX.size : MC_PRINT_ROW.width;
 }
 /**
  * 숫자 쓰기 답 칸 (정사각형). 학생이 적은 번호가 있으면 손글씨처럼 보인다.
@@ -1844,7 +1855,7 @@ function mcQuestionMarkup(item, index, editing) {
   // 자동이 아닌 문항만 고른 배치를 작게 표시한다. (바꾸기는 오른쪽 칸)
   const layout = MC_LAYOUTS.find((entry) => entry.id === (item.layout ?? "auto"));
   const tag = layout && layout.id !== "auto" ? `<em class="mc-layout-tag" title="보기 배치 (오른쪽에서 바꿈)">${layout.label}</em>` : "";
-  return `<div class="mc-question editing ${active}${mcModeOf(mcCurrent().template) === "write" ? " write" : ""}" data-mc-q="${index}"><div class="mc-q-main"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${tag}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices">${mcRowsMarkup(choices, rows, mcFixedCols(item))}</div></div>${mcModeOf(mcCurrent().template) === "write" ? mcAnswerBox() : ""}</div>`;
+  return `<div class="mc-question editing ${active}${mcHasAnswerBox(mcModeOf(mcCurrent().template)) ? " write" : ""}" data-mc-q="${index}"><div class="mc-q-main"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${tag}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices">${mcRowsMarkup(choices, rows, mcFixedCols(item))}</div></div>${mcHasAnswerBox(mcModeOf(mcCurrent().template)) ? mcAnswerBox() : ""}</div>`;
 }
 /**
  * 선택된 객관식 시험지 미리보기(문항 + 보기 + 정답)를 렌더링한다. 편집 중이면 입력 칸으로 그린다.
@@ -2081,7 +2092,7 @@ document.querySelector("#mcLayoutOptions").addEventListener("click", (event) => 
 document.querySelector("[data-mc-layout-all]").addEventListener("click", () => { if (mcDraft) applyMcLayoutToAll(); });
 /**
  * 시험지 답 표시 방식을 바꾼다. 숫자 쓰기로 바꿔 보기 폭이 줄어 A4 한 장을 넘으면 되돌린다.
- * @param {"mark" | "write"} mode - 답 표시 방식
+ * @param {"mark" | "write" | "both"} mode - 답 표시 방식
  * @returns {void}
  */
 function changeMcAnswerMode(mode) {
@@ -2092,7 +2103,7 @@ function changeMcAnswerMode(mode) {
   if (paperFreeSpace(document.querySelector("#mcPreview"), ".mc-question", "[data-mc-add]") < 0) {
     mcDraft.template.answerMode = before;
     renderMc();
-    sysToast("A4 한 장을 넘어서 숫자 쓰기로 바꿀 수 없습니다. 문항을 빼거나 보기 배치를 바꿔주세요.", true);
+    sysToast(`A4 한 장을 넘어서 ${MC_MODE_LABEL[mode]}로 바꿀 수 없습니다. 문항을 빼거나 보기 배치를 바꿔주세요.`, true);
   }
 }
 document.querySelectorAll("[data-mc-mode]").forEach((button) => button.addEventListener("click", () => { if (mcDraft) changeMcAnswerMode(button.dataset.mcMode); }));
@@ -2128,10 +2139,10 @@ function mcSheetHtml(template, questions, student = null) {
   const mode = mcModeOf(template);
   const lines = questions.map((item, index) => {
     const picks = student?.picks?.[index] ?? [];
-    // 마킹: 학생이 칠한 보기 번호에 연필 동그라미 / 숫자 쓰기: 오른쪽 답 칸에 적은 번호
-    const cells = item.choices.map((choice, ci) => `<span class="mc-print-choice${mode === "mark" && picks.includes(ci) ? " marked" : ""}"><span class="mc-n">${mcChoiceMarks[ci]}</span> ${mcEscape(choice)}</span>`);
+    // 마킹: 학생이 칠한 보기 번호에 연필 동그라미 / 숫자 쓰기: 오른쪽 답 칸에 적은 번호 / 마킹+숫자: 둘 다
+    const cells = item.choices.map((choice, ci) => `<span class="mc-print-choice${mode !== "write" && picks.includes(ci) ? " marked" : ""}"><span class="mc-n">${mcChoiceMarks[ci]}</span> ${mcEscape(choice)}</span>`);
     const note = item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : "";
-    return `<div class="mc-print-q${mode === "write" ? " write" : ""}">${qMarkHtml(student?.marks?.[index])}<div class="mc-print-main"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${note}</div><div class="mc-print-choices">${mcRowsMarkup(cells, mcChoiceRows(item, undefined, mode), mcFixedCols(item))}</div></div>${mode === "write" ? mcAnswerBox(picks) : ""}</div>`;
+    return `<div class="mc-print-q${mcHasAnswerBox(mode) ? " write" : ""}">${qMarkHtml(student?.marks?.[index])}<div class="mc-print-main"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${note}</div><div class="mc-print-choices">${mcRowsMarkup(cells, mcChoiceRows(item, undefined, mode), mcFixedCols(item))}</div></div>${mcHasAnswerBox(mode) ? mcAnswerBox(picks) : ""}</div>`;
   }).join("");
   return `<div class="print-sheet${student?.photo ? " print-photo" : ""}"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>${student ? mcEscape(student.name) : "이름 ____________"}</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}${student?.score !== undefined ? `<b class="print-score">${student.score}</b>` : ""}</div>`;
 }

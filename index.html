@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=101" />
+    <link rel="stylesheet" href="./styles.css?v=102" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -179,7 +179,7 @@
             <aside class="region-editor mc-summary">
               <div class="editor-bar"><button class="outline-button" type="button" id="mcCancel">취소</button><button class="primary-button" type="button" id="mcSave">저장</button></div>
               <label class="mc-count-field">보기 수<select id="mcChoiceCount"><option value="4">4지선다</option><option value="5">5지선다</option></select></label>
-              <div class="mc-mode-field"><p class="mc-layout-title">답 표시 방식 <small>시험지 전체</small></p><div class="mc-mode-options" role="group" aria-label="답 표시 방식"><button type="button" data-mc-mode="mark"><strong>마킹</strong><small>보기 번호에 직접 표시</small></button><button type="button" data-mc-mode="write"><strong>숫자 쓰기</strong><small>문항마다 답 칸에 번호</small></button></div></div>
+              <div class="mc-mode-field"><p class="mc-layout-title">답 표시 방식 <small>시험지 전체</small></p><div class="mc-mode-options" role="group" aria-label="답 표시 방식"><button type="button" data-mc-mode="mark"><strong>마킹</strong><small>보기 번호에 직접 표시</small></button><button type="button" data-mc-mode="write"><strong>숫자 쓰기</strong><small>문항마다 답 칸에 번호</small></button><button type="button" data-mc-mode="both"><strong>마킹+숫자</strong><small>둘 다 인쇄, 하나만 써도 인식</small></button></div></div>
               <div class="mc-layout-picker"><p class="mc-layout-title"><span id="mcLayoutQ">1</span>번 문항 보기 배치</p><div class="mc-layout-options" id="mcLayoutOptions" role="group" aria-label="보기 배치"></div><button class="text-button mc-layout-all" type="button" data-mc-layout-all>모든 문항에 같은 배치 적용</button></div>
               <p class="eyebrow mint">QUESTION SUMMARY</p><h3><span id="mcSelectedQuestion">1</span>번 문항</h3>
               <div id="mcSummaryBody" class="mc-summary-body"></div>
@@ -566,7 +566,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=102"></script>
+    <script src="./app.js?v=103"></script>
     <script src="./counsel.js?v=80"></script>
   </body>
 </html>
