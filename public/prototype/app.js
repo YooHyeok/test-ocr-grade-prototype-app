@@ -1138,7 +1138,7 @@ function printVariant(record, marks, score) {
 }
 window.addEventListener("afterprint", () => document.body.classList.remove("print-record"));
 /**
- * 현재 시험지 양식(문항 + 빈 답란 + 채점 영역)을 원본 시험지로 인쇄한다.
+ * 현재 시험지 양식(문항 + 빈 답란 + 채점 영역)을 원본 시험지 모양으로 인쇄 미리보기에 띄운다. (미리보기에서 인쇄를 눌러야 실제로 인쇄)
  * @returns {void}
  */
 function printTemplate() {
@@ -1148,10 +1148,33 @@ function printTemplate() {
   const category = document.querySelector(`${scope} [data-paper-category]`)?.value || "";
   const subject = document.querySelector(`${scope} [data-paper-subject]`)?.value || "";
   const lines = Object.entries(templateRegions).map(([number,region]) => `<div class="print-line"><div class="print-q">${number}. ${region.question}</div><div class="print-answer-row"><span class="print-ans print-blank" style="width:${region.w}px;height:${region.h}px"></span><b class="print-mark"></b></div></div>`).join("");
-  document.querySelector("#printArea").innerHTML = `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${title}</strong><span>시험 카테고리: ${category}${subject ? ` · 과목: ${subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`;
+  openSheetPrintPreview(`<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${title}</strong><span>시험 카테고리: ${category}${subject ? ` · 과목: ${subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`);
+}
+/** 인쇄 미리보기에 띄운 시험지 (인쇄를 누르면 이걸 그대로 인쇄한다) */
+let sheetPrintHtml = "";
+/**
+ * 시험지를 바로 인쇄하지 않고, 종이에 찍힐 모양을 미리보기 창으로 먼저 보여준다.
+ * @param {string} html - 인쇄할 시험지 마크업(.print-sheet)
+ * @returns {void}
+ */
+function openSheetPrintPreview(html) {
+  sheetPrintHtml = html;
+  document.querySelector("#sheetPrintBody").innerHTML = html;
+  document.querySelector("#sheetPrintModal").classList.remove("hidden");
+  document.querySelector("#sheetPrintModal .sheet-print-stage").scrollTop = 0;
+}
+/** @returns {void} 인쇄 미리보기를 닫는다. */
+function closeSheetPrintPreview() {
+  document.querySelector("#sheetPrintModal").classList.add("hidden");
+}
+document.querySelectorAll("[data-sheet-print-close]").forEach((button) => button.addEventListener("click", closeSheetPrintPreview));
+document.querySelector("#sheetPrintModal").addEventListener("click", (event) => { if (event.target.id === "sheetPrintModal") closeSheetPrintPreview(); });
+document.querySelector("#sheetPrintGo").addEventListener("click", () => {
+  closeSheetPrintPreview();
+  document.querySelector("#printArea").innerHTML = sheetPrintHtml;
   document.body.classList.add("print-record");
   window.print();
-}
+});
 let printRecordRef = null;
 let printSelectedIndex = 2;
 /**
@@ -1492,16 +1515,14 @@ function changeMcChoiceCount(count) {
   if (removed) sysToast(`${removed}개 문항의 ⑤번 보기를 지웠습니다. 취소하면 되돌아갑니다.`);
 }
 /**
- * 객관식 시험지를 인쇄한다(보기 포함, 정답 미표시). 정답이 여러 개인 문항에는 '모두 고르시오'를 붙인다.
+ * 객관식 시험지를 인쇄 미리보기에 띄운다(보기 포함, 정답 미표시). 정답이 여러 개인 문항에는 '모두 고르시오'를 붙인다.
  * @returns {void}
  */
 function printMc() {
   // 편집기에서는 고치는 중인 내용으로 인쇄한다.
   const { template, questions } = mcCurrent();
   const lines = questions.map((item,index) => `<div class="mc-print-q"><div class="mc-print-text">${index + 1}. ${mcEscape(item.q)}${item.answers.length > 1 && !item.q.includes("모두 고르") ? " (모두 고르시오)" : ""}</div><div class="mc-print-choices">${item.choices.map((choice,ci) => `<span class="mc-print-choice">${mcChoiceMarks[ci]} ${mcEscape(choice)}</span>`).join("")}</div></div>`).join("");
-  document.querySelector("#printArea").innerHTML = `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`;
-  document.body.classList.add("print-record");
-  window.print();
+  openSheetPrintPreview(`<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>시험 카테고리: ${template?.category || ""}${template?.subject ? ` · 과목: ${template.subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항에서 알맞은 답을 고르세요.</p>${lines}</div>`);
 }
 const mcPreview = document.querySelector("#mcPreview");
 document.querySelector("#mcListItems").addEventListener("click", (event) => { const button = event.target.closest("[data-mc-id]"); if (button) selectMcTemplate(Number(button.dataset.mcId)); });
