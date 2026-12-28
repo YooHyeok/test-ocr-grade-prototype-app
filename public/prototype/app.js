@@ -116,15 +116,39 @@ function showPage(name) {
   document.dispatchEvent(new CustomEvent("pagechange", { detail:{ name } }));
   window.scrollTo({ top:0, behavior:"smooth" });
 }
-/* ── 화면 주소: 메뉴마다 주소 끝에 #/화면이름을 남겨 새로고침·뒤로 가기에도 그 화면을 연다. ── */
+/* ── 화면 주소: 메뉴마다 주소 끝에 화면 경로를 남겨 새로고침·뒤로 가기에도 그 화면을 연다.
+   대메뉴는 #/화면이름, 대메뉴 › 하위 메뉴는 #/대메뉴/하위메뉴 (React 앱 경로와 같게) ── */
 /** 시작할 때 첫 화면을 정하는 동안에는 주소를 건드리지 않는다. */
 let pageHashReady = false;
+/** 하위 메뉴 화면의 주소 경로 (대메뉴/하위메뉴). 여기 없는 화면은 화면 이름 그대로 한 단계 */
+const NESTED_PAGE_PATHS = {
+  templates: "exam-sheets/subjective",
+  "templates-mc": "exam-sheets/objective",
+  students: "users/students",
+  teachers: "users/teachers",
+  "system-settings": "settings/system",
+  settings: "settings/grading",
+};
+/** 대메뉴 주소만 있을 때 열 첫 하위 화면 (#/exam-sheets → 주관식) */
+const GROUP_FIRST_PAGE = { "exam-sheets": "templates", users: "students", settings: "system-settings" };
 /**
- * 주소의 화면 이름. (#/templates → "templates", 화면 주소가 아니면 "")
+ * 화면의 주소. (templates → "#/exam-sheets/subjective", records → "#/records")
+ * @param {string} name - 화면 이름
+ * @returns {string}
+ */
+function pageHash(name) {
+  return `#/${(NESTED_PAGE_PATHS[name] ?? name).split("/").map(encodeURIComponent).join("/")}`;
+}
+/**
+ * 주소의 화면 이름. (#/exam-sheets/subjective → "templates", 화면 주소가 아니면 "")
+ * 대메뉴 주소만 있으면 첫 하위 화면, 예전 한 단계 주소(#/templates)도 그 화면으로 읽는다.
  * @returns {string}
  */
 function pageFromHash() {
-  return location.hash.startsWith("#/") ? decodeURIComponent(location.hash.slice(2)) : "";
+  if (!location.hash.startsWith("#/")) return "";
+  const path = location.hash.slice(2).split("/").filter(Boolean).map(decodeURIComponent).join("/");
+  const nested = Object.keys(NESTED_PAGE_PATHS).find((name) => NESTED_PAGE_PATHS[name] === path);
+  return nested ?? GROUP_FIRST_PAGE[path] ?? path;
 }
 /**
  * 화면을 볼 수 있는 모드. 사이드바 메뉴(또는 그 묶음)의 teacher-only·student-only로 정한다.
@@ -145,9 +169,11 @@ function pageRole(name) {
  */
 function syncPageHash(name) {
   if (!pageHashReady || document.body.classList.contains("auth-open")) return;
-  const hash = `#/${encodeURIComponent(name)}`;
+  const hash = pageHash(name);
   if (location.hash === hash) return;
-  if (pageFromHash()) history.pushState(null, "", hash);
+  // 다른 화면으로 옮길 때만 기록을 쌓는다. 같은 화면의 다른 표기(대메뉴만·예전 주소)는 바로잡기만 한다.
+  const from = pageFromHash();
+  if (from && from !== name) history.pushState(null, "", hash);
   else history.replaceState(null, "", location.pathname + location.search + hash);
 }
 /**
@@ -2291,7 +2317,7 @@ function closeAuth() {
   document.body.classList.remove("auth-open");
   // #login·#signup 대신 보던 화면 주소로 되돌린다.
   const current = document.body.dataset.currentPage;
-  history.replaceState(null, "", location.pathname + location.search + (current ? `#/${encodeURIComponent(current)}` : ""));
+  history.replaceState(null, "", location.pathname + location.search + (current ? pageHash(current) : ""));
 }
 /**
  * 회원가입 단계를 바꾼다.
@@ -2884,7 +2910,7 @@ window.addEventListener("popstate", () => {
   const name = pageFromHash();
   if (!name || name === document.body.dataset.currentPage) return;
   if (inlineEditing || mcDraft) {
-    history.pushState(null, "", `#/${encodeURIComponent(document.body.dataset.currentPage)}`);
+    history.pushState(null, "", pageHash(document.body.dataset.currentPage));
     sysToast("편집 중입니다. 저장하거나 취소해주세요.", true);
     return;
   }
