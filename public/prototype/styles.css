@@ -423,8 +423,10 @@ body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index
 .sheet-print-modal header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--white); }
 .sheet-print-modal h2 { margin: 0; font-size: 18px; }.sheet-print-modal .capture-help { margin: 4px 0 0; }
 .sheet-print-modal .modal-actions { gap: 8px; }
-.sheet-print-stage { flex: 1; min-height: 0; overflow: auto; padding: 24px; }
-.sheet-print-paper { width: 794px; max-width: 100%; min-height: 1123px; margin: 0 auto; background: #fff; box-shadow: 0 8px 22px rgba(58,70,64,.16); }
+/* 종이 한 장 전체가 스크롤 없이 들어오게 JS(fitSheetPrintPreview)가 배율을 줄인다. fit = 줄어든 크기의 자리 */
+.sheet-print-stage { display: grid; flex: 1; min-height: 0; place-items: center; overflow: hidden; padding: 20px; }
+.sheet-print-fit { position: relative; overflow: hidden; box-shadow: 0 8px 22px rgba(58,70,64,.16); }
+.sheet-print-paper { position: absolute; top: 0; left: 0; width: 794px; min-height: 1123px; background: #fff; transform-origin: 0 0; }
 .sheet-print-paper .print-sheet { min-height: 1123px; padding: 32px 34px; }
 /* 시험지 이름: 평소엔 제목 글씨, 편집기에선 입력 칸 */
 #printableTemplate .paper-title-input { display: block; width: calc(100% + 18px); height: 40px; margin: 0 -9px 12px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; color: var(--ink); background: transparent; font-size: 20px; font-weight: 700; }
