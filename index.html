@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=103" />
+    <link rel="stylesheet" href="./styles.css?v=104" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -178,8 +178,7 @@
             </aside>
             <aside class="region-editor mc-summary">
               <div class="editor-bar"><button class="outline-button" type="button" id="mcCancel">취소</button><button class="primary-button" type="button" id="mcSave">저장</button></div>
-              <label class="mc-count-field">보기 수<select id="mcChoiceCount"><option value="4">4지선다</option><option value="5">5지선다</option></select></label>
-              <label class="mc-count-field">답 표시 방식<select id="mcAnswerMode"><option value="mark">마킹 · 보기 번호에 표시</option><option value="write">숫자 쓰기 · 답 칸에 번호</option><option value="both">마킹+숫자 · 둘 다 인식</option></select></label>
+              <div class="mc-sheet-fields"><label class="mc-count-field">보기 수<select id="mcChoiceCount"><option value="4">4지선다</option><option value="5">5지선다</option></select></label><label class="mc-count-field">답 표시 방식<select id="mcAnswerMode"><option value="mark">마킹</option><option value="write">수기</option><option value="both">마킹|수기</option></select></label></div>
               <div class="mc-layout-picker"><p class="mc-layout-title"><span id="mcLayoutQ">1</span>번 문항 보기 배치</p><div class="mc-layout-options" id="mcLayoutOptions" role="group" aria-label="보기 배치"></div><button class="text-button mc-layout-all" type="button" data-mc-layout-all>모든 문항에 같은 배치 적용</button></div>
               <p class="eyebrow mint">QUESTION SUMMARY</p><h3><span id="mcSelectedQuestion">1</span>번 문항</h3>
               <div id="mcSummaryBody" class="mc-summary-body"></div>
@@ -566,7 +565,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=104"></script>
+    <script src="./app.js?v=105"></script>
     <script src="./counsel.js?v=80"></script>
   </body>
 </html>

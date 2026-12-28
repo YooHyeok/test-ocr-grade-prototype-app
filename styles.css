@@ -497,6 +497,10 @@ body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index
 .inline-editing #printableTemplate .paper-title-input { border: 1px dashed #b9cfc6; background: #fbfdfc; }
 .inline-editing #printableTemplate .paper-title-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,118,88,.12); }
 .region-editor .mc-count-field { margin-bottom: 18px; }
+/* 보기 수 · 답 표시 방식을 한 줄에 2열로 */
+.region-editor .mc-sheet-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.region-editor .mc-sheet-fields .mc-count-field { min-width: 0; margin-bottom: 0; }
+.region-editor .mc-sheet-fields select { width: 100%; min-width: 0; }
 /* 출제한 시험지 미리보기: 문항 옆 채점 제외 */
 /* 평소 화면(목록 + 미리보기): 편집 영역 대신 실제 인쇄될 시험지 한 장. 누르면 크게. 편집기에선 반대로 */
 .app-page .template-canvas-card { height: var(--sheet-page-h); }

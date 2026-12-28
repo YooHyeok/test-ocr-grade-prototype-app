@@ -1711,7 +1711,7 @@ const MC_PRINT_ROW = { width:726, gap:18 };
 /** 숫자 쓰기 답 칸: "답" 글자 + 정사각형 칸, 보기 영역과의 간격 */
 const MC_ANSWER_BOX = { label:18, size:40, margin:16 };
 /** 답 표시 방식 이름 (시험지 정보에 표시) */
-const MC_MODE_LABEL = { mark:"마킹", write:"숫자 쓰기", both:"마킹+숫자" };
+const MC_MODE_LABEL = { mark:"마킹", write:"수기", both:"마킹|수기" };
 /**
  * 시험지의 답 표시 방식. mark: 보기 번호에 직접 표시 / write: 문항마다 답 칸에 번호를 숫자로
  * / both: 둘 다 인쇄하고 둘 다 읽는다(하나만 있어도 인식, 둘이 다르면 검토)
