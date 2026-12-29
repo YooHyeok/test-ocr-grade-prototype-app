@@ -315,12 +315,25 @@ function renderTemplateList() {
 function voidInlineMarkup(voided, attr) {
   return voided ? '<em class="void-badge">채점 제외</em>' : `<button class="void-inline" type="button" ${attr} title="잘못 출제된 문항만 제외하세요. 모두 정답으로 처리하고, 되돌릴 수 없습니다.">채점 제외</button>`;
 }
+/** 휴지통 아이콘 (문항 삭제 버튼) */
+const TRASH_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>';
+/**
+ * 문항 질문 줄 오른쪽 끝의 휴지통 버튼. 문항이 하나뿐이면 지울 수 없게 끈다. (주관식·객관식 공통)
+ * @param {number} number - 문항 번호 (1부터)
+ * @param {string} attr - 버튼에 붙일 data 속성
+ * @param {boolean} only - 문항이 하나뿐인지
+ * @returns {string} HTML
+ */
+function questionDeleteMarkup(number, attr, only) {
+  const label = only ? "문항이 하나뿐이라 지울 수 없습니다" : `${number}번 문항 삭제`;
+  return `<button class="question-delete" type="button" ${attr} aria-label="${label}" title="${label}" ${only ? "disabled" : ""}>${TRASH_ICON}</button>`;
+}
 function createQuestionMarkup(number) {
   const region=templateRegions[number] || { question:"문항 질문을 입력하세요.", answer:"" };
   const template=currentSaTemplate();
   const voided=Boolean(template?.voided?.includes(Number(number)));
   const voidMark=template?.status === "published" && !inlineEditing ? voidInlineMarkup(voided, `data-void-question="${number}"`) : "";
-  return `<div class="paper-question ${voided ? "voided" : ""}" data-paper-question="${number}"><label><span>${number}.</span><input class="paper-question-input" value="${region.question}" data-paper-question-input="${number}" />${voidMark}</label><div class="answer-row"><label class="ocr-region ${number === 1 ? "active" : ""}" data-region="${number}" style="width:${region.w}px;height:${region.h}px"><textarea class="paper-answer-input" placeholder="기준 답안 입력" data-paper-answer-input="${number}">${region.answer}</textarea><button class="delete-question" type="button" data-delete-question="${number}" aria-label="${number}번 문항 삭제">×</button><span class="resize-handle" data-resize-region="${number}" title="드래그하여 OCR 영역 크기 조절"></span></label><span class="grade-region" title="채점 기호가 표시되는 영역"></span></div></div>`;
+  return `<div class="paper-question ${voided ? "voided" : ""}" data-paper-question="${number}"><label><span>${number}.</span><input class="paper-question-input" value="${region.question}" data-paper-question-input="${number}" />${voidMark}${questionDeleteMarkup(number, `data-delete-question="${number}"`, Object.keys(templateRegions).length === 1)}</label><div class="answer-row"><label class="ocr-region ${number === 1 ? "active" : ""}" data-region="${number}" style="width:${region.w}px;height:${region.h}px"><textarea class="paper-answer-input" placeholder="기준 답안 입력" data-paper-answer-input="${number}">${region.answer}</textarea><span class="resize-handle" data-resize-region="${number}" title="드래그하여 OCR 영역 크기 조절"></span></label><span class="grade-region" title="채점 기호가 표시되는 영역"></span></div></div>`;
 }
 /**
  * OCR 영역 옆 채점 기호 영역이 차지하는 폭(영역 폭 + 간격)을 구한다.
@@ -390,17 +403,38 @@ const A4_PAGE = { width:794, height:1123 };
 /** 꽉 찼을 때 문항 추가 버튼 문구 */
 const A4_FULL_TEXT = "A4 한 장이 가득 차서 문항을 더 넣을 수 없습니다";
 /**
- * 편집기 시험지(A4 한 장)에서 마지막 문항 아래에 남은 높이. 맨 아래 문항 추가 버튼 자리는 뺀다.
+ * 편집기 시험지(A4 한 장)에서 마지막 문항 아래에 남은 높이. 맨 아래 문항 추가 버튼 자리는 뺀다. (주관식·객관식 공통)
+ * @param {HTMLElement} paper - 시험지(.template-canvas)
+ * @param {string} itemSelector - 문항 선택자
+ * @param {string} addSelector - 문항 추가 버튼 선택자
  * @returns {number} px (넘쳤으면 음수)
  */
-function saFreeSpace() {
-  const paper=document.querySelector("#printableTemplate");
-  const last=[...paper.querySelectorAll(".paper-question")].pop();
+function paperFreeSpace(paper, itemSelector, addSelector) {
+  const last=[...paper.querySelectorAll(itemSelector)].pop();
   if (!last) return Infinity;
-  const add=paper.querySelector("[data-add-question]");
+  const add=paper.querySelector(addSelector);
   const addRoom=add ? add.offsetHeight + parseFloat(getComputedStyle(add).marginTop) : 0;
   const bottom=paper.getBoundingClientRect().top + paper.clientTop + paper.clientHeight - parseFloat(getComputedStyle(paper).paddingBottom);
-  return Math.floor(bottom - addRoom - last.getBoundingClientRect().bottom);
+  const lastBottom=last.getBoundingClientRect().top + last.offsetHeight + parseFloat(getComputedStyle(last).marginBottom);
+  return Math.floor(bottom - addRoom - lastBottom);
+}
+/** @returns {number} 주관식 편집기 시험지에 남은 높이(px) */
+function saFreeSpace() {
+  return paperFreeSpace(document.querySelector("#printableTemplate"), ".paper-question", "[data-add-question]");
+}
+/**
+ * 문항 추가 버튼을 남은 자리에 맞춰 켜고 끈다. 넘쳤으면 경고 문구. (주관식·객관식 공통)
+ * @param {HTMLButtonElement | null} add - 문항 추가 버튼
+ * @param {number} free - 남은 높이(px)
+ * @param {number} need - 새 문항 하나에 필요한 높이(px)
+ * @returns {void}
+ */
+function setAddButtonRoom(add, free, need) {
+  if (!add) return;
+  const full=free < need;
+  add.disabled=full;
+  add.classList.toggle("over",free < 0);
+  add.textContent=free < 0 ? "A4 한 장을 넘었습니다 · 문항을 빼거나 칸 크기를 줄여주세요" : full ? A4_FULL_TEXT : "＋ 문항 추가";
 }
 /**
  * 기본 크기(답 칸 높이 54px) 문항 하나가 차지하는 높이. 지금 있는 문항으로 잰다.
@@ -418,20 +452,19 @@ function saNewQuestionHeight() {
  * @returns {void}
  */
 function syncSaAddButton() {
-  const add=document.querySelector("#printableTemplate [data-add-question]");
-  if (!add) return;
-  const free=saFreeSpace();
-  const full=free < saNewQuestionHeight();
-  add.disabled=full;
-  add.classList.toggle("over",free < 0);
-  add.textContent=free < 0 ? "A4 한 장을 넘었습니다 · 문항을 빼거나 답 칸 높이를 줄여주세요" : full ? A4_FULL_TEXT : "＋ 문항 추가";
+  setAddButtonRoom(document.querySelector("#printableTemplate [data-add-question]"), saFreeSpace(), saNewQuestionHeight());
+  scheduleLivePreview();
 }
 /**
  * 주관식·객관식 중 하나라도 편집 중이면 화면 전체 편집기를 연다. (평소 화면은 목록 + 미리보기만)
  * @returns {void}
  */
 function syncSheetEditorOpen() {
-  document.body.classList.toggle("sheet-editor-open", inlineEditing || Boolean(mcDraft));
+  const open = inlineEditing || Boolean(mcDraft);
+  document.body.classList.toggle("sheet-editor-open", open);
+  // 편집기를 닫으면 큰 미리보기도 접는다. 열려 있으면 미리보기를 지금 내용으로.
+  if (!open && document.body.classList.contains("sheet-preview-open")) setLivePreviewOpen(false);
+  if (open) scheduleLivePreview();
 }
 /**
  * 상태에 맞춰 주관식 도구 버튼과 안내를 바꾼다. (편집 버튼은 편집기 오른쪽 위에 따로 있다)
@@ -483,7 +516,8 @@ function bindInlineTemplateEditor() {
   outer.querySelectorAll("[data-paper-answer-input]").forEach((input) => input.addEventListener("focus", () => selectRegion(input.closest("[data-region]"))));
   outer.querySelectorAll("[data-paper-answer-input]").forEach((input) => input.addEventListener("input", () => { const number=input.dataset.paperAnswerInput; templateRegions[number].answer=input.value; }));
   outer.querySelectorAll("[data-resize-region]").forEach((handle) => handle.addEventListener("pointerdown", (event) => startRegionResize(event,handle)));
-  outer.querySelectorAll("[data-delete-question]").forEach((button) => button.addEventListener("click", () => {
+  outer.querySelectorAll("[data-delete-question]").forEach((button) => button.addEventListener("click", (event) => {
+    event.preventDefault();
     if (Object.keys(templateRegions).length === 1) return;
     delete templateRegions[button.dataset.deleteQuestion];
     const normalized={};
@@ -932,7 +966,7 @@ document.querySelector("#saEdit").addEventListener("click", startSaEdit);
 document.querySelector("#saSave").addEventListener("click", saveSaEdit);
 document.querySelector("#saCancel").addEventListener("click", cancelSaEdit);
 document.querySelector("#saPrint").addEventListener("click", () => printTemplate(true));
-document.querySelector("#saEditorPrint").addEventListener("click", () => printTemplate(false));
+document.querySelector("#saEditorPrint").addEventListener("click", () => setLivePreviewOpen(!document.body.classList.contains("sheet-preview-open")));
 document.querySelector("#saPublish").addEventListener("click", () => {
   const template=currentSaTemplate();
   if (!template || inlineEditing) return;
@@ -1218,13 +1252,20 @@ window.addEventListener("afterprint", () => document.body.classList.remove("prin
  * @returns {void}
  */
 function printTemplate(printable) {
+  openSheetPrintPreview(saSheetHtml(), printable);
+}
+/**
+ * 주관식 시험지 인쇄 모양(.print-sheet). 인쇄 미리보기·실시간 미리보기에 같이 쓴다. 편집기에서는 고치는 중인 내용으로.
+ * @returns {string} HTML
+ */
+function saSheetHtml() {
   const scope = "#printableTemplate";
   // 편집기에서는 고치는 중인 이름으로 인쇄한다.
   const title = document.querySelector(`${scope} [data-paper-title]`)?.value.trim() || saEditingTemplate()?.name || "시험지";
   const category = document.querySelector(`${scope} [data-paper-category]`)?.value || "";
   const subject = document.querySelector(`${scope} [data-paper-subject]`)?.value || "";
   const lines = Object.entries(templateRegions).map(([number,region]) => `<div class="print-line"><div class="print-q">${number}. ${region.question}</div><div class="print-answer-row"><span class="print-ans print-blank" style="width:${region.w}px;height:${region.h}px"></span><b class="print-mark"></b></div></div>`).join("");
-  openSheetPrintPreview(`<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${title}</strong><span>시험 카테고리: ${category}${subject ? ` · 과목: ${subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`, printable);
+  return `<div class="print-sheet"><div class="fiducials"><i></i><i></i><i></i><i></i></div><div class="print-head"><div><strong>${title}</strong><span>시험 카테고리: ${category}${subject ? ` · 과목: ${subject}` : ""}</span></div><span>이름 ____________</span></div><p class="print-sub">다음 문항의 답을 빈칸에 작성하세요.</p>${lines}</div>`;
 }
 /** 인쇄 미리보기에 띄운 시험지 (인쇄를 누르면 이걸 그대로 인쇄한다) */
 let sheetPrintHtml = "";
@@ -1248,8 +1289,16 @@ function openSheetPrintPreview(html, printable) {
  */
 function fitSheetPrintPreview() {
   const stage = document.querySelector("#sheetPrintModal .sheet-print-stage");
-  const fit = stage.querySelector(".sheet-print-fit");
-  const paper = document.querySelector("#sheetPrintBody");
+  fitPaperInto(stage, stage.querySelector(".sheet-print-fit"), document.querySelector("#sheetPrintBody"));
+}
+/**
+ * 종이(A4 폭 794px로 그린 시험지)를 자리(stage) 안에 스크롤 없이 들어오도록 줄인다. fit은 줄어든 크기만큼의 자리.
+ * @param {HTMLElement} stage - 종이를 놓을 곳 (안쪽 여백 포함)
+ * @param {HTMLElement} fit - 줄어든 종이 크기의 틀
+ * @param {HTMLElement} paper - 종이
+ * @returns {void}
+ */
+function fitPaperInto(stage, fit, paper) {
   paper.style.transform = "none";
   const width = paper.offsetWidth, height = paper.offsetHeight;
   const style = getComputedStyle(stage);
@@ -1260,7 +1309,74 @@ function fitSheetPrintPreview() {
   fit.style.width = `${Math.floor(width * scale)}px`;
   fit.style.height = `${Math.floor(height * scale)}px`;
 }
-window.addEventListener("resize", () => { if (!document.querySelector("#sheetPrintModal").classList.contains("hidden")) fitSheetPrintPreview(); });
+window.addEventListener("resize", () => {
+  if (!document.querySelector("#sheetPrintModal").classList.contains("hidden")) fitSheetPrintPreview();
+  if (document.body.classList.contains("sheet-editor-open")) { sizeLivePreviewColumn(); renderLivePreview(); }
+});
+
+/* ── 편집기 실시간 인쇄 미리보기: 오른쪽 칸 아래 축소본 → 누르면 모달이 오른쪽으로 넓어지며 크게 ── */
+/** 입력이 이어질 때 미리보기를 매번 다시 그리지 않도록 잠깐 모았다 그린다. */
+let livePreviewTimer = 0;
+/** @returns {HTMLElement | null} 지금 열린 시험지 화면 (주관식·객관식) */
+function activeSheetPanel() {
+  return document.querySelector('.app-page.active:is([data-page-panel="templates"], [data-page-panel="templates-mc"])');
+}
+/** @returns {string} 편집 중인 시험지의 인쇄 모양 (편집 중이 아니면 빈 문자열) */
+function editingSheetHtml() {
+  if (inlineEditing) return saSheetHtml();
+  return mcDraft ? mcSheetHtml(mcDraft.template, mcDraft.questions) : "";
+}
+/** @returns {void} 입력·문항 변경 뒤 미리보기를 곧 다시 그린다. */
+function scheduleLivePreview() {
+  if (!document.body.classList.contains("sheet-editor-open")) return;
+  clearTimeout(livePreviewTimer);
+  livePreviewTimer = setTimeout(renderLivePreview, 120);
+}
+/** @returns {void} 축소본과(펼쳤으면) 큰 미리보기를 지금 내용으로 그린다. */
+function renderLivePreview() {
+  const panel = activeSheetPanel();
+  const html = editingSheetHtml();
+  if (!panel || !html) return;
+  const thumb = panel.querySelector(".live-thumb .live-paper");
+  const frame = panel.querySelector(".live-thumb-frame");
+  if (thumb && frame?.clientWidth) {
+    thumb.innerHTML = html;
+    thumb.style.transform = `scale(${frame.clientWidth / A4_PAGE.width})`;
+  }
+  if (document.body.classList.contains("sheet-preview-open")) {
+    const stage = panel.querySelector(".live-preview-stage");
+    const paper = stage.querySelector(".live-paper");
+    paper.innerHTML = html;
+    fitPaperInto(stage, stage.querySelector(".live-preview-fit"), paper);
+  }
+}
+/**
+ * 큰 미리보기 칸 폭: 화면 높이에 A4가 꽉 차는 폭, 단 편집 시험지 칸이 너무 좁아지지 않게.
+ * @returns {void}
+ */
+function sizeLivePreviewColumn() {
+  const byHeight = Math.round((innerHeight - 100) * A4_PAGE.width / A4_PAGE.height) + 40;
+  // 편집 시험지(A4 폭 794 + 여백 32)가 먼저 다 들어가고, 남는 폭을 미리보기에 준다.
+  const room = innerWidth - 48 - 320 - (A4_PAGE.width + 32);
+  document.body.style.setProperty("--live-preview-w", `${Math.max(380, Math.min(byHeight, room))}px`);
+}
+/**
+ * 큰 미리보기를 펼치거나 접는다. 펼치면 모달이 오른쪽으로 넓어진다.
+ * @param {boolean} open - 펼칠지
+ * @returns {void}
+ */
+function setLivePreviewOpen(open) {
+  document.body.classList.toggle("sheet-preview-open", open);
+  document.querySelectorAll("[data-live-preview-toggle]").forEach((button) => { button.textContent = open ? "미리보기 접기" : "인쇄 미리보기"; });
+  if (open) sizeLivePreviewColumn();
+  renderLivePreview();
+}
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-live-preview-open]")) setLivePreviewOpen(true);
+  else if (event.target.closest("[data-live-preview-close]")) setLivePreviewOpen(false);
+});
+// 편집기 안에서 입력하면 미리보기도 따라 바뀐다.
+["input", "change"].forEach((type) => document.addEventListener(type, scheduleLivePreview));
 /** @returns {void} 인쇄 미리보기를 닫는다. */
 function closeSheetPrintPreview() {
   document.querySelector("#sheetPrintModal").classList.add("hidden");
@@ -1432,7 +1548,7 @@ function mcQuestionMarkup(item, index, editing) {
     const correct = item.answers.includes(ci);
     return `<div class="mc-choice editing ${correct ? "correct" : ""}"><button class="mc-num mc-answer-toggle" type="button" data-mc-answer="${index}:${ci}" aria-pressed="${correct}" title="${correct ? "정답 해제" : "정답으로 지정"}">${mcChoiceMarks[ci]}</button><input class="mc-choice-input" data-mc-choice="${index}:${ci}" value="${mcEscape(choice)}" placeholder="보기 ${ci + 1}" aria-label="${index + 1}번 문항 보기 ${ci + 1}" /></div>`;
   }).join("");
-  return `<div class="mc-question editing ${active}" data-mc-q="${index}"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}<button class="mc-q-delete" type="button" data-mc-delete="${index}" aria-label="${index + 1}번 문항 삭제">×</button></div><div class="mc-choices">${choices}</div></div>`;
+  return `<div class="mc-question editing ${active}" data-mc-q="${index}"><div class="mc-q-row"><span class="mc-q-num">${index + 1}.</span><input class="mc-q-input" data-mc-q-text="${index}" value="${mcEscape(item.q)}" placeholder="문항 질문을 입력하세요" aria-label="${index + 1}번 문항 질문" />${multi}${questionDeleteMarkup(index + 1, `data-mc-delete="${index}"`, mcCurrent().questions.length === 1)}</div><div class="mc-choices" style="--choice-cols:${item.choices.length}">${choices}</div></div>`;
 }
 /**
  * 선택된 객관식 시험지 미리보기(문항 + 보기 + 정답)를 렌더링한다. 편집 중이면 입력 칸으로 그린다.
@@ -1446,10 +1562,23 @@ function renderMcPreview() {
     : `<div class="mc-head"><div><strong>${mcEscape(template?.name) || "객관식 시험지"}</strong><span>${template?.category || ""} · ${template?.subject || ""}</span></div><span>이름 ____________</span></div>`;
   const guide = editing ? "보기 번호(①②…)를 누르면 정답으로 지정됩니다. 정답은 여러 개 고를 수 있어요." : "다음 문항에서 알맞은 답을 고르세요. 정답이 여러 개인 문항은 모두 고르세요.";
   // 편집기에서는 문항 추가 버튼을 시험지 맨 아래에 둔다.
-  // A4 한 장에 문항이 더 들어가지 않으면 버튼을 끄고 문구를 바꾼다.
-  const canAdd = editing && mcCanAddQuestion();
-  const add = editing ? `<button class="add-question" type="button" data-mc-add ${canAdd ? "" : "disabled"}>${canAdd ? "＋ 문항 추가" : A4_FULL_TEXT}</button>` : "";
+  // 문항 추가 버튼은 그린 뒤 A4 종이에 남은 자리를 재서 켜고 끈다. (syncMcAddButton)
+  const add = editing ? '<button class="add-question" type="button" data-mc-add>＋ 문항 추가</button>' : "";
   document.querySelector("#mcPreview").innerHTML = `<div class="fiducials"><i></i><i></i><i></i><i></i></div>${head}<p class="mc-paper-sub">${guide}</p>${questions.map((item,index) => mcQuestionMarkup(item,index,editing)).join("")}${add}`;
+  syncMcAddButton();
+}
+/**
+ * 객관식 편집기 시험지(A4 한 장)에 남은 자리에 맞춰 문항 추가 버튼을 켜고 끈다.
+ * @returns {void}
+ */
+function syncMcAddButton() {
+  const paper = document.querySelector("#mcPreview");
+  const add = paper.querySelector("[data-mc-add]");
+  if (!add || !document.body.classList.contains("sheet-editor-open")) return;
+  const sample = [...paper.querySelectorAll(".mc-question")].pop();
+  const need = sample ? sample.offsetHeight + parseFloat(getComputedStyle(sample).marginBottom) : 120;
+  setAddButtonRoom(add, paperFreeSpace(paper, ".mc-question", "[data-mc-add]"), need);
+  scheduleLivePreview();
 }
 /**
  * 선택된 문항의 보기/정답 요약을 좌측 패널에 표시한다. 편집 중에는 입력하는 대로 바뀐다.
@@ -1483,7 +1612,7 @@ function syncMcToolbar() {
   copy.style.order = published ? "1" : "";
 }
 /** @returns {void} 목록·미리보기·요약·도구를 모두 다시 그린다. */
-function renderMc() { renderMcList(); renderMcPreview(); renderMcSummary(); syncMcToolbar(); }
+function renderMc() { renderMcList(); renderMcPreview(); renderMcSummary(); syncMcToolbar(); syncMcAddButton(); }
 /**
  * 객관식 시험지를 선택한다. 편집 중에는 바꾸지 않는다.
  * @param {number} id - 시험지 id
@@ -1536,7 +1665,7 @@ function cancelMcEdit() {
 }
 /** @returns {void} 편집기에서 문항을 하나 더한다. (시험지 맨 아래 버튼) */
 function addMcQuestion() {
-  if (!mcCanAddQuestion()) { renderMcPreview(); return; }
+  if (mcPreview.querySelector("[data-mc-add]")?.disabled) return;
   mcDraft.questions.push(mcBlankQuestion(mcDraft.template.choiceCount));
   mcSelectedQ = mcDraft.questions.length - 1;
   renderMc();
@@ -1654,13 +1783,6 @@ function fitsOnePage(html) {
   probe.innerHTML = "";
   return fits;
 }
-/**
- * 지금 편집 중인 객관식 시험지에 기본 문항을 하나 더 넣어도 A4 한 장인지.
- * @returns {boolean}
- */
-function mcCanAddQuestion() {
-  return fitsOnePage(mcSheetHtml(mcDraft.template, [...mcDraft.questions, mcBlankQuestion(mcDraft.template.choiceCount)]));
-}
 const mcPreview = document.querySelector("#mcPreview");
 document.querySelector("#mcListItems").addEventListener("click", (event) => { const button = event.target.closest("[data-mc-id]"); if (button) selectMcTemplate(Number(button.dataset.mcId)); });
 mcPreview.addEventListener("click", (event) => {
@@ -1711,7 +1833,7 @@ mcPreview.addEventListener("focusin", (event) => {
   renderMcSummary();
 });
 document.querySelector("#mcPrint").addEventListener("click", () => printMc(true));
-document.querySelector("#mcEditorPrint").addEventListener("click", () => printMc(false));
+document.querySelector("#mcEditorPrint").addEventListener("click", () => setLivePreviewOpen(!document.body.classList.contains("sheet-preview-open")));
 document.querySelector("#mcEdit").addEventListener("click", startMcEdit);
 document.querySelector("#mcCancel").addEventListener("click", cancelMcEdit);
 document.querySelector("#mcSave").addEventListener("click", saveMcEdit);
