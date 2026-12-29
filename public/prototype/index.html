@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=88" />
+    <link rel="stylesheet" href="./styles.css?v=89" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -148,6 +148,7 @@
           </div>
           <section class="template-canvas-card" data-template-panel="editor">
             <div class="canvas-toolbar"><div><strong id="saToolbarTitle">주관식 시험지 미리보기</strong><small id="saToolbarHint">작성 중입니다. 편집하기로 고치고, 다 만들면 출제하세요.</small></div><div class="canvas-actions"><button class="ghost-danger" type="button" id="saRemove">삭제</button><button class="outline-button" type="button" id="saCopy">복사</button><button class="secondary-button" type="button" id="saPrint">인쇄</button><button class="secondary-button" type="button" id="saEdit">편집하기</button><button class="primary-button" type="button" id="saPublish">출제</button></div></div>
+            <div class="sheet-view" data-sheet-view="templates"><div class="void-strip" hidden></div><button class="sheet-view-stage" type="button" data-sheet-zoom title="클릭하면 크게 봅니다"><span class="sheet-view-fit"><span class="sheet-print-paper sheet-view-paper"></span></span></button></div>
             <div class="template-canvas-viewport">
             <div class="template-canvas" id="printableTemplate">
               <div class="fiducials"><i></i><i></i><i></i><i></i></div>
@@ -197,6 +198,7 @@
             <div class="canvas-toolbar"><div><strong id="mcToolbarTitle">객관식 시험지 미리보기</strong><small id="mcToolbarHint">문항을 선택하면 좌측에 보기·정답이 표시됩니다.</small></div><div class="canvas-actions">
               <button class="ghost-danger" type="button" id="mcRemove" data-mc-view-only>삭제</button><button class="outline-button" type="button" id="mcCopy" data-mc-view-only>복사</button><button class="secondary-button" type="button" id="mcPrint" data-mc-view-only>인쇄</button><button class="secondary-button" type="button" id="mcEdit" data-mc-view-only>편집하기</button><button class="primary-button" type="button" id="mcPublish" data-mc-view-only>출제</button>
             </div></div>
+            <div class="sheet-view" data-sheet-view="templates-mc"><div class="void-strip" hidden></div><button class="sheet-view-stage" type="button" data-sheet-zoom title="클릭하면 크게 봅니다"><span class="sheet-view-fit"><span class="sheet-print-paper sheet-view-paper"></span></span></button></div>
             <div class="template-canvas-viewport">
               <div class="template-canvas" id="mcPreview"></div>
             </div>
@@ -576,7 +578,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=89"></script>
+    <script src="./app.js?v=90"></script>
     <script src="./counsel.js?v=80"></script>
   </body>
 </html>

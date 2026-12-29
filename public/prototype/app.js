@@ -304,16 +304,15 @@ const PUBLISH_TEXT = "출제하면 학생에게 보이고 업로드할 수 있�
 const VOID_TEXT = "모든 학생이 이 문항을 맞은 것으로 처리하고, 이미 채점한 시험지 점수도 다시 계산합니다. 채점 제외는 되돌릴 수 없습니다.";
 function renderTemplateList() {
   document.querySelector(".template-list-title small").textContent=`총 ${templates.length}개`;
-  document.querySelector("#templateListItems").innerHTML=templates.map((template) => `<button class="template-item ${template.id === selectedTemplateId ? "active" : ""}" type="button" data-template-id="${template.id}"><span class="template-icon">▧</span><span><strong>${template.name}</strong><small>${template.category} · ${templateQuestionCount(template)}문항</small></span>${sheetStatusBadge(template.status)}</button>`).join("");
+  document.querySelector("#templateListItems").innerHTML=templates.map((template) => `<button class="template-item ${template.id === selectedTemplateId ? "active" : ""}" type="button" data-template-id="${template.id}"><span><strong>${template.name}</strong><small>${template.category} · ${templateQuestionCount(template)}문항</small></span>${sheetStatusBadge(template.status)}</button>`).join("");
 }
 /**
- * 출제한 시험지 미리보기에서 문항 옆에 붙는 채점 제외 버튼. 이미 제외했으면 배지를 보여준다.
- * @param {boolean} voided - 이미 채점 제외했는지
- * @param {string} attr - 버튼에 붙일 data 속성 (문항 번호 포함)
+ * 채점 제외한 문항 표시 배지. (제외 버튼은 평소 화면 미리보기 위 '채점 제외' 줄에 있다)
+ * @param {boolean} voided - 채점 제외했는지
  * @returns {string} HTML
  */
-function voidInlineMarkup(voided, attr) {
-  return voided ? '<em class="void-badge">채점 제외</em>' : `<button class="void-inline" type="button" ${attr} title="잘못 출제된 문항만 제외하세요. 모두 정답으로 처리하고, 되돌릴 수 없습니다.">채점 제외</button>`;
+function voidBadgeMarkup(voided) {
+  return voided ? '<em class="void-badge">채점 제외</em>' : "";
 }
 /** 휴지통 아이콘 (문항 삭제 버튼) */
 const TRASH_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>';
@@ -332,7 +331,7 @@ function createQuestionMarkup(number) {
   const region=templateRegions[number] || { question:"문항 질문을 입력하세요.", answer:"" };
   const template=currentSaTemplate();
   const voided=Boolean(template?.voided?.includes(Number(number)));
-  const voidMark=template?.status === "published" && !inlineEditing ? voidInlineMarkup(voided, `data-void-question="${number}"`) : "";
+  const voidMark=voidBadgeMarkup(voided);
   return `<div class="paper-question ${voided ? "voided" : ""}" data-paper-question="${number}"><label><span>${number}.</span><input class="paper-question-input" value="${region.question}" data-paper-question-input="${number}" />${voidMark}${questionDeleteMarkup(number, `data-delete-question="${number}"`, Object.keys(templateRegions).length === 1)}</label><div class="answer-row"><label class="ocr-region ${number === 1 ? "active" : ""}" data-region="${number}" style="width:${region.w}px;height:${region.h}px"><textarea class="paper-answer-input" placeholder="기준 답안 입력" data-paper-answer-input="${number}">${region.answer}</textarea><span class="resize-handle" data-resize-region="${number}" title="드래그하여 OCR 영역 크기 조절"></span></label><span class="grade-region" title="채점 기호가 표시되는 영역"></span></div></div>`;
 }
 /**
@@ -371,7 +370,7 @@ function syncOuterTemplatePreview() {
   outer.insertAdjacentHTML("beforeend",Object.keys(templateRegions).map((number) => createQuestionMarkup(number)).join("") + (inlineEditing ? '<button class="add-question" type="button" data-add-question>＋ 문항 추가</button>' : ""));
   outer.querySelectorAll("input,textarea").forEach((input) => input.setAttribute("readonly",""));
   outer.querySelectorAll("select").forEach((select) => select.setAttribute("disabled",""));
-  outer.querySelectorAll("[data-region],input,select,button:not(.void-inline)").forEach((element) => element.setAttribute("tabindex","-1"));
+  outer.querySelectorAll("[data-region],input,select,button").forEach((element) => element.setAttribute("tabindex","-1"));
   const template=templates.find((item) => item.id === selectedTemplateId);
   if (template) template.count=Object.keys(templateRegions).length;
   renderTemplateList();
@@ -480,7 +479,7 @@ function syncSaToolbar() {
   copy.textContent=published ? "복사해서 새 양식" : "복사";
   copy.style.order=published ? "1" : "";
   document.querySelector("#saToolbarHint").textContent=published
-    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 문항 옆 채점 제외 버튼으로 제외하세요."
+    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 미리보기 위 '채점 제외'에서 문항 번호를 눌러 제외하세요."
     : "작성 중입니다. 편집하기로 고치고, 다 만들면 출제하세요. 출제하면 학생에게 보이고 더 이상 고칠 수 없습니다.";
 }
 /**
@@ -897,6 +896,7 @@ function saveSaEdit() {
   syncOuterTemplatePreview();
   selectRegion(outer.querySelector('[data-region="1"]'));
   renderAnswerOverview();
+  renderSheetViews();
   sysToast(isNew ? "새 주관식 양식을 저장했습니다. 다 만들면 출제해주세요." : "저장했습니다.");
 }
 /** @returns {void} 고친 내용을 버리고 편집기를 닫는다. (새 양식이면 보던 시험지로 돌아간다) */
@@ -942,6 +942,7 @@ function voidSaQuestion(number) {
     syncOuterTemplatePreview();
     selectRegion(document.querySelector(`#printableTemplate [data-region="${number}"]`));
     renderAnswerOverview();
+    renderSheetViews();
     sysToast(`${number}번 문항을 채점 제외했습니다. 모두 정답으로 처리합니다.`);
   } });
 }
@@ -961,6 +962,7 @@ document.querySelectorAll("[data-template-tab]").forEach((button) => button.addE
   document.querySelectorAll("[data-template-tab]").forEach((item) => item.classList.toggle("active",item === button));
   document.querySelectorAll("[data-template-panel]").forEach((panel) => panel.classList.toggle("hidden",panel.dataset.templatePanel !== button.dataset.templateTab));
   if (button.dataset.templateTab === "answers") renderAnswerOverview();
+  else renderSheetViews();
 }));
 document.querySelector("#saEdit").addEventListener("click", startSaEdit);
 document.querySelector("#saSave").addEventListener("click", saveSaEdit);
@@ -973,7 +975,7 @@ document.querySelector("#saPublish").addEventListener("click", () => {
   if (problem) { showTemplateProblem(problem); return; }
   openSheetConfirm({ title:"출제할까요?", text:`"${template.name}" ${PUBLISH_TEXT}`, ok:"출제", onConfirm:() => {
     template.status="published";
-    renderTemplateList(); syncSaToolbar(); syncOuterTemplatePreview();
+    renderTemplateList(); syncSaToolbar(); syncOuterTemplatePreview(); renderSheetViews();
     sysToast("출제했습니다. 이제 학생에게 보이고, 더 이상 고칠 수 없습니다.");
   } });
 });
@@ -1012,6 +1014,7 @@ function loadTemplate(id) {
   selectRegion(document.querySelector('#printableTemplate [data-region="1"]'));
   renderAnswerOverview();
   syncSaToolbar();
+  renderSheetViews();
 }
 document.querySelector("#templateListItems").addEventListener("click", (event) => { const button=event.target.closest("[data-template-id]"); if (!button) return; loadTemplate(Number(button.dataset.templateId)); });
 document.querySelectorAll(".region-editor .coordinate-grid input").forEach((input, index) => {
@@ -1373,6 +1376,52 @@ document.addEventListener("click", (event) => {
   if (event.target.closest("[data-live-preview-open]")) setLivePreviewOpen(true);
   else if (event.target.closest("[data-live-preview-close]")) setLivePreviewOpen(false);
 });
+/* ── 평소 화면 미리보기: 실제 인쇄될 시험지 한 장을 스크롤 없이, 누르면 크게 ── */
+/**
+ * 평소 화면(목록 + 미리보기)의 시험지 미리보기를 그린다. 편집기를 연 동안·안 보이는 화면은 건너뛴다.
+ * @returns {void}
+ */
+function renderSheetViews() {
+  if (document.body.classList.contains("sheet-editor-open")) return;
+  document.querySelectorAll("[data-sheet-view]").forEach((view) => {
+    if (!view.offsetParent) return;
+    const mc = view.dataset.sheetView === "templates-mc";
+    const { template, questions } = mcCurrent();
+    const paper = view.querySelector(".sheet-view-paper");
+    paper.innerHTML = mc ? mcSheetHtml(template, questions) : saSheetHtml();
+    renderVoidStrip(view, mc);
+    const stage = view.querySelector(".sheet-view-stage");
+    fitPaperInto(stage, stage.querySelector(".sheet-view-fit"), paper);
+  });
+}
+/**
+ * 출제한 시험지면 미리보기 위에 문항별 채점 제외 버튼 줄을 보인다.
+ * @param {HTMLElement} view - 미리보기 자리
+ * @param {boolean} mc - 객관식인지
+ * @returns {void}
+ */
+function renderVoidStrip(view, mc) {
+  const strip = view.querySelector(".void-strip");
+  const template = mc ? mcTemplates.find((item) => item.id === mcSelectedId) : currentSaTemplate();
+  const count = mc ? (mcQuestions[mcSelectedId] || []).length : Object.keys(templateRegions).length;
+  strip.hidden = template?.status !== "published";
+  if (strip.hidden) { strip.innerHTML = ""; return; }
+  const attr = mc ? "data-mc-void" : "data-void-question";
+  const chips = Array.from({ length:count }, (_, i) => i + 1).map((number) => template.voided.includes(number)
+    ? `<em class="void-chip done" title="채점 제외한 문항 · 모두 정답 처리">${number}번 제외됨</em>`
+    : `<button class="void-chip" type="button" ${attr}="${number}" title="${number}번 문항을 채점 제외 (되돌릴 수 없음)">${number}번</button>`).join("");
+  strip.innerHTML = `<strong>채점 제외</strong>${chips}<small>잘못 출제된 문항만 · 되돌릴 수 없습니다</small>`;
+}
+document.addEventListener("click", (event) => {
+  const zoom = event.target.closest("[data-sheet-zoom]");
+  if (zoom) { openSheetPrintPreview(zoom.querySelector(".sheet-view-paper").innerHTML, true); return; }
+  const saVoid = event.target.closest(".void-strip [data-void-question]");
+  if (saVoid) { voidSaQuestion(Number(saVoid.dataset.voidQuestion)); return; }
+  const mcVoid = event.target.closest(".void-strip [data-mc-void]");
+  if (mcVoid) voidMcQuestion(Number(mcVoid.dataset.mcVoid));
+});
+document.addEventListener("pagechange", () => requestAnimationFrame(renderSheetViews));
+window.addEventListener("resize", renderSheetViews);
 // 편집기 안에서 입력하면 미리보기도 따라 바뀐다.
 ["input", "change"].forEach((type) => document.addEventListener(type, scheduleLivePreview));
 /** @returns {void} 인쇄 미리보기를 닫는다. */
@@ -1525,8 +1574,8 @@ function mcCurrent() {
  */
 function renderMcList() {
   document.querySelector('[data-page-panel="templates-mc"] .template-list-title small').textContent = `총 ${mcTemplates.length}개`;
-  const drafting = mcDraft?.isNew ? `<button class="template-item active" type="button" disabled><span class="template-icon">＋</span><span><strong>${mcEscape(mcDraft.template.name) || "새 객관식 양식"}</strong><small>작성 중 · ${mcDraft.questions.length}문항</small></span></button>` : "";
-  document.querySelector("#mcListItems").innerHTML = drafting + mcTemplates.map((template) => `<button class="template-item ${!mcDraft?.isNew && template.id === mcSelectedId ? "active" : ""}" type="button" data-mc-id="${template.id}"><span class="template-icon">▤</span><span><strong>${mcEscape(template.name)}</strong><small>${template.category} · ${template.choiceCount}지선다 · ${(mcQuestions[template.id] || []).length}문항</small></span>${sheetStatusBadge(template.status)}</button>`).join("");
+  const drafting = mcDraft?.isNew ? `<button class="template-item active" type="button" disabled><span><strong>${mcEscape(mcDraft.template.name) || "새 객관식 양식"}</strong><small>작성 중 · ${mcDraft.questions.length}문항</small></span></button>` : "";
+  document.querySelector("#mcListItems").innerHTML = drafting + mcTemplates.map((template) => `<button class="template-item ${!mcDraft?.isNew && template.id === mcSelectedId ? "active" : ""}" type="button" data-mc-id="${template.id}"><span><strong>${mcEscape(template.name)}</strong><small>${template.category} · ${template.choiceCount}지선다 · ${(mcQuestions[template.id] || []).length}문항</small></span>${sheetStatusBadge(template.status)}</button>`).join("");
 }
 /** 객관식 보기 배치 (문항마다 고른다). cols: 한 줄에 놓을 보기 수, 0이면 보기 수만큼(한 줄) */
 const MC_LAYOUTS = [
@@ -1571,7 +1620,7 @@ function mcQuestionMarkup(item, index, editing) {
   const multi = item.answers.length > 1 ? `<em class="mc-multi">정답 ${item.answers.length}개</em>` : "";
   const template = mcCurrent().template;
   const voided = !editing && Boolean(template?.voided?.includes(index + 1));
-  const voidMark = template?.status === "published" ? voidInlineMarkup(voided, `data-mc-void="${index + 1}"`) : "";
+  const voidMark = voidBadgeMarkup(voided);
   if (!editing) return `<div class="mc-question ${active} ${voided ? "voided" : ""}" data-mc-q="${index}"><div class="mc-q-text"><span class="mc-q-label">${index + 1}. ${mcEscape(item.q)}</span>${multi}${voidMark}</div><div class="mc-choices" style="--choice-cols:${mcChoiceCols(item)}">${item.choices.map((choice,ci) => `<div class="mc-choice ${item.answers.includes(ci) ? "correct" : ""}"><span class="mc-num">${mcChoiceMarks[ci]}</span><span>${mcEscape(choice)}</span></div>`).join("")}</div></div>`;
   const choices = item.choices.map((choice,ci) => {
     const correct = item.answers.includes(ci);
@@ -1632,7 +1681,7 @@ function syncMcToolbar() {
   if (editing) document.querySelector("#mcChoiceCount").value = String(mcDraft.template.choiceCount);
   const published = !editing && mcTemplates.find((item) => item.id === mcSelectedId)?.status === "published";
   document.querySelector("#mcToolbarHint").textContent = published
-    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 문항 옆 채점 제외 버튼으로 제외하세요."
+    ? "출제한 시험지입니다. 학생에게 보이고 고칠 수 없습니다. 잘못 낸 문항은 미리보기 위 '채점 제외'에서 문항 번호를 눌러 제외하세요."
     : "작성 중입니다. 편집하기로 고치고, 다 만들면 출제하세요. 출제하면 학생에게 보이고 더 이상 고칠 수 없습니다.";
   // 작성 중: 삭제 · 복사 · 인쇄 · 편집하기 · 출제 / 출제: 인쇄 · 복사해서 새 양식
   ["#mcEdit","#mcRemove","#mcPublish"].forEach((selector) => { document.querySelector(selector).hidden = published; });
@@ -1641,7 +1690,7 @@ function syncMcToolbar() {
   copy.style.order = published ? "1" : "";
 }
 /** @returns {void} 목록·미리보기·요약·도구를 모두 다시 그린다. */
-function renderMc() { renderMcList(); renderMcPreview(); renderMcSummary(); syncMcToolbar(); syncMcAddButton(); }
+function renderMc() { renderMcList(); renderMcPreview(); renderMcSummary(); syncMcToolbar(); syncMcAddButton(); renderSheetViews(); }
 /**
  * 객관식 시험지를 선택한다. 편집 중에는 바꾸지 않는다.
  * @param {number} id - 시험지 id
