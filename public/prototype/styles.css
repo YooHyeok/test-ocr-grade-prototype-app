@@ -420,14 +420,14 @@ body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index
 /* 편집기 실시간 인쇄 미리보기: 오른쪽 칸 맨 아래 축소본(누르면 크게) + 펼치면 모달 오른쪽에 큰 미리보기 칸 */
 .live-thumb { display: grid; gap: 7px; width: 100%; margin-top: 18px; padding: 0; border: 0; background: transparent; text-align: left; cursor: zoom-in; }
 .live-thumb-label { color: #68746f; font-size: 11px; font-weight: 700; }
-.live-thumb-frame { position: relative; display: block; width: 100%; aspect-ratio: 794 / 1123; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #fff; box-shadow: 0 4px 12px rgba(58,70,64,.1); transition: box-shadow .15s, border-color .15s; }
+.live-thumb-frame { display: block; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #ecebe5; transition: box-shadow .15s, border-color .15s; }
+.live-thumb-sheet { position: relative; display: block; width: 100%; aspect-ratio: 794 / 1123; overflow: hidden; background: #fff; box-shadow: 0 4px 12px rgba(58,70,64,.14); }
 .live-thumb:hover .live-thumb-frame, .live-thumb:focus-visible .live-thumb-frame { border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,118,88,.14); }
 .live-paper { pointer-events: none; }
-.sheet-preview-open .live-thumb { display: none; }
 .live-preview-pane { display: none; }
 .sheet-preview-open .app-page.active .template-canvas-viewport { padding: 16px; }
 .sheet-preview-open .app-page.active .template-workspace { grid-template-columns: minmax(0,1fr) 320px var(--live-preview-w, 560px); width: min(calc(1240px + var(--live-preview-w, 560px)), calc(100vw - 48px)); }
-.sheet-preview-open .app-page.active .live-preview-pane { display: flex; grid-column: 3; grid-row: 1; flex-direction: column; height: 100vh; min-width: 0; border-left: 1px solid var(--line); background: #e2e1da; }
+.sheet-preview-open .app-page.active .live-preview-pane { display: flex; grid-column: 3; grid-row: 1; flex-direction: column; height: 100vh; min-width: 0; border-left: 1px solid var(--line); background: #ecebe5; }
 .live-preview-pane header { display: flex; gap: 10px; align-items: center; padding: 14px 17px; border-bottom: 1px solid var(--line); background: var(--white); }
 .live-preview-pane header strong { font-size: 14px; }.live-preview-pane header span { flex: 1; color: #8c9893; font-size: 11px; }
 .live-preview-stage { display: grid; flex: 1; min-height: 0; place-items: center; overflow: hidden; padding: 20px; }

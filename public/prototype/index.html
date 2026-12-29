@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=85" />
+    <link rel="stylesheet" href="./styles.css?v=87" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -138,12 +138,12 @@
               <div id="templateListItems"></div>
             </aside>
             <aside class="region-editor" data-template-panel="editor">
-              <div class="editor-bar"><button class="secondary-button" type="button" id="saEditorPrint" data-live-preview-toggle>인쇄 미리보기</button><button class="outline-button" type="button" id="saCancel">취소</button><button class="primary-button" type="button" id="saSave">저장</button></div>
+              <div class="editor-bar"><button class="outline-button" type="button" id="saCancel">취소</button><button class="primary-button" type="button" id="saSave">저장</button></div>
               <p class="eyebrow mint">OCR REGION SUMMARY</p><h3><span id="selectedQuestion">1</span>번 문항 요약</h3>
               <label class="region-field">허용 표기 변형<input id="regionAliases" type="text" placeholder="쉼표로 구분해 입력" /></label>
               <div class="coordinate-grid"><label>X<input value="72" /></label><label>Y<input value="186" /></label><label>W<input value="420" /></label><label>H<input value="54" /></label></div>
               <p class="capture-help">좌표는 시험지 원본 이미지 기준으로 저장됩니다. 학생이 올린 사진은 원근 보정 후 같은 좌표로 OCR 영역을 잘라냅니다.</p>
-              <button class="live-thumb" type="button" data-live-preview-open title="클릭하면 크게 봅니다"><span class="live-thumb-label">인쇄 미리보기 · 클릭하면 크게</span><span class="live-thumb-frame"><span class="sheet-print-paper live-paper"></span></span></button>
+              <button class="live-thumb" type="button" data-live-preview-open title="클릭하면 크게 봅니다"><span class="live-thumb-label">인쇄 미리보기 · 클릭하면 크게</span><span class="live-thumb-frame"><span class="live-thumb-sheet"><span class="sheet-print-paper live-paper"></span></span></span></button>
             </aside>
           </div>
           <section class="template-canvas-card" data-template-panel="editor">
@@ -186,11 +186,11 @@
               <div id="mcListItems"></div>
             </aside>
             <aside class="region-editor mc-summary">
-              <div class="editor-bar"><button class="secondary-button" type="button" id="mcEditorPrint" data-live-preview-toggle>인쇄 미리보기</button><button class="outline-button" type="button" id="mcCancel">취소</button><button class="primary-button" type="button" id="mcSave">저장</button></div>
+              <div class="editor-bar"><button class="outline-button" type="button" id="mcCancel">취소</button><button class="primary-button" type="button" id="mcSave">저장</button></div>
               <label class="mc-count-field">보기 수<select id="mcChoiceCount"><option value="4">4지선다</option><option value="5">5지선다</option></select></label>
               <p class="eyebrow mint">QUESTION SUMMARY</p><h3><span id="mcSelectedQuestion">1</span>번 문항</h3>
               <div id="mcSummaryBody" class="mc-summary-body"></div>
-              <button class="live-thumb" type="button" data-live-preview-open title="클릭하면 크게 봅니다"><span class="live-thumb-label">인쇄 미리보기 · 클릭하면 크게</span><span class="live-thumb-frame"><span class="sheet-print-paper live-paper"></span></span></button>
+              <button class="live-thumb" type="button" data-live-preview-open title="클릭하면 크게 봅니다"><span class="live-thumb-label">인쇄 미리보기 · 클릭하면 크게</span><span class="live-thumb-frame"><span class="live-thumb-sheet"><span class="sheet-print-paper live-paper"></span></span></span></button>
             </aside>
           </div>
           <section class="template-canvas-card">
@@ -576,7 +576,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=87"></script>
+    <script src="./app.js?v=88"></script>
     <script src="./counsel.js?v=80"></script>
   </body>
 </html>
