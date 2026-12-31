@@ -1081,9 +1081,10 @@ function showResultScan(paper) {
   const record = paperToRecord(paper);
   ensureGrading(record);
   document.querySelector("#resultModal h2").textContent = "채점 결과";
-  document.querySelector("#resultScan").innerHTML = buildPrintSheet(record, record.grading.map((item) => item.mark), gradedScore(record), true);
+  setResultScan(buildPrintSheet(record, record.grading.map((item) => item.mark), gradedScore(record), true));
   if (typeof csRenderResultExtras === "function") csRenderResultExtras(record);
   document.querySelector("#resultModal").classList.remove("hidden");
+  fitResultScan();
 }
 /**
  * 학생이 업로드한 원본 시험지(채점 표시 없음)를 모달에 표시한다.
@@ -1095,10 +1096,49 @@ function showOriginalScan(paper) {
   ensureGrading(record);
   document.querySelector("#resultModal h2").textContent = "원본 시험지";
   // 실제로 올린 사진이 있으면 그 사진을, 없으면(데모 이력) 시험지 그림을 보여준다.
-  document.querySelector("#resultScan").innerHTML = paper.photo ? `<img class="scan-photo-img" src="${paper.photo}" alt="${escapeHtml(paper.title)} 올린 사진" />` : buildPrintSheet(record, record.grading.map(() => null), null, true);
+  setResultScan(paper.photo ? `<img class="scan-photo-img" src="${paper.photo}" alt="${escapeHtml(paper.title)} 올린 사진" />` : buildPrintSheet(record, record.grading.map(() => null), null, true));
   if (typeof csRenderResultExtras === "function") csRenderResultExtras(null);
   document.querySelector("#resultModal").classList.remove("hidden");
+  fitResultScan();
 }
+/**
+ * 원본 시험지·채점 결과 창에 시험지를 넣는다. (줄여서 맞출 수 있게 A4 폭 종이 틀에 담는다)
+ * @param {string} html - 시험지 그림 또는 올린 사진
+ * @returns {void}
+ */
+function setResultScan(html) {
+  const stage = document.querySelector("#resultScan");
+  stage.innerHTML = `<div class="result-fit"><div class="result-paper">${html}</div></div>`;
+  // 사진은 불러온 뒤 크기를 알 수 있으니 다시 맞춘다.
+  stage.querySelector("img")?.addEventListener("load", fitResultScan);
+}
+/**
+ * 시험지 전체가 스크롤 없이 창 높이에 꽉 차도록 맞춘다(줄이거나 키움). 채점 결과면 오른쪽 칸(피드백·요청·면담) 자리를 뺀다.
+ * 휴대폰 폭에서는 폭에만 맞추고 오른쪽 칸은 아래로 내린다.
+ * @returns {void}
+ */
+function fitResultScan() {
+  const modal = document.querySelector("#resultModal");
+  const stage = document.querySelector("#resultScan");
+  const paper = stage.querySelector(".result-paper");
+  if (!paper || modal.classList.contains("hidden")) return;
+  const fit = stage.querySelector(".result-fit");
+  const extras = document.querySelector("#resultExtras");
+  const narrow = innerWidth <= 600;
+  const side = !narrow && extras.childElementCount ? extras.offsetWidth + 22 : 0;
+  paper.style.transform = "none";
+  const width = paper.offsetWidth, height = paper.offsetHeight;
+  const box = modal.querySelector(".result-modal");
+  const pad = parseFloat(getComputedStyle(box).paddingLeft) * 2;
+  const roomW = (narrow ? box.clientWidth : innerWidth * 0.96) - pad - side;
+  const roomH = narrow ? Infinity : stage.clientHeight;
+  // 창 높이를 꽉 채우도록 키우기도 한다. (너무 커지지 않게 2배까지)
+  const scale = Math.min(2, roomW / width, roomH / height);
+  paper.style.transform = `scale(${scale})`;
+  fit.style.width = `${Math.floor(width * scale)}px`;
+  fit.style.height = `${Math.floor(height * scale)}px`;
+}
+window.addEventListener("resize", fitResultScan);
 let gradingRecord = null;
 const wrongAnswers = ["미정","해당없음","오답 표기","판독 불가"];
 /**
