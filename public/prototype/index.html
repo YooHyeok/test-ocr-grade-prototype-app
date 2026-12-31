@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=89" />
+    <link rel="stylesheet" href="./styles.css?v=91" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -127,14 +127,10 @@
       </section>
 
       <section class="app-page" data-page-panel="templates">
-        <div class="template-page-tools"><div class="template-tabs" role="tablist" aria-label="시험지 관리 보기">
-          <button class="active" type="button" data-template-tab="editor">양식 편집</button>
-          <button type="button" data-template-tab="answers">답안만 보기</button>
-        </div><button class="primary-button" type="button" data-new-template>＋ 새 주관식 양식</button></div>
         <div class="template-workspace">
           <div class="template-side">
             <aside class="template-list">
-              <div class="template-list-title"><strong>등록된 주관식 시험지</strong><small>총 0개</small></div>
+              <div class="template-list-title"><strong>등록된 주관식 시험지</strong><small>총 0개</small><button class="list-new-button" type="button" data-new-template>＋ 새 양식</button></div>
               <div id="templateListItems"></div>
             </aside>
             <aside class="region-editor" data-template-panel="editor">
@@ -147,8 +143,7 @@
             </aside>
           </div>
           <section class="template-canvas-card" data-template-panel="editor">
-            <div class="canvas-toolbar"><div><strong id="saToolbarTitle">주관식 시험지 미리보기</strong><small id="saToolbarHint">작성 중입니다. 편집하기로 고치고, 다 만들면 출제하세요.</small></div><div class="canvas-actions"><button class="ghost-danger" type="button" id="saRemove">삭제</button><button class="outline-button" type="button" id="saCopy">복사</button><button class="secondary-button" type="button" id="saPrint">인쇄</button><button class="secondary-button" type="button" id="saEdit">편집하기</button><button class="primary-button" type="button" id="saPublish">출제</button></div></div>
-            <div class="sheet-view" data-sheet-view="templates"><div class="void-strip" hidden></div><button class="sheet-view-stage" type="button" data-sheet-zoom title="클릭하면 크게 봅니다"><span class="sheet-view-fit"><span class="sheet-print-paper sheet-view-paper"></span></span></button></div>
+            <div class="sheet-view" data-sheet-view="templates"><button class="sheet-view-stage" type="button" data-sheet-zoom title="클릭하면 크게 봅니다"><span class="sheet-view-fit"><span class="sheet-print-paper sheet-view-paper"></span></span></button><aside class="sheet-info"><div class="sheet-info-head"><strong data-info-title></strong><span data-info-status></span></div><p class="sheet-info-meta" data-info-meta></p><p class="sheet-info-hint" id="saToolbarHint"></p><div class="sheet-info-main"><button class="secondary-button" type="button" id="saEdit">편집하기</button><button class="primary-button" type="button" id="saPublish">출제</button></div><div class="sheet-info-sub"><button class="outline-button" type="button" id="saPrint">인쇄</button><button class="outline-button" type="button" id="saCopy">복사</button><button class="ghost-danger" type="button" id="saRemove">삭제</button></div><div class="sheet-answers"><p class="sheet-answers-title">기준 답안</p><ol class="sheet-answer-list" data-answer-list></ol></div></aside></div>
             <div class="template-canvas-viewport">
             <div class="template-canvas" id="printableTemplate">
               <div class="fiducials"><i></i><i></i><i></i><i></i></div>
@@ -171,34 +166,27 @@
             </div>
           </section>
           <aside class="live-preview-pane" aria-label="인쇄 미리보기"><header><strong>인쇄 미리보기</strong><span>입력하는 대로 바로 바뀝니다</span><button class="outline-button" type="button" data-live-preview-close>접기</button></header><div class="live-preview-stage"><div class="live-preview-fit"><div class="sheet-print-paper live-paper"></div></div></div></aside>
-          <div class="answer-overview hidden" data-template-panel="answers">
-            <div class="answer-overview-heading"><div><h3>시험지별 기준 답안</h3><p>OCR 영역 설정 없이 문항별 정답과 허용 표기만 빠르게 확인합니다.</p></div></div>
-            <div class="answer-overview-list" id="answerOverviewList"></div>
-          </div>
         </div>
       </section>
 
       <section class="app-page" data-page-panel="templates-mc">
-        <div class="template-page-tools mc-page-tools"><button class="primary-button" type="button" data-new-mc>＋ 새 객관식 양식</button></div>
         <div class="template-workspace">
           <div class="template-side">
             <aside class="template-list">
-              <div class="template-list-title"><strong>등록된 객관식 시험지</strong><small>총 0개</small></div>
+              <div class="template-list-title"><strong>등록된 객관식 시험지</strong><small>총 0개</small><button class="list-new-button" type="button" data-new-mc>＋ 새 양식</button></div>
               <div id="mcListItems"></div>
             </aside>
             <aside class="region-editor mc-summary">
               <div class="editor-bar"><button class="outline-button" type="button" id="mcCancel">취소</button><button class="primary-button" type="button" id="mcSave">저장</button></div>
               <label class="mc-count-field">보기 수<select id="mcChoiceCount"><option value="4">4지선다</option><option value="5">5지선다</option></select></label>
+              <div class="mc-layout-picker"><p class="mc-layout-title"><span id="mcLayoutQ">1</span>번 문항 보기 배치</p><div class="mc-layout-options" id="mcLayoutOptions" role="group" aria-label="보기 배치"></div><button class="text-button mc-layout-all" type="button" data-mc-layout-all>모든 문항에 같은 배치 적용</button></div>
               <p class="eyebrow mint">QUESTION SUMMARY</p><h3><span id="mcSelectedQuestion">1</span>번 문항</h3>
               <div id="mcSummaryBody" class="mc-summary-body"></div>
               <button class="live-thumb" type="button" data-live-preview-open title="클릭하면 크게 봅니다"><span class="live-thumb-label">인쇄 미리보기 · 클릭하면 크게</span><span class="live-thumb-frame"><span class="live-thumb-sheet"><span class="sheet-print-paper live-paper"></span></span></span></button>
             </aside>
           </div>
           <section class="template-canvas-card">
-            <div class="canvas-toolbar"><div><strong id="mcToolbarTitle">객관식 시험지 미리보기</strong><small id="mcToolbarHint">문항을 선택하면 좌측에 보기·정답이 표시됩니다.</small></div><div class="canvas-actions">
-              <button class="ghost-danger" type="button" id="mcRemove" data-mc-view-only>삭제</button><button class="outline-button" type="button" id="mcCopy" data-mc-view-only>복사</button><button class="secondary-button" type="button" id="mcPrint" data-mc-view-only>인쇄</button><button class="secondary-button" type="button" id="mcEdit" data-mc-view-only>편집하기</button><button class="primary-button" type="button" id="mcPublish" data-mc-view-only>출제</button>
-            </div></div>
-            <div class="sheet-view" data-sheet-view="templates-mc"><div class="void-strip" hidden></div><button class="sheet-view-stage" type="button" data-sheet-zoom title="클릭하면 크게 봅니다"><span class="sheet-view-fit"><span class="sheet-print-paper sheet-view-paper"></span></span></button></div>
+            <div class="sheet-view" data-sheet-view="templates-mc"><button class="sheet-view-stage" type="button" data-sheet-zoom title="클릭하면 크게 봅니다"><span class="sheet-view-fit"><span class="sheet-print-paper sheet-view-paper"></span></span></button><aside class="sheet-info"><div class="sheet-info-head"><strong data-info-title></strong><span data-info-status></span></div><p class="sheet-info-meta" data-info-meta></p><p class="sheet-info-hint" id="mcToolbarHint"></p><div class="sheet-info-main"><button class="secondary-button" type="button" id="mcEdit" data-mc-view-only>편집하기</button><button class="primary-button" type="button" id="mcPublish" data-mc-view-only>출제</button></div><div class="sheet-info-sub"><button class="outline-button" type="button" id="mcPrint" data-mc-view-only>인쇄</button><button class="outline-button" type="button" id="mcCopy" data-mc-view-only>복사</button><button class="ghost-danger" type="button" id="mcRemove" data-mc-view-only>삭제</button></div><div class="sheet-answers"><p class="sheet-answers-title">기준 답안</p><ol class="sheet-answer-list" data-answer-list></ol></div></aside></div>
             <div class="template-canvas-viewport">
               <div class="template-canvas" id="mcPreview"></div>
             </div>
@@ -578,7 +566,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=90"></script>
+    <script src="./app.js?v=92"></script>
     <script src="./counsel.js?v=80"></script>
   </body>
 </html>
