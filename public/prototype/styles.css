@@ -464,13 +464,13 @@ body.sheet-editor-open::before { content: ""; position: fixed; inset: 0; z-index
 .a4-probe { position: absolute; top: 0; left: -10000px; width: 794px; visibility: hidden; pointer-events: none; }
 .a4-probe .print-sheet { padding: 32px 34px; }
 /* 시험지 인쇄 미리보기: A4 종이(794×1123px) 모양으로 먼저 보여주고, 인쇄를 눌러야 실제 인쇄 */
-.sheet-print-modal { display: flex; flex-direction: column; width: min(900px, 100%); height: calc(100vh - 40px); overflow: hidden; border-radius: 16px; background: #ecebe5; box-shadow: 0 24px 70px rgba(0,0,0,.2); }
-.sheet-print-modal header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--line); background: var(--white); }
-.sheet-print-modal h2 { margin: 0; font-size: 18px; }.sheet-print-modal .capture-help { margin: 4px 0 0; }
-.sheet-print-modal .modal-actions { gap: 8px; }
-/* 종이 한 장 전체가 스크롤 없이 들어오게 JS(fitSheetPrintPreview)가 배율을 줄인다. fit = 줄어든 크기의 자리 */
-.sheet-print-stage { display: grid; flex: 1; min-height: 0; place-items: center; overflow: hidden; padding: 20px; }
-.sheet-print-fit { position: relative; overflow: hidden; box-shadow: 0 8px 22px rgba(58,70,64,.16); }
+.sheet-print-modal { display: flex; width: fit-content; max-width: 96vw; height: calc(100vh - 40px); overflow: hidden; border-radius: 16px; background: #ecebe5; box-shadow: 0 24px 70px rgba(0,0,0,.2); }
+/* 머리글 없이 시험지 + 오른쪽 버튼 칸(인쇄·닫기) */
+.sheet-print-stage { display: flex; flex: 1; gap: 16px; align-items: flex-start; min-height: 0; overflow: hidden; padding: 20px; }
+.sheet-print-fit { position: relative; flex: none; overflow: hidden; box-shadow: 0 8px 22px rgba(58,70,64,.16); }
+.sheet-print-actions { display: flex; flex: none; flex-direction: column; gap: 8px; width: 96px; }
+.sheet-print-actions button { height: 40px; }
+.sheet-print-actions button[hidden] { display: none; }
 .sheet-print-paper { position: absolute; top: 0; left: 0; width: 794px; min-height: 1123px; background: #fff; transform-origin: 0 0; }
 .sheet-print-paper .print-sheet { min-height: 1123px; padding: 32px 34px; }
 /* 시험지 이름: 평소엔 제목 글씨, 편집기에선 입력 칸 */

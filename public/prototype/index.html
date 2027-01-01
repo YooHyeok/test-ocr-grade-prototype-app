@@ -10,7 +10,7 @@
       // 접힌 사이드바 상태 복원 (CSS 적용 전에 붙여서 깜빡임 방지)
       try { if (localStorage.getItem("prototype-sidebar-collapsed") === "1") document.documentElement.classList.add("sidebar-collapsed-boot"); } catch {}
     </script>
-    <link rel="stylesheet" href="./styles.css?v=95" />
+    <link rel="stylesheet" href="./styles.css?v=96" />
   </head>
   <body>
     <script>if (document.documentElement.classList.contains("sidebar-collapsed-boot")) document.body.classList.add("sidebar-collapsed");</script>
@@ -419,9 +419,8 @@
       </section>
     </div>
     <div class="modal-backdrop hidden" id="sheetPrintModal">
-      <section class="sheet-print-modal" role="dialog" aria-modal="true" aria-labelledby="sheetPrintTitle">
-        <header><div><p class="eyebrow mint">PRINT PREVIEW</p><h2 id="sheetPrintTitle">인쇄 미리보기</h2><p class="capture-help" id="sheetPrintHelp">종이에 이렇게 찍힙니다.</p></div><div class="modal-actions"><button class="secondary-button" type="button" data-sheet-print-close>닫기</button><button class="primary-button" type="button" id="sheetPrintGo">인쇄</button></div></header>
-        <div class="sheet-print-stage"><div class="sheet-print-fit"><div class="sheet-print-paper" id="sheetPrintBody"></div></div></div>
+      <section class="sheet-print-modal" role="dialog" aria-modal="true" aria-label="인쇄 미리보기">
+        <div class="sheet-print-stage"><div class="sheet-print-fit"><div class="sheet-print-paper" id="sheetPrintBody"></div></div><div class="sheet-print-actions"><button class="primary-button" type="button" id="sheetPrintGo">인쇄</button><button class="secondary-button" type="button" data-sheet-print-close>닫기</button></div></div>
       </section>
     </div>
     <div class="modal-backdrop hidden" id="sheetConfirmModal">
@@ -566,7 +565,7 @@
     </div>
     <div class="sys-toast hidden" id="sysToast" role="status"></div>
     <div id="printArea" aria-hidden="true"></div>
-    <script src="./app.js?v=94"></script>
+    <script src="./app.js?v=95"></script>
     <script src="./counsel.js?v=80"></script>
   </body>
 </html>
